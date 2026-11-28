@@ -25,7 +25,12 @@ const PRINCIPALI = [
   { href: "/ranked", label: it.nav.ranked, icona: "trophy" },
   { href: "/sfide", label: it.nav.sfida, icona: "sparkles" },
 ] as const;
+/** «Tre mondi» (partite in tempo reale): compare solo quando il server delle partite è online (NEXT_PUBLIC_LIVE=1). */
+const LIVE = process.env.NEXT_PUBLIC_LIVE === "1";
+const LINK_LIVE = LIVE ? ([{ href: "/live", label: it.nav.live, icona: "swords" }] as const) : [];
+
 const ALTRI_MODI = [
+  ...LINK_LIVE,
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
   { href: "/#amici", label: it.nav.amici, icona: "music" },
@@ -44,6 +49,7 @@ const RAPIDA = [
   { href: "/negozio", label: it.nav.negozio, icona: "coin" },
 ] as const;
 const MENU = [
+  ...LINK_LIVE,
   { href: "/ranked", label: it.nav.ranked, icona: "trophy" },
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
