@@ -89,7 +89,7 @@ export default function Moneta({
   );
 }
 
-/** Numero di sigilli con la moneta davanti: «◈ 250». */
+/** Numero di Kiri con la moneta davanti: «◈ 250». */
 export function Sigilli({ n, className = "" }: { n: number | string; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-[0.3em] ${className}`}>

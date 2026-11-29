@@ -130,7 +130,7 @@ def test_run_ends_with_prize_and_best_record(tmp_path) -> None:  # type: ignore[
     assert ultimo["premio"]["xp"] == 20 + 15 * ultimo["vinti"]
     p = client.get(f"/api/profile/{pid}").json()
     assert p["best_scala"] == ultimo["vinti"] and p["crediti"] == ultimo["premio"]["crediti"]
-    assert len(p["collezione"]) >= 8
+    assert p["collezione"] == []
     # a corsa finita non si continua e il premio non si paga due volte
     assert client.post(f"/api/scala-duelli/{rid}/gioca").status_code == 409
     assert client.get(f"/api/profile/{pid}").json()["xp"] == ultimo["premio"]["xp_totale"]

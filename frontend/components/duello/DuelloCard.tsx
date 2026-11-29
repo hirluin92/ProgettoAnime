@@ -4,6 +4,7 @@ import Carta, { raritaDi } from "@/components/carta/Carta";
 import { ARCH_NOMI } from "@/lib/battle/labels";
 import type { CartaView } from "@/lib/duello";
 import it from "@/i18n/it.json";
+import ConScheda from "./ConScheda";
 
 const pulisci = (t: string) => t.replace(/^(Al rivelarsi|Continuo):\s*/i, "");
 const NOMI_RARITA = it.album.rarita as Record<string, string>;
@@ -18,6 +19,7 @@ interface Props {
   onClick?: () => void;
   testId?: string;
   tilt?: boolean; // anche le carte «mano» possono inclinarsi (apertura delle bustine)
+  conScheda?: boolean; // al passaggio del mouse compare la scheda con ruolo, costo ed effetti
 }
 
 /** La carta del Duello: è la carta unica del sito (components/carta/Carta) con costo, potenza ed effetti. */
@@ -30,8 +32,9 @@ export default function DuelloCard({
   onClick,
   testId,
   tilt,
+  conScheda,
 }: Props) {
-  return (
+  const carteView = (
     <Carta
       nome={carta.nome}
       anime={carta.anime}
@@ -48,6 +51,7 @@ export default function DuelloCard({
       className={dim ? "opacity-45" : ""}
       onClick={onClick}
       testId={testId}
+      title={conScheda ? "" : undefined}
       ariaLabel={onClick ? `${carta.nome}, ${it.duello.costo} ${carta.costo}` : undefined}
       testi={
         mano ? undefined : (
@@ -62,6 +66,13 @@ export default function DuelloCard({
         )
       }
     />
+  );
+  return conScheda ? (
+    <ConScheda carta={carta} potenza={potenza}>
+      {carteView}
+    </ConScheda>
+  ) : (
+    carteView
   );
 }
 
@@ -78,19 +89,22 @@ export function DuelloTile({
   tinta?: "tu" | "cpu";
 }) {
   return (
-    <Carta
-      nome={carta.nome}
-      anime={carta.anime}
-      rating={carta.rating}
-      immagine={carta.immagine_url}
-      potenza={potenza}
-      base={carta.potenza}
-      misura="mini"
-      fermo
-      onClick={onClick ?? (() => undefined)}
-      ariaLabel={`${carta.nome}, ${it.duello.potenza} ${potenza}`}
-      testId="duello-tile"
-      className={tinta === "cpu" ? "tile-cpu" : "tile-tu"}
-    />
+    <ConScheda carta={carta} potenza={potenza}>
+      <Carta
+        nome={carta.nome}
+        anime={carta.anime}
+        rating={carta.rating}
+        immagine={carta.immagine_url}
+        potenza={potenza}
+        base={carta.potenza}
+        misura="mini"
+        fermo
+        title=""
+        onClick={onClick ?? (() => undefined)}
+        ariaLabel={`${carta.nome}, ${it.duello.potenza} ${potenza}`}
+        testId="duello-tile"
+        className={tinta === "cpu" ? "tile-cpu" : "tile-tu"}
+      />
+    </ConScheda>
   );
 }

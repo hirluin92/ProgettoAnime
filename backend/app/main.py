@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from app.account import router as account_router
 from app.album import router as album_router
+from app.amici import router as amici_router
 from app.daily import router as daily_router
 from app.data_loader import load_characters, load_ruleset
 from app.db import repo
@@ -79,6 +80,7 @@ app.include_router(pacchetti_router)
 app.include_router(ranked_router)
 app.include_router(scala_duelli_router)
 app.include_router(eventi_router)
+app.include_router(amici_router)
 
 
 @app.get("/health")

@@ -15,6 +15,21 @@ interface Mossa {
   corsia: number;
 }
 
+/** Ogni corsia ha sempre 4 caselle della stessa misura: dove il luogo ne permette meno, le altre sono barrate. */
+const POSTI_COLONNE = 4;
+
+function Bloccato() {
+  return (
+    <div
+      aria-hidden="true"
+      title={it.duello.schedaBloccato}
+      className="grid aspect-[1/1.2] place-items-center rounded-[3px] border-[1.5px] border-dashed border-white/10 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.07)_0_3px,transparent_3px_7px)] text-white/25"
+    >
+      <Icon name="lock" className="size-[1.1em]" />
+    </div>
+  );
+}
+
 function Vuoto({ attivo }: { attivo?: boolean }) {
   return (
     <div
@@ -167,15 +182,15 @@ export default function DuelloBoard({
           const tema = temaLuogo(l.id);
           const migliore = tu > cpu ? "tu" : cpu > tu ? "cpu" : "";
           const bordo = migliore === "tu" ? "#35d68a" : migliore === "cpu" ? "#ff5a45" : "#3a3842";
-          const griglia = {
-            ["--posti" as string]: postiMax(l),
-          };
-          const clsGriglia =
-            "relative grid grid-cols-2 content-start gap-1 md:gap-1.5 md:[grid-template-columns:repeat(var(--posti),minmax(0,1fr))]";
+          const bloccati = Array.from(
+            { length: Math.max(0, POSTI_COLONNE - postiMax(l)) },
+            (_, n) => <Bloccato key={`bl${n}`} />,
+          );
+          const clsGriglia = "relative grid grid-cols-2 content-start gap-1 md:grid-cols-4 md:gap-1.5";
           return (
             <section
               key={l.id + k}
-              className="relative isolate flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[5px] border-2 p-1.5 md:gap-2 md:p-3"
+              className="relative isolate row-span-5 grid min-w-0 grid-rows-subgrid gap-1.5 overflow-hidden rounded-[5px] border-2 p-1.5 md:gap-2 md:p-3"
               style={{
                 borderColor: bordo,
                 boxShadow: `3px 3px 0 ${migliore ? bordo : "#000"}`,
@@ -210,15 +225,18 @@ export default function DuelloBoard({
                   <Icon name={tema.simbolo} className="size-[1em] shrink-0" />
                   <span className="truncate">{l.nome}</span>
                 </button>
-                <p className="mt-1 hidden text-xs font-medium leading-snug text-white/85 md:block">
+                <p
+                  className="mt-1 line-clamp-4 text-[0.6rem] font-medium leading-tight text-white/85 md:line-clamp-none md:text-xs md:leading-snug"
+                  data-testid={`regola-${k}`}
+                >
                   {l.regola}
                 </p>
                 {l.favorisce.length > 0 && (
-                  <p className="mt-1.5 hidden flex-wrap justify-center gap-1 md:flex">
+                  <p className="mt-1 flex flex-wrap justify-center gap-0.5 md:mt-1.5 md:gap-1">
                     {l.favorisce.map((a) => (
                       <span
                         key={a}
-                        className="px-1.5 py-0.5 text-[0.68rem] font-black uppercase tracking-wide text-black"
+                        className="px-1 py-0.5 text-[0.52rem] font-black uppercase tracking-wide text-black md:px-1.5 md:text-[0.68rem]"
                         style={{ background: tema.accento }}
                       >
                         +1 {ARCH_NOMI[a] ?? a}
@@ -227,7 +245,7 @@ export default function DuelloBoard({
                   </p>
                 )}
               </div>
-              <div className={clsGriglia} style={griglia}>
+              <div className={clsGriglia}>
                 {loro.map((i) => (
                   <DuelloTile
                     key={i.uid}
@@ -240,6 +258,7 @@ export default function DuelloBoard({
                 {Array.from({ length: Math.max(0, postiMax(l) - loro.length) }, (_, n) => (
                   <Vuoto key={`vl${n}`} />
                 ))}
+                {bloccati}
               </div>
               {/* il punteggio della corsia: chi è avanti ha il numero su fondo pieno */}
               <div className="grid grid-cols-[1fr_auto_1fr] items-stretch border-2 border-black bg-black text-center">
@@ -271,7 +290,7 @@ export default function DuelloBoard({
                   </span>
                 </span>
               </div>
-              <div className={clsGriglia} style={griglia}>
+              <div className={clsGriglia}>
                 {mie.map((i) => (
                   <DuelloTile
                     key={i.uid}
@@ -303,6 +322,7 @@ export default function DuelloBoard({
                 {Array.from({ length: Math.max(0, posti(k)) }, (_, n) => (
                   <Vuoto key={`vm${n}`} attivo={!!selCarta} />
                 ))}
+                {bloccati}
               </div>
               <button
                 className={`btn mt-auto min-h-11 px-1 text-[0.8rem] md:text-base ${selCarta ? "btn-primary" : ""} ${stato.finita ? "hidden" : ""}`}
@@ -386,6 +406,7 @@ export default function DuelloBoard({
               <div key={c.id} className="w-[5.4rem] shrink-0 snap-start sm:w-32 lg:w-36">
                 <DuelloCard
                   mano
+                  conScheda
                   carta={c}
                   selected={sel === c.id}
                   dim={c.costo > stato.energia - speso}

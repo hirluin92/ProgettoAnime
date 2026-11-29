@@ -149,6 +149,37 @@ export default function Lobby({
               <option value="quiz">{it.quiz.modQuiz}</option>
             </select>
           </label>
+          {s.modalita !== "raid" && s.modalita !== "quiz" && (
+            <fieldset className="grid gap-2 sm:col-span-3" data-testid="regole">
+              <legend className="mb-1 text-sm font-bold">{it.stanza.combTitolo}</legend>
+              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup">
+                {(
+                  [
+                    ["duello", it.stanza.combDuello, it.stanza.combDuelloDesc],
+                    ["classico", it.stanza.combClassico, it.stanza.combClassicoDesc],
+                  ] as const
+                ).map(([valore, nome, desc]) => {
+                  const attiva = s.regole === valore;
+                  return (
+                    <button
+                      key={valore}
+                      type="button"
+                      role="radio"
+                      aria-checked={attiva}
+                      data-testid={`regole-${valore}`}
+                      onClick={() => upd({ regole: valore })}
+                      className={`panel-vivo grid gap-1 p-4 text-left ${
+                        attiva ? "border-[var(--rosso)] bg-[var(--carta)] text-black" : ""
+                      }`}
+                    >
+                      <span className="text-2xl">{nome}</span>
+                      <span className={`text-sm ${attiva ? "text-black/70" : "muted"}`}>{desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {s.modalita === "quiz" ? (
             <div className="space-y-3 sm:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-black/20 p-4">
@@ -231,21 +262,6 @@ export default function Lobby({
                   <option value="eliminazione">{it.stanza.fmtElim}</option>
                 </select>
               </label>
-              {s.modalita !== "raid" && (
-                <label className="grid gap-1 text-sm font-bold">
-                  {it.stanza.combattimento}
-                  <select
-                    aria-label={it.stanza.combattimento}
-                    className="field"
-                    value={s.regole}
-                    onChange={(e) => upd({ regole: e.target.value as RoomSettings["regole"] })}
-                    data-testid="regole"
-                  >
-                    <option value="classico">{it.stanza.combClassico}</option>
-                    <option value="duello">{it.stanza.combDuello}</option>
-                  </select>
-                </label>
-              )}
               {s.modalita !== "raid" && s.regole === "duello" && (
                 <label className="grid gap-1 text-sm font-bold">
                   {it.stanza.turnoDuello}

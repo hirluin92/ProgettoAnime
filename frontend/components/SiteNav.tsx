@@ -17,7 +17,7 @@ export { Logo } from "@/components/Logo";
  * Tre gruppi invece di nove voci in fila:
  *   GIOCARE     Duello (il cuore), Ranked, Sfide del giorno  + «Altri modi» (Scala, Veloce, Con gli amici)
  *   COLLEZIONE  Album, Negozio
- *   TU          saldo dei sigilli e profilo (a destra, sempre visibili, anche su telefono)
+ *   TU          saldo dei Kiri e profilo (a destra, sempre visibili, anche su telefono)
  * Info sta nel footer e nel menu. Su telefono: barra in basso con le quattro cose di ogni giorno e «Menu».
  */
 const PRINCIPALI = [
