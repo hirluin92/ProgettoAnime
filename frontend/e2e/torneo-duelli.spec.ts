@@ -55,7 +55,7 @@ test("torneo a duelli: asta, duello a turni tra due giocatori, classifica", asyn
   const guest = await joinRoom(browser, code, "Bruno");
   await expect(host.page.getByTestId("player")).toHaveCount(2);
 
-  await host.page.getByTestId("regole").selectOption("duello");
+  await host.page.getByTestId("regole-duello").click();
   await host.page.getByLabel("Timer (s)").fill("1");
   await host.page.getByLabel("Scelta ruolo (s)").fill("3");
   await host.page.getByRole("button", { name: "Avvia l'asta" }).click();

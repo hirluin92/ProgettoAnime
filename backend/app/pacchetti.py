@@ -145,7 +145,7 @@ def apri_pacchetto(profile_id: str, tipo_id: str, rng: random.Random | None = No
         if row is None:
             raise HTTPException(404, "profilo non trovato")
         if row.crediti < tipo.prezzo:
-            raise HTTPException(402, f"servono {tipo.prezzo} crediti (ne hai {row.crediti})")
+            raise HTTPException(402, f"servono {tipo.prezzo} Kiri (ne hai {row.crediti})")
         carte, garanzia = estrai(tipo, row.pity, rng)
         possedute = set(row.collezione or [])
         viste: set[str] = set()

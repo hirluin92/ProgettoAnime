@@ -168,3 +168,33 @@ class SeasonScore(Base):
     profile_id: Mapped[str] = mapped_column(String(36))
     name: Mapped[str] = mapped_column(String(24))
     points: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Amicizia(Base):
+    """Richiesta di amicizia o amicizia già accettata tra due profili con account."""
+
+    __tablename__ = "amicizie"
+    __table_args__ = (UniqueConstraint("da_id", "a_id", name="uq_amicizia"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    da_id: Mapped[str] = mapped_column(String(36), index=True)  # chi ha chiesto
+    a_id: Mapped[str] = mapped_column(String(36), index=True)  # chi ha ricevuto
+    stato: Mapped[str] = mapped_column(String(10), default="attesa")  # attesa | amici
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class InvitoSfida(Base):
+    """Invito di un amico a una stanza (sfida a duello): dura pochi minuti."""
+
+    __tablename__ = "inviti_sfida"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    da_id: Mapped[str] = mapped_column(String(36), index=True)
+    a_id: Mapped[str] = mapped_column(String(36), index=True)
+    codice: Mapped[str] = mapped_column(String(12))  # codice della stanza
+    chiuso: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )

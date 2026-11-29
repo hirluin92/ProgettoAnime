@@ -104,11 +104,30 @@ def album(profile_id: str) -> AlbumOut:
             raise HTTPException(404, "profilo non trovato")
         possedute = set(row.collezione or [])
         mazzi = [MazzoPersonale(**m) for m in (row.mazzi or [])]
+    tutte = _tutte()
     carte = [
         AlbumCarta(carta=vista_carta(c), rarita=rarita(c.rating), posseduta=c.id in possedute)
-        for c, _ in _tutte().values()
+        for c, _ in tutte.values()
     ]
-    carte.sort(key=lambda a: (a.carta.anime, -a.carta.rating, a.carta.nome))
+
+    def base_di(cid: str) -> str:
+        return cid.split("--")[0]
+
+    def rating_base(cid: str) -> int:
+        b = base_di(cid)
+        return tutte[b][0].rating if b in tutte else tutte[cid][0].rating
+
+    # Le forme (es. «Naruto, Modalità Kurama») sono carte a sé: stanno subito dopo il loro
+    # personaggio, così non sembrano doppioni sparsi nell'album.
+    carte.sort(
+        key=lambda a: (
+            a.carta.anime,
+            -rating_base(a.carta.id),
+            base_di(a.carta.id),
+            "--" in a.carta.id,
+            -a.carta.rating,
+        )
+    )
     return AlbumOut(
         carte=carte,
         posseduti=sum(1 for a in carte if a.posseduta),

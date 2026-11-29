@@ -177,7 +177,7 @@ def test_prize_for_profile_after_a_game(tmp_path) -> None:  # type: ignore[no-un
         st = out["stato"]
     assert out["premio"] is not None and out["premio"]["xp"] >= 20
     p = client.get(f"/api/profile/{pid}").json()
-    assert p["partite"] == 1 and p["xp"] == out["premio"]["xp"] and len(p["collezione"]) == MAZZO
+    assert p["partite"] == 1 and p["xp"] == out["premio"]["xp"] and p["collezione"] == []
     again = client.get(f"/api/duello/{g['id']}").json()
     assert again["stato"]["finita"]
     # nessun profilo: nessun premio

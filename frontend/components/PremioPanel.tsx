@@ -55,11 +55,6 @@ export default function PremioPanel({ premio }: { premio: Premio }) {
             {premio.elo_dopo - premio.elo_prima})
           </li>
         )}
-        {premio.nuove_carte > 0 && (
-          <li className="chip text-cyan-200">
-            {it.profilo.nuoveCarte.replace("{n}", String(premio.nuove_carte))}
-          </li>
-        )}
         {premio.obiettivi_completati.map((o) => (
           <li key={o.id} className="chip text-emerald-200">
             <Icon name="check" /> {o.nome} +20 XP

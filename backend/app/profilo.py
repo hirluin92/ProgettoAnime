@@ -306,7 +306,10 @@ def _view(s, row: ProfileRow, giorno: str) -> ProfileView:  # type: ignore[no-un
 def assegna_premio(
     profile_id: str | None, partita: Partita, team_ids: list[str], score: int | None = None
 ) -> Premio | None:
-    """Assegna XP, obiettivi, collezione e punti stagione a fine partita (se c'è un profilo)."""
+    """Assegna XP, obiettivi, Kiri e punti stagione a fine partita (se c'è un profilo).
+
+    Le carte non si regalano: si comprano con i Kiri.
+    """
     if not profile_id or not UUID_RE.match(profile_id):
         return None
     giorno = oggi()
@@ -335,8 +338,6 @@ def assegna_premio(
         row.crediti += cr
         row.partite += 1
         row.vittorie += int(partita.vinto)
-        prima_coll = set(row.collezione)
-        row.collezione = sorted(prima_coll | set(team_ids))
         pts = punti_stagione(partita, score)
         stag = stagione_di(giorno)
         sc = s.scalar(
@@ -360,7 +361,7 @@ def assegna_premio(
                 for o in nuovi
             ],
             punti_stagione=pts,
-            nuove_carte=len(set(team_ids) - prima_coll),
+            nuove_carte=0,
         )
 
 
@@ -380,8 +381,6 @@ def assegna_premio_scala(
         cr = crediti_per(guadagno)
         row.crediti += cr
         row.best_scala = max(row.best_scala, gradini)
-        prima_coll = set(row.collezione)
-        row.collezione = sorted(prima_coll | set(team_ids))
         pts = max(1, gradini * 2)
         stag = stagione_di(oggi())
         sc = s.scalar(
@@ -402,7 +401,7 @@ def assegna_premio_scala(
             titolo=titolo_per_livello(dopo),
             obiettivi_completati=[],
             punti_stagione=pts,
-            nuove_carte=len(set(team_ids) - prima_coll),
+            nuove_carte=0,
         )
 
 
@@ -423,7 +422,7 @@ def assegna_premio_duello(
     team_ids: list[str],
     conta_elo: bool = True,
 ) -> Premio | None:
-    """Fine di un duello: XP, punti stagione e collezione."""
+    """Fine di un duello: XP, Kiri e punti stagione (la collezione non cambia)."""
     if not profile_id or not UUID_RE.match(profile_id):
         return None
     with session_scope() as s:
@@ -438,8 +437,6 @@ def assegna_premio_duello(
         row.crediti += cr
         row.partite += 1
         row.vittorie += int(bool(vinto))
-        prima_coll = set(row.collezione)
-        row.collezione = sorted(prima_coll | set(team_ids))
         elo_prima = row.elo
         if conta_elo:
             esito = 0.5 if vinto is None else (1.0 if vinto else 0.0)
@@ -464,7 +461,7 @@ def assegna_premio_duello(
             titolo=titolo_per_livello(dopo),
             obiettivi_completati=[],
             punti_stagione=pts,
-            nuove_carte=len(set(team_ids) - prima_coll),
+            nuove_carte=0,
             elo_prima=elo_prima,
             elo_dopo=row.elo,
         )

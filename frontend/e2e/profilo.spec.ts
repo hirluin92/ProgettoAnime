@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { playDraft } from "./helpers";
 
-test("profilo: si crea, una partita dà XP e riempie la collezione", async ({ page }) => {
+test("profilo: si crea, una partita dà XP e Kiri, non carte", async ({ page }) => {
   await page.goto("/profilo");
   await expect(page.getByTestId("profilo-nuovo")).toBeVisible();
   await page.getByLabel("Come ti chiami?").fill(`Tester${Date.now() % 100000}`);
@@ -15,9 +15,10 @@ test("profilo: si crea, una partita dà XP e riempie la collezione", async ({ pa
   await page.getByRole("button", { name: "Salta" }).click();
   await expect(page.getByTestId("premio")).toBeVisible();
   await expect(page.getByTestId("premio-xp")).toContainText("XP");
+  await expect(page.getByTestId("premio")).toContainText("Kiri");
 
   await page.goto("/profilo");
-  await expect(page.getByTestId("coll-count")).toHaveText("7");
+  await expect(page.getByTestId("coll-count")).toHaveText("0");
   await expect(page.getByTestId("nav-livello")).toBeVisible();
 });
 

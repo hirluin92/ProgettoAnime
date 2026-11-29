@@ -17,7 +17,7 @@ export { Logo } from "@/components/Logo";
  * Tre gruppi invece di nove voci in fila:
  *   GIOCARE     Duello (il cuore), Ranked, Sfide del giorno  + «Altri modi» (Scala, Veloce, Con gli amici)
  *   COLLEZIONE  Album, Negozio
- *   TU          saldo dei sigilli e profilo (a destra, sempre visibili, anche su telefono)
+ *   TU          saldo dei Kiri e profilo (a destra, sempre visibili, anche su telefono)
  * Info sta nel footer e nel menu. Su telefono: barra in basso con le quattro cose di ogni giorno e «Menu».
  */
 const PRINCIPALI = [
@@ -25,7 +25,12 @@ const PRINCIPALI = [
   { href: "/ranked", label: it.nav.ranked, icona: "trophy" },
   { href: "/sfide", label: it.nav.sfida, icona: "sparkles" },
 ] as const;
+/** «Tre mondi» (partite in tempo reale): compare solo quando il server delle partite è online (NEXT_PUBLIC_LIVE=1). */
+const LIVE = process.env.NEXT_PUBLIC_LIVE === "1";
+const LINK_LIVE = LIVE ? ([{ href: "/live", label: it.nav.live, icona: "swords" }] as const) : [];
+
 const ALTRI_MODI = [
+  ...LINK_LIVE,
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
   { href: "/#amici", label: it.nav.amici, icona: "music" },
@@ -34,6 +39,7 @@ const ALTRI_MODI = [
 const COLLEZIONE = [
   { href: "/album", label: it.nav.album, icona: "cards" },
   { href: "/negozio", label: it.nav.negozio, icona: "coin" },
+  { href: "/amici", label: it.nav.amiciPagina, icona: "user" },
 ] as const;
 
 // barra in basso su telefono: le quattro cose di ogni giorno, tocchi grandi, più il menu
@@ -44,10 +50,12 @@ const RAPIDA = [
   { href: "/negozio", label: it.nav.negozio, icona: "coin" },
 ] as const;
 const MENU = [
+  ...LINK_LIVE,
   { href: "/ranked", label: it.nav.ranked, icona: "trophy" },
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
   { href: "/#amici", label: it.nav.amici, icona: "music" },
+  { href: "/amici", label: it.nav.amiciPagina, icona: "user" },
   { href: "/profilo", label: it.nav.profilo, icona: "crown" },
   { href: "/come-si-gioca", label: it.nav.regole, icona: "flame" },
   { href: "/", label: it.nav.home, icona: "bolt" },

@@ -73,6 +73,7 @@ export default function AlbumSlot({
         costo={c.carta.costo}
         potenza={c.carta.potenza}
         sotto={r.name}
+        forma={c.carta.forma}
         scelta={inMazzo}
         fermo
         onClick={onClick}

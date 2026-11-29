@@ -53,15 +53,16 @@ def test_profile_creation_validation_and_rename(tmp_path) -> None:  # type: igno
     assert client.post("/api/profile", json={"id": "x", "name": "A"}).status_code == 422
 
 
-def test_playing_awards_xp_collection_and_season(tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_playing_awards_xp_credits_and_season_but_no_cards(tmp_path) -> None:  # type: ignore[no-untyped-def]
     configure(f"sqlite:///{tmp_path / 'pr2.db'}")
     pid = client.post("/api/profile", json={"name": "Anna"}).json()["id"]
     r = client.post("/api/quick/play", json={**cheapest_picks(9), "profile_id": pid}).json()
     prem = r["premio"]
     assert prem is not None and prem["xp"] >= 30 and prem["xp_totale"] == prem["xp"]
-    assert prem["nuove_carte"] == 7 and prem["punti_stagione"] in (1, 3)
+    assert prem["nuove_carte"] == 0 and prem["crediti"] > 0 and prem["punti_stagione"] in (1, 3)
     p = client.get(f"/api/profile/{pid}").json()
-    assert p["partite"] == 1 and len(p["collezione"]) == 7 and p["xp"] == prem["xp"]
+    assert p["partite"] == 1 and p["collezione"] == [] and p["xp"] == prem["xp"]
+    assert p["crediti"] == prem["crediti"]
     assert p["stagione"]["punti"] == prem["punti_stagione"] and p["stagione"]["posizione"] == 1
     # il bonus del primo gioco del giorno si prende una volta sola
     r2 = client.post("/api/quick/play", json={**cheapest_picks(9), "profile_id": pid}).json()
