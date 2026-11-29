@@ -3,6 +3,7 @@ import random
 from fastapi.testclient import TestClient
 
 from app.db.session import configure
+from app.iniziale import carte_iniziali
 from app.main import app
 from app.scala_duelli import (
     MAX_GRADINI,
@@ -130,7 +131,7 @@ def test_run_ends_with_prize_and_best_record(tmp_path) -> None:  # type: ignore[
     assert ultimo["premio"]["xp"] == 20 + 15 * ultimo["vinti"]
     p = client.get(f"/api/profile/{pid}").json()
     assert p["best_scala"] == ultimo["vinti"] and p["crediti"] == ultimo["premio"]["crediti"]
-    assert p["collezione"] == []
+    assert p["collezione"] == sorted(carte_iniziali())
     # a corsa finita non si continua e il premio non si paga due volte
     assert client.post(f"/api/scala-duelli/{rid}/gioca").status_code == 409
     assert client.get(f"/api/profile/{pid}").json()["xp"] == ultimo["premio"]["xp_totale"]

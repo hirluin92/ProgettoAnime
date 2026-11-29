@@ -3,6 +3,7 @@ import uuid
 from fastapi.testclient import TestClient
 
 from app.db.session import configure
+from app.iniziale import carte_iniziali
 from app.main import app
 from app.profilo import (
     OBIETTIVI,
@@ -61,7 +62,9 @@ def test_playing_awards_xp_credits_and_season_but_no_cards(tmp_path) -> None:  #
     assert prem is not None and prem["xp"] >= 30 and prem["xp_totale"] == prem["xp"]
     assert prem["nuove_carte"] == 0 and prem["crediti"] > 0 and prem["punti_stagione"] in (1, 3)
     p = client.get(f"/api/profile/{pid}").json()
-    assert p["partite"] == 1 and p["collezione"] == [] and p["xp"] == prem["xp"]
+    assert (
+        p["partite"] == 1 and p["collezione"] == sorted(carte_iniziali()) and p["xp"] == prem["xp"]
+    )
     assert p["crediti"] == prem["crediti"]
     assert p["stagione"]["punti"] == prem["punti_stagione"] and p["stagione"]["posizione"] == 1
     # il bonus del primo gioco del giorno si prende una volta sola
