@@ -39,6 +39,7 @@ const ALTRI_MODI = [
 const COLLEZIONE = [
   { href: "/album", label: it.nav.album, icona: "cards" },
   { href: "/negozio", label: it.nav.negozio, icona: "coin" },
+  { href: "/amici", label: it.nav.amiciPagina, icona: "user" },
 ] as const;
 
 // barra in basso su telefono: le quattro cose di ogni giorno, tocchi grandi, più il menu
@@ -54,6 +55,7 @@ const MENU = [
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
   { href: "/#amici", label: it.nav.amici, icona: "music" },
+  { href: "/amici", label: it.nav.amiciPagina, icona: "user" },
   { href: "/profilo", label: it.nav.profilo, icona: "crown" },
   { href: "/come-si-gioca", label: it.nav.regole, icona: "flame" },
   { href: "/", label: it.nav.home, icona: "bolt" },

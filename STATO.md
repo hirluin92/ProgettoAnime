@@ -232,3 +232,13 @@ Non fatto: pulizia degli eventi vecchi (Neon gratuito ha 0,5 GB; un evento pesa 
 
 ## Milestone 38 — «Tre mondi» dentro Inkiri (collegamento)
 Il gioco nuovo in tempo reale (repository privato `carta-realtime`, personaggi ORIGINALI) entra in Inkiri come **seconda modalità**, con la stessa identità: l'id profilo del browser (`arena-profile-id`) e quindi lo stesso account (nome utente + password + codice di recupero). Il server delle partite (Node, servizio Render a parte) legge `profiles` di Neon in sola lettura e tiene le sue cose in tabelle `rt_*` nello stesso database; non tocca le tabelle di Inkiri. Qui nel repository: riscrittura `/live` → `/live/index.html` in `next.config.ts`, voce di navigazione «Tre mondi» in `SiteNav` **nascosta** finché `NEXT_PUBLIC_LIVE=1`, testo in `it.json`, istruzioni in `DEPLOY.md`. La pagina compilata (`frontend/public/live`) NON è ancora nel repository: si genera con `npm run live:build` in `carta-realtime` quando il server delle partite è online. Le due modalità restano separate: personaggi veri (AniList, non commerciale) da una parte, originali dall'altra; mai mescolati.
+
+## Milestone 39 — Correzioni e amici (branch `milestone/39-correzioni-e-amici`)
+- Le partite danno Kiri, non carte (la collezione si riempie solo coi pacchetti). **Conseguenza:** un giocatore nuovo parte con collezione vuota: valutare un set iniziale.
+- «Sigilli» ora si chiama **Kiri** ovunque.
+- Stanza con gli amici: scelta Duello a corsie / Classico in vista prima dell'asta (il valore predefinito della stanza resta «classico»).
+- Duello: tre corsie sempre con 4 caselle uguali (barrate dove il luogo ne ha 3), righe allineate (subgrid); effetti del luogo visibili su telefono; scheda al passaggio del mouse (`ConScheda`) con ruolo, rarità, costo, potenza, mossa, passiva.
+- Album: le forme (es. Naruto Kurama) stanno dopo il personaggio con etichetta «Forma» (erano carte distinte, non doppioni).
+- Amici: pagina `/amici` (richiesta per nome utente, accetta/rifiuta, rimuovi), **sfida a duello** = crea stanza + invito; l'amico vede un avviso (controllo ogni 8 s) e entra. Serve un account. Tabelle `amicizie` e `inviti_sfida` (migrazione `a9c1e3f5b7d2`).
+- **Da fare a mano:** Render → Manual Deploy (nuove tabelle: la migrazione parte da sola? verificare), poi Vercel parte dal push.
+- Non fatto: nella stanza sfidata l'host sceglie a mano «specchio + duello» in lobby; chip degli archetipi tagliati in alcune corsie su telefono stretto.

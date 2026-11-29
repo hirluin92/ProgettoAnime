@@ -173,7 +173,9 @@ export default function Lobby({
                       }`}
                     >
                       <span className="text-2xl">{nome}</span>
-                      <span className={`text-sm ${attiva ? "text-black/70" : "muted"}`}>{desc}</span>
+                      <span className={`text-sm ${attiva ? "text-black/70" : "muted"}`}>
+                        {desc}
+                      </span>
                     </button>
                   );
                 })}

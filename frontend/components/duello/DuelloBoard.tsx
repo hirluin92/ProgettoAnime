@@ -186,7 +186,8 @@ export default function DuelloBoard({
             { length: Math.max(0, POSTI_COLONNE - postiMax(l)) },
             (_, n) => <Bloccato key={`bl${n}`} />,
           );
-          const clsGriglia = "relative grid grid-cols-2 content-start gap-1 md:grid-cols-4 md:gap-1.5";
+          const clsGriglia =
+            "relative grid grid-cols-2 content-start gap-1 md:grid-cols-4 md:gap-1.5";
           return (
             <section
               key={l.id + k}

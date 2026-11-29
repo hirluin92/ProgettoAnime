@@ -143,7 +143,8 @@ export default function ConScheda({
               </div>
             </dl>
             <p className="text-[0.78rem] leading-snug">
-              <b className="text-[#ffd21f]">{it.duello.alRivelarsi}:</b> {pulisci(carta.testo_mossa)}
+              <b className="text-[#ffd21f]">{it.duello.alRivelarsi}:</b>{" "}
+              {pulisci(carta.testo_mossa)}
             </p>
             <p className="text-[0.78rem] leading-snug">
               <b className="text-[#6fe6ad]">{it.duello.continuo}:</b> {pulisci(carta.testo_passiva)}

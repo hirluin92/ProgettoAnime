@@ -318,6 +318,7 @@
     "guadagnati": "+{n}",
     "spesi": "−{n}",
     "regole": "Come si gioca",
+    "amiciPagina": "Amici",
     "live": "Tre mondi"
   },
   "draft": {
@@ -404,6 +405,31 @@
       "comandi": "Comandi: !f1 assalto · !f2 tecnica · !f3 guardia · !carica / !subito · !form muro",
       "voti": "voti"
     }
+  },
+  "amici": {
+    "titolo": "I tuoi amici",
+    "sottotitolo": "Aggiungili per nome utente, poi sfidali a duello: arriva loro un invito.",
+    "serveAccount": "Per avere amici serve un account: così ti trovano per nome utente e li ritrovi su ogni dispositivo.",
+    "creaAccount": "Crea l'account dal profilo",
+    "cercaEtichetta": "Nome utente dell'amico",
+    "cercaSegnaposto": "es. anna_01",
+    "aggiungi": "Aggiungi",
+    "richiestaInviata": "Richiesta inviata a {nome}",
+    "amiciTitolo": "Amici",
+    "nessunAmico": "Non hai ancora amici. Aggiungine uno con il suo nome utente.",
+    "riceveteTitolo": "Ti hanno chiesto l'amicizia",
+    "inviateTitolo": "In attesa di risposta",
+    "accetta": "Accetta",
+    "rifiuta": "Rifiuta",
+    "annulla": "Annulla",
+    "sfida": "Sfida a duello",
+    "sfidaInCorso": "Preparo la stanza…",
+    "rimuovi": "Rimuovi",
+    "livello": "Liv. {n}",
+    "invitoTitolo": "{nome} ti sfida a duello!",
+    "invitoEntra": "Entra",
+    "invitoNo": "Non ora",
+    "invitoLabel": "Invito a una sfida"
   },
   "profilo": {
     "titolo": "Il tuo profilo",
@@ -1165,6 +1191,10 @@
     "profilo": {
       "titolo": "Profilo",
       "descrizione": "Il tuo livello, gli obiettivi di oggi, la collezione e la classifica della stagione."
+    },
+    "amici": {
+      "titolo": "Amici",
+      "descrizione": "Aggiungi gli amici per nome utente e sfidali a duello."
     },
     "stanza": {
       "titolo": "Stanza",
