@@ -235,7 +235,7 @@ def animedle_guess(body: AnimedleGuess) -> AnimedleEsito:
         if bid is None or bid not in anime_per_id():
             raise HTTPException(422, "partita non valida")
         t = anime_per_id()[bid]
-        giusto = g["id"] == t["id"]
+        giusto = g["id"] == t["id"] or stessa_serie(t, g)  # basta il nome: vale ogni stagione
         finito = giusto or body.n >= massimo
         return AnimedleEsito(
             feedback=animedle.feedback(g, t),
@@ -250,7 +250,7 @@ def animedle_guess(body: AnimedleGuess) -> AnimedleEsito:
 
     day = oggi()
     t = animedle.bersaglio_giorno(day)
-    giusto = g["id"] == t["id"]
+    giusto = g["id"] == t["id"] or stessa_serie(t, g)  # basta il nome: vale ogni stagione
     fb = animedle.feedback(g, t)
     if pid is None:  # senza profilo si gioca, ma niente crediti e il limite lo tiene il browser
         finito = giusto or body.n >= massimo
@@ -487,8 +487,11 @@ def zoom_guess(gioco: str, body: ZoomGuess) -> ZoomEsito:
         if body.token is not None
         else zoom.bersaglio_giorno(gioco, day)
     )
-    giusto = not body.salta and body.risposta_id == t["id"]
-    vicina = not giusto and not body.salta and zoom.risposta_vicina(gioco, t, body.risposta_id)
+    # basta il nome dell'anime: vale ogni stagione o film della stessa serie
+    giusto = not body.salta and (
+        body.risposta_id == t["id"] or zoom.risposta_vicina(gioco, t, body.risposta_id)
+    )
+    vicina = False
 
     if libero or pid is None:  # allenamento, o senza profilo: niente crediti
         n = body.n
