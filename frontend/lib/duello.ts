@@ -94,6 +94,14 @@ export function costoIn(c: CartaView, l: LuogoView): number {
   return c.costo + (l.id === "gravita" ? 1 : 0);
 }
 
+const COSTO_PER_POTENZA = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]; // potenza 1..11, come backend/app/duello/carte.py
+
+/** Potenza e costo in energia che la carta avrà nel Duello, dal voto del personaggio (stessa formula del server). */
+export function potenzaCostoDaVoto(rating: number): { potenza: number; costo: number } {
+  const potenza = Math.max(1, Math.min(11, Math.round((rating - 50) / 4.5)));
+  return { potenza, costo: COSTO_PER_POTENZA[potenza - 1] };
+}
+
 /** Posti massimi per lato in una corsia (il Ghiaccio ne concede 3). */
 export function postiMax(l: LuogoView): number {
   return l.id === "ghiaccio" ? 3 : 4;

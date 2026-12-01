@@ -12,6 +12,8 @@ import ArenaBanner from "@/components/ArenaBanner";
 import { AffinityChip } from "@/components/draft/Affinity";
 import MissionCard from "@/components/MissionCard";
 import { potenza } from "@/lib/draft";
+import { potenzaCostoDaVoto } from "@/lib/duello";
+import { fmt } from "@/components/duello/DuelloBoard";
 import Countdown, { TimerRing } from "./Countdown";
 
 export function maxOffer(budget: number, freeSlots: number): number {
@@ -61,6 +63,7 @@ export default function AuctionView({
   });
 
   const total = room.settings.timer;
+  const costoDuello = potenzaCostoDaVoto(lot?.character.rating ?? 0);
   return (
     <div className="space-y-3 pt-4">
       {room.arena && <ArenaBanner {...room.arena} />}
@@ -113,6 +116,22 @@ export default function AuctionView({
                   </motion.div>
                 </AnimatePresence>
               </div>
+              {room.settings.regole === "duello" && (
+                <p
+                  className="relative mt-3 flex items-center justify-center gap-2 rounded-xl border bg-black/30 py-1.5 text-sm font-bold"
+                  data-testid="lot-costo-duello"
+                >
+                  <span className="text-[0.65rem] font-extrabold uppercase tracking-[0.2em] muted">
+                    {it.stanza.costoDuello}
+                  </span>
+                  <span className="text-[#ffd21f]">
+                    {fmt(it.stanza.costoDuelloEnergia, { n: costoDuello.costo })}
+                  </span>
+                  <span className="muted">
+                    · {fmt(it.stanza.costoDuelloPotenza, { n: costoDuello.potenza })}
+                  </span>
+                </p>
+              )}
               <div className="relative mt-3" data-testid="lot-affinity">
                 <div className="mb-1 text-[0.65rem] font-extrabold uppercase tracking-[0.2em] muted">
                   {it.stanza.dovRende}
