@@ -139,17 +139,17 @@ def test_domanda_sigla_ha_audio_e_secondi_crescenti() -> None:
     assert sol is not None and "·" in sol.dettaglio
 
 
-def test_altra_stagione_blocca_meno_e_si_segnala() -> None:
+def test_altra_stagione_vale_come_risposta_giusta() -> None:
     from app.quiz.dati import anime
-    from app.rooms.quiz import BLOCCO_SERIE, Domanda
+    from app.rooms.quiz import Domanda
 
     per_titolo = {a["titolo"]: a for a in anime()}
     s1 = per_titolo["Re:Zero kara Hajimeru Isekai Seikatsu"]
     s2 = per_titolo["Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season"]
     p = partita(n=3)
     p.domande[0] = Domanda("scorcio", s1)
-    assert p.rispondi("a", s2["id"], 1001.0) == "serie"
-    assert p.blocchi["a"] == 1001.0 + BLOCCO_SERIE
+    assert p.rispondi("a", s2["id"], 1001.0) == "giusto"  # basta il nome: vale ogni stagione
+    assert "a" not in p.blocchi
     assert p.rispondi("b", s1["id"], 1002.0) == "giusto"
 
 

@@ -307,7 +307,7 @@ def test_stessa_serie_altre_stagioni() -> None:
     assert not stessa_serie(s1, s1) and not stessa_serie(s1, altro)
 
 
-def test_altra_stagione_viene_segnalata_nelle_sfide() -> None:
+def test_altra_stagione_vale_come_risposta_giusta_nelle_sfide() -> None:
     from app.quiz_api import firma
 
     per_titolo = {a["titolo"]: a for a in anime()}
@@ -320,7 +320,7 @@ def test_altra_stagione_viene_segnalata_nelle_sfide() -> None:
     r = client.post(
         "/api/quiz/zoom/scorcio/guess", json={"risposta_id": s2["id"], "token": tok, "n": 1}
     ).json()
-    assert not r["giusto"] and r["stessa_serie"]
+    assert r["giusto"] and not r["stessa_serie"]
     r = client.post(
         "/api/quiz/zoom/scorcio/guess", json={"risposta_id": altro["id"], "token": tok, "n": 1}
     ).json()
@@ -335,7 +335,7 @@ def test_altra_stagione_viene_segnalata_nelle_sfide() -> None:
     r = client.post(
         "/api/quiz/animedle/guess", json={"anime_id": s2["id"], "token": tok, "n": 1}
     ).json()
-    assert not r["giusto"] and r["stessa_serie"]
+    assert r["giusto"] and not r["stessa_serie"]
 
     # i personaggi non hanno stagioni
     p = client.post("/api/quiz/zoom/personaggio/nuovo").json()

@@ -68,9 +68,10 @@ class Domanda:
         if tipo == "anime" or self.kind != "sigla":
             if tipo != "anime" and self.kind != "sigla":
                 raise QuizErrore("bad_type", "In questa domanda si risponde solo con l'anime")
-            if self.giusta(risposta_id):
+            # basta il nome dell'anime: vale ogni stagione della stessa serie
+            if self.giusta(risposta_id) or self.vicina(risposta_id):
                 return "giusto"
-            return "serie" if self.vicina(risposta_id) else "no"
+            return "no"
         chiave = "brano_idx" if tipo == "brano" else "artista_idx"
         return "giusto" if risposta_id == t[chiave] else "no"
 
