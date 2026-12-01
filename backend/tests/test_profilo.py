@@ -86,7 +86,9 @@ def test_no_profile_no_prize_and_bad_id_is_ignored(tmp_path) -> None:  # type: i
     assert client.get(f"/api/profile/{ghost}").status_code == 404
 
 
-def test_objectives_award_only_once_per_day(tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_objectives_award_only_once_per_day(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # giorno fisso: gli obiettivi dipendono dalla data e non tutti si fanno con le partite più economiche
+    monkeypatch.setattr("app.profilo.oggi", lambda: "2026-11-30")
     configure(f"sqlite:///{tmp_path / 'pr4.db'}")
     pid = client.post("/api/profile", json={"name": "Anna"}).json()["id"]
     done: set[str] = set()
