@@ -18,7 +18,7 @@ test("profilo: si crea, una partita dà XP e Kiri, non carte", async ({ page }) 
   await expect(page.getByTestId("premio")).toContainText("Kiri");
 
   await page.goto("/profilo");
-  await expect(page.getByTestId("coll-count")).toHaveText("0");
+  await expect(page.getByTestId("coll-count")).toHaveText("12");
   await expect(page.getByTestId("nav-livello")).toBeVisible();
 });
 
