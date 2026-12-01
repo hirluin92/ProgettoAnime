@@ -40,7 +40,11 @@ test("quiz tra amici: due giocatori rispondono, blocco dopo l'errore, classifica
       const sbagliata = (await (
         await host.page.request.get("http://localhost:8000/api/quiz/anime/elenco")
       ).json()) as { id: number; nome: string }[];
-      const altro = sbagliata.find((v) => v.id !== sol.id && !v.nome.includes(sol.nome));
+      // un anime di un'altra serie: un'altra stagione della stessa serie ora conta come giusta
+      const prima = (n: string) => n.toLowerCase().split(/[\s:]+/)[0];
+      const altro = sbagliata.find(
+        (v) => v.id !== sol.id && !v.nome.includes(sol.nome) && prima(v.nome) !== prima(sol.nome),
+      );
       if (altro && !(await host.page.getByTestId("quiz-cerca").isDisabled())) {
         const kind = await host.page.getByTestId("quiz-stanza").textContent();
         // solo se la domanda è su un anime (non su un personaggio) si prova l'errore
