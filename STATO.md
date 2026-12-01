@@ -242,3 +242,10 @@ Il gioco nuovo in tempo reale (repository privato `carta-realtime`, personaggi O
 - Amici: pagina `/amici` (richiesta per nome utente, accetta/rifiuta, rimuovi), **sfida a duello** = crea stanza + invito; l'amico vede un avviso (controllo ogni 8 s) e entra. Serve un account. Tabelle `amicizie` e `inviti_sfida` (migrazione `a9c1e3f5b7d2`).
 - **Da fare a mano:** Render → Manual Deploy (nuove tabelle: la migrazione parte da sola? verificare), poi Vercel parte dal push.
 - Non fatto: nella stanza sfidata l'host sceglie a mano «specchio + duello» in lobby; chip degli archetipi tagliati in alcune corsie su telefono stretto.
+
+## Milestone 40 — Set iniziale (branch `milestone/40-set-iniziale`)
+- Chi apre un profilo con la **collezione vuota** riceve 12 carte fisse (`backend/app/iniziale.py`): comuni o rare, costo ≤ 3, una per anime, le più forti di quel tipo (Hinata, Inosuke, Nico Robin, Kite, Maki, Jean, Himeno, Momo, Elizabeth, Akitaru, Choi Jong-in, Iwaizumi). Bastano per un mazzo personale valido (le 8 più economiche costano 24 su un massimo di 30). Vale anche per i profili esistenti rimasti vuoti dopo M39: la regola è in `POST /api/profile`, che il browser chiama a ogni caricamento.
+- Chi ha già carte non viene toccato. Le partite continuano a dare Kiri, non carte.
+- Strumento di sviluppo `/api/dev/regala-carte` ora **imposta** la collezione di prova (12 carte) invece di sommarla, così gli e2e restano coerenti.
+- Test: `backend/tests/test_iniziale.py`; aggiornate le verifiche di profilo, duello e scala (la collezione resta uguale al set iniziale).
+- Da fare a mano dopo il merge: Render → Manual Deploy (nessuna migrazione nuova). Il frontend non cambia.

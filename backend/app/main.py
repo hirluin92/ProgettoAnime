@@ -163,7 +163,7 @@ def quiz_giorno(gioco: str) -> dict[str, Any]:
 
 @app.post("/api/dev/regala-carte/{profile_id}")
 def regala_carte(profile_id: str) -> dict[str, int]:
-    """Solo per i test e2e: aggiunge alla collezione 12 carte comuni o rare a basso costo."""
+    """Solo per i test e2e: collezione di 12 carte comuni o rare a basso costo e +1000 Kiri."""
     if os.environ.get("DEV_TOOLS") != "1":
         raise HTTPException(404, "non disponibile")
     from app.album import rarita
@@ -181,7 +181,7 @@ def regala_carte(profile_id: str) -> dict[str, int]:
         row = s.get(ProfileRow, profile_id)
         if row is None:
             raise HTTPException(404, "profilo non trovato")
-        row.collezione = sorted(set(row.collezione or []) | set(ids[:12]))
+        row.collezione = sorted(ids[:12])
         row.crediti += 1000
         return {"carte": len(row.collezione), "crediti": row.crediti}
 

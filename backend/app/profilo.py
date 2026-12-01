@@ -483,6 +483,11 @@ def upsert_profile(body: ProfileIn) -> ProfileView:
             s.add(row)
         else:
             row.name = name
+        if not row.collezione:
+            # Le partite non danno carte: senza un set di partenza l'album sarebbe vuoto.
+            from app.iniziale import carte_iniziali
+
+            row.collezione = list(carte_iniziali())
         s.flush()
         return _view(s, row, oggi())
 
