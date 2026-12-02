@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
 import CookieBanner from "@/components/CookieBanner";
 import Eventi from "@/components/Eventi";
 import Footer from "@/components/Footer";
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CookieBanner />
         <Eventi />
         <PwaRegister />
+        <Analytics />
       </body>
     </html>
   );
