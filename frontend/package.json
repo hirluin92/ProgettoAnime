@@ -13,6 +13,7 @@
     "gen:types": "json2ts -i lib/schema/match.json -o lib/types/match.ts --no-additionalProperties && json2ts -i lib/schema/server.json -o lib/types/server.ts --no-additionalProperties && json2ts -i lib/schema/client.json -o lib/types/client.ts --no-additionalProperties"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "framer-motion": "^14.14.0",
     "next": "15.5.29",
     "react": "19.1.0",
