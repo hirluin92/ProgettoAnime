@@ -249,3 +249,9 @@ Il gioco nuovo in tempo reale (repository privato `carta-realtime`, personaggi O
 - Strumento di sviluppo `/api/dev/regala-carte` ora **imposta** la collezione di prova (12 carte) invece di sommarla, così gli e2e restano coerenti.
 - Test: `backend/tests/test_iniziale.py`; aggiornate le verifiche di profilo, duello e scala (la collezione resta uguale al set iniziale).
 - Da fare a mano dopo il merge: Render → Manual Deploy (nessuna migrazione nuova). Il frontend non cambia.
+
+## Milestone 43 — Statistiche delle visite (branch `milestone/43-statistiche-visite`)
+- Dominio: `https://www.inkiri.it` (`inkiri.it` vi reindirizza; l'indirizzo Vercel lo indica come canonico).
+- **Vercel Web Analytics** (`@vercel/analytics`, `components/Visite.tsx` nel layout): senza cookie, ma parte **solo se l'utente ha accettato il banner**, perché banner e /info promettono «analisi solo se accetti». Quindi i numeri sono per difetto. Per contare tutti bisogna prima cambiare quei due testi in `i18n/it.json` e togliere il controllo in `Visite.tsx` (decisione del committente).
+- Dove si leggono: Vercel → progetto `progetto-anime` → Analytics. Le ricerche Google si leggono in Search Console (proprietà `inkiri.it` da verificare con record TXT, poi inviare `sitemap.xml`): **da fare a mano**.
+- Nota: sul PC Windows `prettier --check app/layout.tsx` segnala il file per i fine riga CRLF della copia locale; in CI è pulito.
