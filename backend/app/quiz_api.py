@@ -18,7 +18,7 @@ from app.db.models import ProfileRow, QuizGiorno
 from app.db.session import session_scope
 from app.engine.models import Model
 from app.profilo import UUID_RE, oggi
-from app.quiz import animedle, zoom
+from app.quiz import animedle, scelta, zoom
 from app.quiz.dati import (
     anime,
     anime_per_id,
@@ -32,6 +32,7 @@ from app.quiz.segreto import segreto
 router = APIRouter(prefix="/api/quiz")
 
 _SEGRETO = segreto()
+_RNG = random.Random()
 
 
 def firma(gioco: str, valore: int) -> str:
@@ -54,6 +55,7 @@ class VoceAnime(Model):
     alt: str  # titolo originale (romaji) se diverso
     k: str  # chiavi di ricerca normalizzate (tutti i titoli)
     anno: int
+    serie: int | None = None  # uguale per le stagioni della stessa serie: un solo suggerimento
 
 
 class SoluzioneAnime(Model):
@@ -102,6 +104,30 @@ class AnimedleEsito(Model):
 class Nuovo(Model):
     token: str
     tentativi_max: int
+
+
+class NuovaPartita(Model):
+    """Allenamento: i token delle partite già giocate su questo dispositivo, dal più vecchio."""
+
+    visti: list[str] = Field(default=[], max_length=600)
+
+
+def _gia_usciti(gioco: str, corpo: NuovaPartita | None) -> list[int]:
+    """Le serie (o i personaggi) già usciti a chi chiede una partita nuova.
+
+    Serve solo a non ripetere: non occorre verificare la firma, basta il numero nel token.
+    """
+    chiave = scelta.chiave_di(gioco)
+    zgioco = "scorcio" if gioco == "animedle" else gioco
+    out: list[int] = []
+    for token in corpo.visti if corpo else []:
+        try:
+            t = zoom.da_chiave(zgioco, int(token.split(".", 1)[0]))
+        except ValueError:
+            continue
+        if t is not None:
+            out.append(chiave(t))
+    return out
 
 
 def _indizi_animedle(t: dict[str, Any], errori: int) -> list[AnimedleIndizio]:
@@ -156,6 +182,7 @@ def elenco_anime() -> list[VoceAnime]:
                 alt=a["titolo"] if a["titolo_en"] and a["titolo_en"] != a["titolo"] else "",
                 k=chiavi,
                 anno=a["anno"],
+                serie=a.get("serie"),
             )
         )
     return out
@@ -202,8 +229,8 @@ def animedle_stato(profile_id: str | None = None) -> AnimedleStato:
 
 
 @router.post("/animedle/nuovo")
-def animedle_nuovo() -> Nuovo:
-    a = random.choice(pool_anime())
+def animedle_nuovo(body: NuovaPartita | None = None) -> Nuovo:
+    a = scelta.scegli(pool_anime(), scelta.chiave_serie, _gia_usciti("animedle", body), _RNG)
     return Nuovo(token=firma("animedle", a["id"]), tentativi_max=animedle.TENTATIVI_MAX)
 
 
@@ -451,9 +478,9 @@ def zoom_stato(gioco: str, profile_id: str | None = None) -> ZoomStato:
 
 
 @router.post("/zoom/{gioco}/nuovo")
-def zoom_nuovo(gioco: str) -> ZoomNuovo:
+def zoom_nuovo(gioco: str, body: NuovaPartita | None = None) -> ZoomNuovo:
     _gioco_ok(gioco)
-    t = random.choice(zoom.pool(gioco))
+    t = scelta.scegli(zoom.pool(gioco), scelta.chiave_di(gioco), _gia_usciti(gioco, body), _RNG)
     fx, fy = zoom.punto(gioco, t)
     return ZoomNuovo(
         token=firma(gioco, zoom.chiave(gioco, t)),

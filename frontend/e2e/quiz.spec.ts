@@ -181,3 +181,36 @@ test("sfide: se il primo caricamento dell'elenco dei titoli fallisce, la ricerca
   await expect(page.getByTestId("anime-voce").first()).toBeVisible({ timeout: 20_000 });
   expect(richieste).toBeGreaterThanOrEqual(2);
 });
+
+test("ricerca: una serie compare una volta sola, non una voce per stagione", async ({ page }) => {
+  await page.goto("/sfide/animedle?libero=1");
+  const cerca = page.getByTestId("animedle-cerca");
+  await cerca.fill("attack on titan");
+  await expect(page.getByTestId("anime-voce")).toHaveCount(1);
+  await expect(page.getByTestId("anime-voce")).toContainText("Attack on Titan");
+  await cerca.fill("my hero academia");
+  await expect(page.getByTestId("anime-voce")).toHaveCount(1);
+  // chi scrive proprio una stagione la trova lo stesso (e vale come la serie)
+  await cerca.fill("attack on titan season 2");
+  await expect(page.getByTestId("anime-voce")).toHaveCount(1);
+  await expect(page.getByTestId("anime-voce")).toContainText("Season 2");
+});
+
+test("allenamento: il browser ricorda ciò che è già uscito e lo manda al server", async ({
+  page,
+}) => {
+  await page.goto("/sfide/animedle?libero=1");
+  await expect(page.getByTestId("animedle-cerca")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("quiz-visti-animedle") ?? "[]").length),
+    )
+    .toBeGreaterThan(0);
+  const prima = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("quiz-visti-animedle") ?? "[]") as string[],
+  );
+  const richiesta = page.waitForRequest((r) => r.url().endsWith("/api/quiz/animedle/nuovo"));
+  await page.reload();
+  const corpo = (await richiesta).postDataJSON() as { visti: string[] };
+  expect(corpo.visti).toEqual(expect.arrayContaining(prima));
+});

@@ -21,6 +21,8 @@ import {
   type ZoomEsito,
   type ZoomNuovo,
   type ZoomStato,
+  leggiVisti,
+  segnaVisto,
 } from "@/lib/quiz";
 
 // Quanto è ingrandita l'immagine dopo 0, 1, 2… errori (1 = intera) e quanta sfocatura resta.
@@ -75,7 +77,11 @@ export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: 
     setSoluzione(null);
     try {
       if (libero) {
-        const n = await api<ZoomNuovo>(`/api/quiz/zoom/${gioco}/nuovo`, { method: "POST" });
+        const n = await api<ZoomNuovo>(`/api/quiz/zoom/${gioco}/nuovo`, {
+          method: "POST",
+          body: JSON.stringify({ visti: leggiVisti(gioco) }),
+        });
+        segnaVisto(gioco, n.token);
         setToken(n.token);
         setAudio(n.audio ?? null);
         setStato({

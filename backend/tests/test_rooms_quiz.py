@@ -291,3 +291,17 @@ def test_due_partite_nella_stessa_stanza_hanno_domande_diverse() -> None:
     mgr._begin_quiz(stanza)
     domande_b = [d.target["id"] for d in stanza.extras["quiz"].domande]
     assert domande_a and domande_a != domande_b
+
+
+def test_una_serie_esce_una_volta_sola_per_partita_e_non_torna_alla_successiva() -> None:
+    from app.quiz.scelta import chiave_serie
+
+    visti: dict[str, list[int]] = {}
+    uscite: list[int] = []
+    for giro in range(5):
+        p = QuizPartita.nuova(100 + giro, "indizi", 30, 20, ["a"], 1000.0, visti=visti)
+        uscite += [chiave_serie(d.target) for d in p.domande]
+    assert len(uscite) == 150 and len(set(uscite)) == 150
+    sigle_ = QuizPartita.nuova(5, "sigla", 30, 20, ["a"], 1000.0)
+    serie = [chiave_serie(d.target) for d in sigle_.domande]
+    assert len(set(serie)) == len(serie)

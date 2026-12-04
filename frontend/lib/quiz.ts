@@ -5,6 +5,8 @@ export interface VoceAnime {
   alt: string;
   k: string;
   anno: number;
+  /** Uguale per le stagioni della stessa serie (manca nei personaggi e nei server vecchi). */
+  serie?: number | null;
 }
 export interface SoluzioneAnime {
   id: number;
@@ -213,4 +215,27 @@ export function caricaPersonaggi(api: <T>(p: string) => Promise<T>): Promise<Voc
     cachePersonaggi = p;
   }
   return cachePersonaggi;
+}
+
+/**
+ * Allenamento: i token delle partite già giocate su questo dispositivo, dal più vecchio. Il server
+ * li riceve quando si chiede una partita nuova e non ripropone ciò che è già uscito.
+ */
+const MAX_VISTI = 400;
+const chiaveVisti = (gioco: string) => `quiz-visti-${gioco}`;
+export function leggiVisti(gioco: string): string[] {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(chiaveVisti(gioco)) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+export function segnaVisto(gioco: string, token: string): void {
+  try {
+    const v = [...leggiVisti(gioco).filter((t) => t !== token), token].slice(-MAX_VISTI);
+    window.localStorage.setItem(chiaveVisti(gioco), JSON.stringify(v));
+  } catch {
+    // memoria del browser piena o spenta: si gioca lo stesso, solo senza ricordare
+  }
 }

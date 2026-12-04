@@ -65,9 +65,17 @@ export default function AnimeSearch({
   const risultati = useMemo(() => {
     const n = normalizza(q);
     if (n.length < 1) return [];
+    // Si risponde con il nome dell'anime, senza la stagione: una serie compare una volta sola.
+    const gruppo = (a: Voce) => `${a.tipo ?? "anime"}-${a.serie ?? `id${a.id}`}`;
+    // una serie già provata (ed era sbagliata) non si ripropone con un'altra stagione
+    const provate = new Set(
+      esclusi?.size
+        ? elenco.filter((a) => (a.tipo ?? "anime") === "anime" && esclusi.has(a.id)).map(gruppo)
+        : [],
+    );
     const trovati = elenco.filter(
       (a) =>
-        !((a.tipo ?? "anime") === "anime" && esclusi?.has(a.id)) &&
+        !((a.tipo ?? "anime") === "anime" && (esclusi?.has(a.id) || provate.has(gruppo(a)))) &&
         (!tipi || tipi.includes(a.tipo ?? "anime")) &&
         a.k.includes(n),
     );
@@ -77,7 +85,10 @@ export default function AnimeSearch({
       const sy = y.k.startsWith(n) ? 0 : 1;
       return sx - sy;
     });
-    return trovati.slice(0, 8);
+    // della stessa serie resta la prima voce trovata (l'elenco va dalla più conosciuta)
+    const uscite = new Set<string>();
+    const unici = trovati.filter((a) => !uscite.has(gruppo(a)) && uscite.add(gruppo(a)));
+    return unici.slice(0, 8);
   }, [q, elenco, esclusi, tipi]);
 
   const scegli = (a: Voce) => {
