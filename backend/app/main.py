@@ -4,7 +4,7 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from itertools import zip_longest
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
@@ -198,6 +198,7 @@ class CreateRoomRequest(BaseModel):
     name: str = Field(min_length=1, max_length=24)
     streamer_channel: str | None = Field(None, max_length=40)
     chat_threshold: int | None = Field(None, ge=1, le=100)
+    modo: Literal["duello"] | None = None  # «duello»: 1 contro 1, draft a turno, niente asta
 
     @field_validator("streamer_channel")
     @classmethod
@@ -219,7 +220,9 @@ class CreatedRoom(BaseModel):
 @app.post("/api/rooms")
 async def create_room(req: CreateRoomRequest) -> CreatedRoom:
     try:
-        room, host = manager.create_room(req.name, req.streamer_channel, req.chat_threshold)
+        room, host = manager.create_room(
+            req.name, req.streamer_channel, req.chat_threshold, req.modo
+        )
     except RoomError as e:
         raise HTTPException(409, e.message) from e
     manager.start_chat(room)

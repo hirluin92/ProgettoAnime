@@ -18,6 +18,7 @@ export type Client =
   | DuelloMosse
   | QuizRisposta
   | QuizLobby
+  | Rivincita
   | UpdateSettings;
 export type Type = "join";
 export type Name = string;
@@ -87,7 +88,8 @@ export type Type10 = "quiz_risposta";
 export type RispostaId = number;
 export type Tipo = "anime" | "brano" | "artista";
 export type Type11 = "quiz_lobby";
-export type Type12 = "update_settings";
+export type Type12 = "rivincita";
+export type Type13 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -178,8 +180,14 @@ export interface QuizRisposta {
 export interface QuizLobby {
   type: Type11;
 }
-export interface UpdateSettings {
+/**
+ * A fine duello 1 contro 1: chiedo la rivincita (parte quando la chiedono tutti e due).
+ */
+export interface Rivincita {
   type: Type12;
+}
+export interface UpdateSettings {
+  type: Type13;
   settings: RoomSettings;
 }
 export interface RoomSettings {

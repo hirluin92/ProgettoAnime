@@ -62,6 +62,7 @@ from app.rooms.protocol import (
     QuizEsito,
     QuizLobby,
     QuizRisposta,
+    Rivincita,
     RoomState,
     ServerMessage,
     Spectate,
@@ -143,6 +144,7 @@ class Room:
             duelli=self._duelli_view(),
             chat_duello=self._chat_duello_view(),
             quiz=self._quiz_view(),
+            rivincita=sorted(self.extras.get("rivincita", ())),
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
@@ -229,7 +231,11 @@ class RoomManager:
                 return code
 
     def create_room(
-        self, host_name: str, streamer_channel: str | None = None, chat_threshold: int | None = None
+        self,
+        host_name: str,
+        streamer_channel: str | None = None,
+        chat_threshold: int | None = None,
+        modo: str | None = None,
     ) -> tuple[Room, Player]:
         channel = streamer_channel.lower().lstrip("#") if streamer_channel else None
         if channel and any(r.streamer_channel == channel for r in self.store.all()):
@@ -237,6 +243,9 @@ class RoomManager:
         settings = RoomSettings()
         if chat_threshold:
             settings.chat_threshold = chat_threshold
+        if modo == "duello":  # 1 contro 1 tra amici: draft a turno e duello a corsie, niente asta
+            settings.modalita = "specchio"
+            settings.regole = "duello"
         host = Player(id=secrets.token_hex(4), name=host_name.strip()[:24] or "Host",
                       color=COLORS[0], budget=settings.budget)  # fmt: skip
         room = Room(code=self._new_code(), settings=settings, host_id=host.id,
@@ -340,6 +349,8 @@ class RoomManager:
             case QuizLobby():
                 self._require_host(room, pid)
                 return self._quiz_lobby(room)
+            case Rivincita():
+                return self._rivincita(room, pid)
             case AssignRole():
                 if msg.role not in ROLES:
                     raise BidError("bad_role", "Ruolo sconosciuto")
@@ -397,10 +408,15 @@ class RoomManager:
         for p in room.players.values():
             p.budget = room.settings.budget
             p.slots = dict.fromkeys(ROLES)
-            # senza budget da spendere, le missioni sul budget non hanno senso
-            p.missione = missione_per_seme(
-                room.seed, p.id, escludi=("risparmiatore", "spendaccione")
-            ).id
+            # senza budget da spendere, le missioni sul budget non hanno senso;
+            # nei duelli a corsie le missioni non contano: non si assegnano
+            p.missione = (
+                None
+                if room.settings.regole == "duello"
+                else missione_per_seme(
+                    room.seed, p.id, escludi=("risparmiatore", "spendaccione")
+                ).id
+            )
         room.extras["missions_sent"] = False
         room.phase = "draft"
         room.specchio = Specchio(
@@ -408,6 +424,28 @@ class RoomManager:
             room.settings.pick_timeout, now(),
         )  # fmt: skip
         return [RoomState(room=room.view())]
+
+    def _rivincita(self, room: Room, pid: str) -> list[ServerMessage]:
+        """Duello 1 contro 1 finito: quando la chiedono entrambi riparte un draft nuovo."""
+        st = room.settings
+        if room.phase != "tournament" or st.modalita != "specchio" or st.regole != "duello":
+            raise RoomError("no_rematch", "La rivincita c'è solo dopo un duello 1 contro 1")
+        humans = [p for p in room.players.values() if not p.is_chat]
+        if pid not in {p.id for p in humans}:
+            raise RoomError("no_rematch", "Solo chi ha giocato può chiedere la rivincita")
+        voti: set[str] = room.extras.setdefault("rivincita", set())
+        voti.add(pid)
+        if len(voti) < len(humans):
+            return [RoomState(room=room.view())]
+        room.extras.pop("rivincita", None)
+        giri = room.extras["rivincite"] = room.extras.get("rivincite", 0) + 1
+        room.seed = secrets.randbelow(2**31)  # carte e luoghi nuovi
+        room.tournament = None
+        out = self._begin_specchio(room)
+        if giri % 2 and isinstance(room.specchio, Specchio):
+            room.specchio.players.reverse()  # a ogni rivincita comincia l'altro
+            out = [RoomState(room=room.view())]
+        return out
 
     def _begin_raid(self, room: Room) -> list[ServerMessage]:
         humans = [p for p in room.players.values() if not p.is_chat]

@@ -180,6 +180,7 @@ export type Punteggi = QuizPunteggio[];
 export type Nome5 = string;
 export type Dettaglio = string;
 export type Immagine1 = string;
+export type Rivincita = string[];
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -293,6 +294,7 @@ export interface RoomView {
   duelli: DuelliView | null;
   chat_duello: ChatDuelloView | null;
   quiz: QuizView | null;
+  rivincita: Rivincita;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }

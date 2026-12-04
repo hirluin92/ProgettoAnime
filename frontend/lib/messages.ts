@@ -46,6 +46,7 @@ export type ClientMsg =
   | { type: "plan"; tattiche: string[] | null; carica: "subito" | "carica"; formazione: string }
   | { type: "quiz_risposta"; risposta_id: number; tipo?: "anime" | "brano" | "artista" }
   | { type: "quiz_lobby" }
+  | { type: "rivincita" }
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }
   | { type: "update_settings"; settings: import("./types/server").RoomSettings };
 

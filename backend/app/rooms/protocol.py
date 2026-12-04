@@ -80,6 +80,12 @@ class QuizLobby(Model):
     type: Literal["quiz_lobby"] = "quiz_lobby"
 
 
+class Rivincita(Model):
+    """A fine duello 1 contro 1: chiedo la rivincita (parte quando la chiedono tutti e due)."""
+
+    type: Literal["rivincita"] = "rivincita"
+
+
 class QuizEsito(Model):
     """Esito della risposta di un giocatore (messaggio privato)."""
 
@@ -109,6 +115,7 @@ ClientMessage = Annotated[
     | DuelloMosse
     | QuizRisposta
     | QuizLobby
+    | Rivincita
     | UpdateSettings,
     Field(discriminator="type"),
 ]
