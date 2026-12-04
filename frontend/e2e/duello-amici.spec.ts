@@ -22,7 +22,18 @@ async function drafta(page: Page) {
   }
 }
 
-test("duello 1 contro 1 tra amici: draft a turno senza asta, poi il duello", async ({
+// Conferma ogni turno senza giocare carte, finché il duello non finisce.
+async function passa(page: Page) {
+  const fine = page.getByTestId("tournament");
+  for (let i = 0; i < 600 && !(await fine.isVisible().catch(() => false)); i++) {
+    const conferma = page.getByTestId("duello-conferma");
+    if (await conferma.isEnabled({ timeout: 300 }).catch(() => false))
+      await conferma.click({ timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(300);
+  }
+}
+
+test("duello 1 contro 1 tra amici: draft a turno senza asta, poi il duello e la rivincita", async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -50,6 +61,19 @@ test("duello 1 contro 1 tra amici: draft a turno senza asta, poi il duello", asy
 
   await Promise.all([drafta(page), drafta(guest.page)]);
   for (const p of [page, guest.page]) await expect(p.getByTestId("duello-conferma")).toBeVisible();
+
+  // si gioca fino in fondo (passando i turni), poi rivincita: riparte il draft con carte nuove
+  await Promise.all([passa(page), passa(guest.page)]);
+  for (const p of [page, guest.page]) await expect(p.getByTestId("rivincita-btn")).toBeVisible();
+  await page.getByTestId("rivincita-btn").click();
+  await expect(page.getByTestId("rivincita-btn")).toBeDisabled();
+  await expect(guest.page.getByTestId("rivincita-vuole")).toContainText("Anna");
+  await guest.page.getByTestId("rivincita-btn").click();
+  for (const p of [page, guest.page]) {
+    await expect(p.getByTestId("specchio")).toBeVisible();
+    await expect(p.getByTestId("spec-mazzo-carta")).toHaveCount(0);
+  }
+  await expect(guest.page.getByTestId("specchio-turn-me")).toBeVisible(); // comincia l'altro
   await ctx.close();
   await guest.ctx.close();
 });

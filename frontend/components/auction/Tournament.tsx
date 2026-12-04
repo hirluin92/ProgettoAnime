@@ -3,9 +3,11 @@
 import { Medaglia } from "@/components/Icon";
 import Icon from "@/components/Icon";
 import Link from "next/link";
+import { useEffect } from "react";
 import MissionCard from "@/components/MissionCard";
 import it from "@/i18n/it.json";
 import { ROLES, type RoomView, type TournamentView } from "@/lib/messages";
+import type { RoomSocket } from "@/lib/ws";
 
 // Ordine visivo del podio: secondo, primo, terzo.
 const ORDER = [1, 0, 2];
@@ -19,7 +21,27 @@ function nomeTurno(i: number, tot: number): string {
   return `${it.tabellone.turno} ${i + 1}`;
 }
 
-export default function Tournament({ room, t }: { room: RoomView; t: TournamentView }) {
+export default function Tournament({
+  room,
+  t,
+  me,
+  socket,
+}: {
+  room: RoomView;
+  t: TournamentView;
+  me?: string;
+  socket?: RoomSocket;
+}) {
+  // duello 1 contro 1: a fine partita si può chiedere la rivincita (parte se la chiedono entrambi)
+  const unoVsUno = room.settings.modalita === "specchio" && room.settings.regole === "duello";
+  const gioco = !!me && room.players.some((p) => p.id === me && !p.is_chat);
+  const chiesta = !!me && room.rivincita.includes(me);
+  const altro = room.players.find((p) => !p.is_chat && p.id !== me);
+  const altroVuole = !!altro && room.rivincita.includes(altro.id);
+  // si arriva qui dal fondo della plancia: su telefono si riparte dall'alto (esito e rivincita)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const player = (id: string) => room.players.find((p) => p.id === id);
   const name = (id: string) => player(id)?.name ?? "?";
   const top = t.classifica.slice(0, 3);
@@ -29,6 +51,32 @@ export default function Tournament({ room, t }: { room: RoomView; t: TournamentV
         <span className="eyebrow">{it.stanza.torneo}</span>
         <h2 className="striscia text-5xl leading-none sm:text-6xl">{it.stanza.classifica}</h2>
       </div>
+
+      {unoVsUno && gioco && socket && (
+        <div
+          className="panel-vivo mx-auto grid max-w-xl gap-2 p-4 text-center"
+          data-testid="rivincita"
+        >
+          {altroVuole && !chiesta && (
+            <p className="font-bold text-[#ffd21f]" data-testid="rivincita-vuole">
+              {it.stanza.rivincitaVuole.replace("{nome}", altro?.name ?? "")}
+            </p>
+          )}
+          <button
+            className="btn btn-primary min-h-14 text-xl"
+            disabled={chiesta}
+            onClick={() => socket.send({ type: "rivincita" })}
+            data-testid="rivincita-btn"
+          >
+            <Icon name="swords" className="size-[1.1em]" /> {it.stanza.rivincita}
+          </button>
+          <p className="text-sm muted" data-testid="rivincita-stato">
+            {chiesta
+              ? it.stanza.rivincitaAttesa.replace("{nome}", altro?.name ?? "")
+              : it.stanza.rivincitaSotto}
+          </p>
+        </div>
+      )}
 
       {top.length >= 2 && (
         <div className="mx-auto flex max-w-xl items-end justify-center gap-3" aria-hidden="true">
@@ -214,12 +262,6 @@ export default function Tournament({ room, t }: { room: RoomView; t: TournamentV
                           <Side p={player(m.a)} total={m.total_a} win={m.winner === m.a} />
                           <span className="display text-xl font-black muted">VS</span>
                           <Side p={player(m.b)} total={m.total_b} win={m.winner === m.b} right />
-                        </span>
-                        <span
-                          className="mt-3 block text-center text-xs font-bold uppercase tracking-widest text-cyan-200"
-                          aria-hidden="true"
-                        >
-                          {it.stanza.guardaScontro} <Icon name="arrowright" />
                         </span>
                       </div>
                     )}

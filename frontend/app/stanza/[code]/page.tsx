@@ -150,7 +150,11 @@ export default function StanzaPage({ params }: { params: Promise<{ code: string 
       {room.phase === "duelli" && <DuelliView room={room} socket={socket} />}
       {room.phase === "quiz" && room.quiz && <QuizRoomView room={room} me={me} socket={socket} />}
       {room.phase === "tournament" &&
-        (tournament ? <Tournament room={room} t={tournament} /> : <p>{it.stanza.inAttesa}</p>)}
+        (tournament ? (
+          <Tournament room={room} t={tournament} me={me} socket={socket} />
+        ) : (
+          <p>{it.stanza.inAttesa}</p>
+        ))}
     </main>
   );
 }

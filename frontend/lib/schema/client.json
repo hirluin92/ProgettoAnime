@@ -234,6 +234,20 @@
       "title": "QuizRisposta",
       "type": "object"
     },
+    "Rivincita": {
+      "description": "A fine duello 1 contro 1: chiedo la rivincita (parte quando la chiedono tutti e due).",
+      "properties": {
+        "type": {
+          "const": "rivincita",
+          "default": "rivincita",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": ["type"],
+      "title": "Rivincita",
+      "type": "object"
+    },
     "RoomSettings": {
       "properties": {
         "budget": {
@@ -454,6 +468,7 @@
       "plan": "#/$defs/Plan",
       "quiz_lobby": "#/$defs/QuizLobby",
       "quiz_risposta": "#/$defs/QuizRisposta",
+      "rivincita": "#/$defs/Rivincita",
       "spectate": "#/$defs/Spectate",
       "start": "#/$defs/Start",
       "update_settings": "#/$defs/UpdateSettings"
@@ -496,6 +511,9 @@
     },
     {
       "$ref": "#/$defs/QuizLobby"
+    },
+    {
+      "$ref": "#/$defs/Rivincita"
     },
     {
       "$ref": "#/$defs/UpdateSettings"

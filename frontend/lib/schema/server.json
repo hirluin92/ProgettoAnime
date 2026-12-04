@@ -1641,6 +1641,14 @@
           ],
           "default": null
         },
+        "rivincita": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Rivincita",
+          "type": "array"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -1676,6 +1684,7 @@
         "duelli",
         "chat_duello",
         "quiz",
+        "rivincita",
         "streamer_channel",
         "server_time"
       ],

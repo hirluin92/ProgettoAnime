@@ -247,6 +247,7 @@ class RoomView(Model):
     duelli: DuelliView | None = None
     chat_duello: ChatDuelloView | None = None
     quiz: QuizView | None = None
+    rivincita: list[str] = []  # chi ha chiesto la rivincita (duello 1 contro 1 finito)
     streamer_channel: str | None
     server_time: float
 

@@ -3,7 +3,7 @@ import asyncio
 from app.db.session import configure
 from app.engine.roles import ROLES
 from app.rooms.manager import RoomManager
-from app.rooms.protocol import Pick, Start
+from app.rooms.protocol import Pick, Rivincita, Start
 
 
 class Sock:
@@ -197,6 +197,38 @@ def test_stanza_duello_uno_contro_uno(tmp_path) -> None:  # type: ignore[no-unty
     torneo = room.extras["duelli"]
     assert {g.id for g in torneo.giocatori} == {p.id for p in players}
     assert all(len(g.mazzo) == 7 for g in torneo.giocatori)
+
+
+def test_rivincita_duello(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A duello finito, quando la chiedono entrambi riparte un draft nuovo (comincia l'altro)."""
+    configure(f"sqlite:///{tmp_path / 's10.db'}")
+
+    async def go():  # type: ignore[no-untyped-def]
+        mgr = RoomManager()
+        room, host = mgr.create_room("Anna", modo="duello")
+        ospite = mgr.join(room, "Bruno", None)
+        socks = {host.id: Sock(), ospite.id: Sock()}
+        for p in (host, ospite):
+            await mgr.connect(room, p, socks[p.id])
+        await mgr.handle(room, host.id, Rivincita())  # non è finito niente: rifiutata
+        assert "no_rematch" in socks[host.id].sent[-1]
+        await mgr.handle(room, host.id, Start())
+        await play_all(mgr, room, [host, ospite])
+        assert room.phase == "duelli"
+        room.phase = "tournament"  # come a duello concluso
+        room.extras.pop("duelli", None)
+        seme = room.seed
+        await mgr.handle(room, host.id, Rivincita())
+        assert room.phase == "tournament" and room.view().rivincita == [host.id]
+        await mgr.handle(room, ospite.id, Rivincita())
+        assert room.phase == "draft" and room.seed != seme
+        assert room.view().rivincita == []
+        assert all(c is None for p in (host, ospite) for c in p.slots.values())
+        assert room.specchio.turn().id == ospite.id  # stavolta comincia l'altro
+        await play_all(mgr, room, [host, ospite])
+        assert room.phase == "duelli"
+
+    asyncio.run(go())
 
 
 def test_api_crea_stanza_duello() -> None:
