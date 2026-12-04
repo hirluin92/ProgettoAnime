@@ -68,7 +68,7 @@ export default function AmiciPage() {
     try {
       const r = await api<{ code: string; token: string }>("/api/rooms", {
         method: "POST",
-        body: JSON.stringify({ name: profile?.name ?? "Giocatore" }),
+        body: JSON.stringify({ name: profile?.name ?? "Giocatore", modo: "duello" }),
       });
       saveToken(r.code, r.token);
       await invitaAmico(a.username, r.code);

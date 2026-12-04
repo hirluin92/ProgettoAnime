@@ -172,3 +172,42 @@ def test_missions_skip_budget_ones_and_stay_private(tmp_path) -> None:  # type: 
 
     seen = asyncio.run(go())
     assert "risparmiatore" not in seen and "spendaccione" not in seen and len(seen) >= 5
+
+
+def test_stanza_duello_uno_contro_uno(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Creata con modo «duello»: draft a turno senza asta, poi il duello con le 7 carte scelte."""
+    configure(f"sqlite:///{tmp_path / 's9.db'}")
+
+    async def go():  # type: ignore[no-untyped-def]
+        mgr = RoomManager()
+        room, host = mgr.create_room("Anna", modo="duello")
+        assert room.settings.modalita == "specchio" and room.settings.regole == "duello"
+        ospite = mgr.join(room, "Bruno", None)
+        players = [host, ospite]
+        for p in players:
+            await mgr.connect(room, p, Sock())
+        await mgr.handle(room, host.id, Start())
+        assert room.phase == "draft"
+        assert all(p.missione is None for p in players)  # niente missioni nei duelli
+        await play_all(mgr, room, players)
+        return room, players
+
+    room, players = asyncio.run(go())
+    assert room.phase == "duelli"
+    torneo = room.extras["duelli"]
+    assert {g.id for g in torneo.giocatori} == {p.id for p in players}
+    assert all(len(g.mazzo) == 7 for g in torneo.giocatori)
+
+
+def test_api_crea_stanza_duello() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import app, manager
+
+    client = TestClient(app)
+    r = client.post("/api/rooms", json={"name": "Anna", "modo": "duello"})
+    assert r.status_code == 200
+    room = manager.get(r.json()["code"])
+    assert room is not None
+    assert room.settings.modalita == "specchio" and room.settings.regole == "duello"
+    assert client.post("/api/rooms", json={"name": "Anna", "modo": "boh"}).status_code == 422

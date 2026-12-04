@@ -40,6 +40,9 @@ export default function Lobby({
     setS(next);
     socket.send({ type: "update_settings", settings: next });
   };
+  // duello 1 contro 1: draft a turno + duello a corsie (niente asta, piano o torneo da regolare)
+  const unoVsUno = s.modalita === "specchio" && s.regole === "duello";
+  const serveDue = s.modalita === "specchio" && room.players.length !== 2;
   const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
   const num = (v: string, d: number) => (Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : d);
   return (
@@ -168,6 +171,7 @@ export default function Lobby({
                       aria-checked={attiva}
                       data-testid={`regole-${valore}`}
                       onClick={() => upd({ regole: valore })}
+                      style={attiva ? { background: "var(--carta)" } : undefined}
                       className={`panel-vivo grid gap-1 p-4 text-left ${
                         attiva ? "border-[var(--rosso)] bg-[var(--carta)] text-black" : ""
                       }`}
@@ -210,60 +214,68 @@ export default function Lobby({
             </div>
           ) : (
             <>
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.budget}
-                <input
-                  aria-label={it.stanza.budget}
-                  className="field"
-                  type="number"
-                  value={s.budget}
-                  onChange={(e) => upd({ budget: num(e.target.value, 50) })}
-                />
-              </label>
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.timer}
-                <input
-                  aria-label={it.stanza.timer}
-                  className="field"
-                  type="number"
-                  value={s.timer}
-                  onChange={(e) => upd({ timer: num(e.target.value, 10) })}
-                />
-              </label>
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.timerRuolo}
-                <input
-                  aria-label={it.stanza.timerRuolo}
-                  className="field"
-                  type="number"
-                  value={s.role_timeout}
-                  onChange={(e) => upd({ role_timeout: num(e.target.value, 8) })}
-                />
-              </label>
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.timerPiano}
-                <input
-                  aria-label={it.stanza.timerPiano}
-                  className="field"
-                  type="number"
-                  min={0}
-                  max={180}
-                  value={s.plan_timeout}
-                  onChange={(e) => upd({ plan_timeout: num(e.target.value, 45) })}
-                />
-              </label>
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.formato}
-                <select
-                  aria-label={it.stanza.formato}
-                  className="field"
-                  value={s.formato}
-                  onChange={(e) => upd({ formato: e.target.value as RoomSettings["formato"] })}
-                >
-                  <option value="girone">{it.stanza.fmtGirone}</option>
-                  <option value="eliminazione">{it.stanza.fmtElim}</option>
-                </select>
-              </label>
+              {s.modalita !== "specchio" && (
+                <>
+                  <label className="grid gap-1 text-sm font-bold">
+                    {it.stanza.budget}
+                    <input
+                      aria-label={it.stanza.budget}
+                      className="field"
+                      type="number"
+                      value={s.budget}
+                      onChange={(e) => upd({ budget: num(e.target.value, 50) })}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-sm font-bold">
+                    {it.stanza.timer}
+                    <input
+                      aria-label={it.stanza.timer}
+                      className="field"
+                      type="number"
+                      value={s.timer}
+                      onChange={(e) => upd({ timer: num(e.target.value, 10) })}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-sm font-bold">
+                    {it.stanza.timerRuolo}
+                    <input
+                      aria-label={it.stanza.timerRuolo}
+                      className="field"
+                      type="number"
+                      value={s.role_timeout}
+                      onChange={(e) => upd({ role_timeout: num(e.target.value, 8) })}
+                    />
+                  </label>
+                </>
+              )}
+              {!unoVsUno && (
+                <>
+                  <label className="grid gap-1 text-sm font-bold">
+                    {it.stanza.timerPiano}
+                    <input
+                      aria-label={it.stanza.timerPiano}
+                      className="field"
+                      type="number"
+                      min={0}
+                      max={180}
+                      value={s.plan_timeout}
+                      onChange={(e) => upd({ plan_timeout: num(e.target.value, 45) })}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-sm font-bold">
+                    {it.stanza.formato}
+                    <select
+                      aria-label={it.stanza.formato}
+                      className="field"
+                      value={s.formato}
+                      onChange={(e) => upd({ formato: e.target.value as RoomSettings["formato"] })}
+                    >
+                      <option value="girone">{it.stanza.fmtGirone}</option>
+                      <option value="eliminazione">{it.stanza.fmtElim}</option>
+                    </select>
+                  </label>
+                </>
+              )}
               {s.modalita !== "raid" && s.regole === "duello" && (
                 <label className="grid gap-1 text-sm font-bold">
                   {it.stanza.turnoDuello}
@@ -328,35 +340,45 @@ export default function Lobby({
                   />
                 </label>
               )}
-              <label className="grid gap-1 text-sm font-bold">
-                {it.stanza.ban}
-                <input
-                  aria-label={it.stanza.ban}
-                  className="field"
-                  type="number"
-                  min={0}
-                  max={3}
-                  value={s.bans_per_player}
-                  onChange={(e) =>
-                    upd({ bans_per_player: Math.min(3, Math.max(0, num(e.target.value, 0))) })
-                  }
-                />
-              </label>
+              {s.modalita !== "specchio" && (
+                <label className="grid gap-1 text-sm font-bold">
+                  {it.stanza.ban}
+                  <input
+                    aria-label={it.stanza.ban}
+                    className="field"
+                    type="number"
+                    min={0}
+                    max={3}
+                    value={s.bans_per_player}
+                    onChange={(e) =>
+                      upd({ bans_per_player: Math.min(3, Math.max(0, num(e.target.value, 0))) })
+                    }
+                  />
+                </label>
+              )}
             </>
           )}
           <button
             className="btn btn-primary text-lg sm:col-span-3"
-            disabled={room.players.length < 2}
+            disabled={room.players.length < 2 || serveDue}
+            data-testid="avvia"
             onClick={() => socket.send({ type: "start" })}
           >
             {s.modalita === "quiz"
               ? it.quiz.stanza.avviaQuiz
-              : s.modalita === "specchio"
-                ? it.stanza.avviaDraft
-                : s.modalita === "raid"
-                  ? it.stanza.avviaRaid
-                  : it.stanza.avvia}
+              : unoVsUno
+                ? it.stanza.avviaDuello
+                : s.modalita === "specchio"
+                  ? it.stanza.avviaDraft
+                  : s.modalita === "raid"
+                    ? it.stanza.avviaRaid
+                    : it.stanza.avvia}
           </button>
+          {room.players.length > 2 && serveDue && (
+            <p className="text-center text-sm muted sm:col-span-3" data-testid="lobby-due">
+              {fmt(it.stanza.dueEsatti, { n: room.players.length })}
+            </p>
+          )}
           {room.players.length < 2 && (
             <p className="text-center text-sm muted sm:col-span-3" data-testid="lobby-attesa">
               {fmt(it.stanza.attendiGiocatori, { n: room.players.length })}

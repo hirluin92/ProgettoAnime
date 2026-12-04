@@ -331,12 +331,16 @@ export default function Home() {
     };
   }, []);
 
-  const create = async (modo?: "quiz") => {
+  const create = async (modo?: "quiz" | "duello") => {
     setError(null);
     try {
       const r = await api<{ code: string; token: string }>("/api/rooms", {
         method: "POST",
-        body: JSON.stringify({ name, streamer_channel: streamer ? channel : null }),
+        body: JSON.stringify({
+          name,
+          streamer_channel: streamer ? channel : null,
+          modo: modo === "duello" ? "duello" : null,
+        }),
       });
       saveToken(r.code, r.token);
       router.push(modo === "quiz" ? `/stanza/${r.code}?modo=quiz` : `/stanza/${r.code}`);
@@ -592,7 +596,15 @@ export default function Home() {
               {it.home.creaStanza}
             </button>
             <button
-              className="btn w-full text-base"
+              className="btn w-full text-lg"
+              disabled={!name.trim() || streamer}
+              onClick={() => void create("duello")}
+              data-testid="crea-duello"
+            >
+              <Icon name="swords" className="size-[1.2em]" /> {it.home.creaDuello}
+            </button>
+            <button
+              className="btn w-full text-base sm:col-span-2"
               disabled={!name.trim() || (streamer && !channel.trim())}
               onClick={() => void create("quiz")}
               data-testid="crea-quiz"
@@ -600,6 +612,7 @@ export default function Home() {
               <Icon name="music" className="size-[1.2em]" /> {it.home.creaQuiz}
             </button>
           </div>
+          <p className="text-xs font-bold muted">{it.home.creaDuelloSotto}</p>
           {!name.trim() && <p className="text-xs font-bold muted">{it.home.scriviNome}</p>}
           <div className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] muted">
             <span className="h-px flex-1 bg-[var(--line-forte)]" />

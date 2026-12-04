@@ -229,7 +229,11 @@ class RoomManager:
                 return code
 
     def create_room(
-        self, host_name: str, streamer_channel: str | None = None, chat_threshold: int | None = None
+        self,
+        host_name: str,
+        streamer_channel: str | None = None,
+        chat_threshold: int | None = None,
+        modo: str | None = None,
     ) -> tuple[Room, Player]:
         channel = streamer_channel.lower().lstrip("#") if streamer_channel else None
         if channel and any(r.streamer_channel == channel for r in self.store.all()):
@@ -237,6 +241,9 @@ class RoomManager:
         settings = RoomSettings()
         if chat_threshold:
             settings.chat_threshold = chat_threshold
+        if modo == "duello":  # 1 contro 1 tra amici: draft a turno e duello a corsie, niente asta
+            settings.modalita = "specchio"
+            settings.regole = "duello"
         host = Player(id=secrets.token_hex(4), name=host_name.strip()[:24] or "Host",
                       color=COLORS[0], budget=settings.budget)  # fmt: skip
         room = Room(code=self._new_code(), settings=settings, host_id=host.id,
@@ -397,10 +404,15 @@ class RoomManager:
         for p in room.players.values():
             p.budget = room.settings.budget
             p.slots = dict.fromkeys(ROLES)
-            # senza budget da spendere, le missioni sul budget non hanno senso
-            p.missione = missione_per_seme(
-                room.seed, p.id, escludi=("risparmiatore", "spendaccione")
-            ).id
+            # senza budget da spendere, le missioni sul budget non hanno senso;
+            # nei duelli a corsie le missioni non contano: non si assegnano
+            p.missione = (
+                None
+                if room.settings.regole == "duello"
+                else missione_per_seme(
+                    room.seed, p.id, escludi=("risparmiatore", "spendaccione")
+                ).id
+            )
         room.extras["missions_sent"] = False
         room.phase = "draft"
         room.specchio = Specchio(

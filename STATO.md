@@ -255,3 +255,13 @@ Il gioco nuovo in tempo reale (repository privato `carta-realtime`, personaggi O
 - **Vercel Web Analytics** (`@vercel/analytics`, `components/Visite.tsx` nel layout): senza cookie, ma parte **solo se l'utente ha accettato il banner**, perché banner e /info promettono «analisi solo se accetti». Quindi i numeri sono per difetto. Per contare tutti bisogna prima cambiare quei due testi in `i18n/it.json` e togliere il controllo in `Visite.tsx` (decisione del committente).
 - Dove si leggono: Vercel → progetto `progetto-anime` → Analytics. Le ricerche Google si leggono in Search Console (proprietà `inkiri.it` da verificare con record TXT, poi inviare `sitemap.xml`): **da fare a mano**.
 - Nota: sul PC Windows `prettier --check app/layout.tsx` segnala il file per i fine riga CRLF della copia locale; in CI è pulito.
+
+## Milestone 44 — Duello 1 contro 1 tra amici (branch `milestone/44-duello-amici`)
+- Richiesta del committente: duello tra amici **senza asta**, con draft delle carte. I pezzi c'erano già (draft a specchio M16 + duello a corsie M22) ma andavano scelti a mano in lobby: ora c'è l'ingresso diretto.
+- `POST /api/rooms` accetta `modo: "duello"` (`create_room(..., modo)`): la stanza nasce con `modalita = "specchio"` e `regole = "duello"`. Lo usano il pulsante «Duello 1 contro 1» nella home (`crea-duello`) e «Sfida a duello» in `/amici` (chiude il «non fatto» di M39).
+- Draft con regole Duello (`SpecchioView`, variante `duello`): la carta si prende con un tocco (niente scelta dello slot: il browser manda il primo ruolo libero, il protocollo non cambia), sotto ogni carta costo in energia e potenza del Duello, in vista il proprio mazzo e quello dell'avversario; niente arena né missioni (in questo caso il server non le assegna).
+- Lobby: con lo specchio spariscono budget, timer d'asta, scelta ruolo e ban; con specchio + duello anche piano di battaglia e formato. «Avvia» è spento se i giocatori non sono esattamente 2. Corretto anche il riquadro del combattimento scelto (era scuro su scuro: `.panel-vivo` copriva lo sfondo carta).
+- Il mazzo resta di **7 carte** (una per giro del draft), non 8 come nel Duello contro la CPU.
+- Test: `test_specchio.py` (2 nuovi), `e2e/duello-amici.spec.ts`.
+- Dopo il merge: **Manual Deploy su Render** (nessuna migrazione). Finché il server è quello vecchio, il pulsante nuovo crea una stanza d'asta normale (il campo `modo` viene ignorato).
+- Non fatto: rivincita con un tocco a fine duello; draft segreto «ognuno per conto suo» (alternativa scartata dal committente il 2026-12-04).
