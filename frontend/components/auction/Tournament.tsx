@@ -35,9 +35,11 @@ export default function Tournament({
   // duello 1 contro 1: a fine partita si può chiedere la rivincita (parte se la chiedono entrambi)
   const unoVsUno = room.settings.modalita === "specchio" && room.settings.regole === "duello";
   const gioco = !!me && room.players.some((p) => p.id === me && !p.is_chat);
-  const chiesta = !!me && room.rivincita.includes(me);
+  // un server non ancora aggiornato non manda il campo: si tratta come «nessuno»
+  const voti = room.rivincita ?? [];
+  const chiesta = !!me && voti.includes(me);
   const altro = room.players.find((p) => !p.is_chat && p.id !== me);
-  const altroVuole = !!altro && room.rivincita.includes(altro.id);
+  const altroVuole = !!altro && voti.includes(altro.id);
   // si arriva qui dal fondo della plancia: su telefono si riparte dall'alto (esito e rivincita)
   useEffect(() => {
     window.scrollTo(0, 0);
