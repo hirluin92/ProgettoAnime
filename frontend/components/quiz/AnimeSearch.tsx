@@ -65,19 +65,32 @@ export default function AnimeSearch({
   const risultati = useMemo(() => {
     const n = normalizza(q);
     if (n.length < 1) return [];
+    // Si risponde con il nome dell'anime, senza la stagione: una serie compare una volta sola.
+    const gruppo = (a: Voce) => `${a.tipo ?? "anime"}-${a.serie ?? `id${a.id}`}`;
+    // una serie già provata (ed era sbagliata) non si ripropone con un'altra stagione
+    const provate = new Set(
+      esclusi?.size
+        ? elenco.filter((a) => (a.tipo ?? "anime") === "anime" && esclusi.has(a.id)).map(gruppo)
+        : [],
+    );
     const trovati = elenco.filter(
       (a) =>
-        !((a.tipo ?? "anime") === "anime" && esclusi?.has(a.id)) &&
+        !((a.tipo ?? "anime") === "anime" && (esclusi?.has(a.id) || provate.has(gruppo(a)))) &&
         (!tipi || tipi.includes(a.tipo ?? "anime")) &&
         a.k.includes(n),
     );
-    // prima chi inizia con il testo, poi gli altri
-    trovati.sort((x, y) => {
-      const sx = x.k.startsWith(n) ? 0 : 1;
-      const sy = y.k.startsWith(n) ? 0 : 1;
-      return sx - sy;
-    });
-    return trovati.slice(0, 8);
+    // prima chi ha proprio quel titolo, poi chi inizia con il testo, poi gli altri
+    const voto = (a: Voce) => {
+      const titoli = a.k.split(" | ");
+      if (titoli.includes(n)) return 0;
+      return titoli[0].startsWith(n) ? 1 : 2;
+    };
+    const voti = new Map(trovati.map((a) => [a, voto(a)]));
+    trovati.sort((x, y) => voti.get(x)! - voti.get(y)!);
+    // della stessa serie resta la voce migliore (a parità, la più conosciuta: l'elenco è in ordine)
+    const uscite = new Set<string>();
+    const unici = trovati.filter((a) => !uscite.has(gruppo(a)) && uscite.add(gruppo(a)));
+    return unici.slice(0, 8);
   }, [q, elenco, esclusi, tipi]);
 
   const scegli = (a: Voce) => {

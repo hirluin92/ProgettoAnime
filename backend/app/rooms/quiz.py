@@ -9,7 +9,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.quiz import zoom
+from app.quiz import scelta, zoom
 from app.quiz.dati import pool_anime, pool_personaggi, sigle, stessa_serie
 from app.rooms.models import QuizIndizio, QuizPunteggio, QuizSoluzione, QuizView
 
@@ -154,12 +154,23 @@ class QuizPartita:
         loop: bool = False,
         chiede: str = "tutto",
         progressivo: bool = False,
+        visti: dict[str, list[int]] | None = None,
     ) -> "QuizPartita":
+        """`visti`: ciò che è già uscito nelle partite precedenti della stanza (si aggiorna qui)."""
         rng = random.Random(f"quiz:{seed}")
         kinds = list(TIPI) if tipo == "misto" else [tipo]
-        anime = rng.sample(pool_anime(), min(n, len(pool_anime())))
-        pers = rng.sample(pool_personaggi(), min(n, len(pool_personaggi())))
-        brani = rng.sample(sigle(), min(n, len(sigle())))
+        visti = visti if visti is not None else {}
+        # una serie esce una volta sola per partita (si risponde con il nome, non con la stagione)
+        mazzi = {
+            "anime": (pool_anime(), scelta.chiave_serie),
+            "personaggio": (pool_personaggi(), scelta.chiave_id),
+            "sigla": (sigle(), scelta.chiave_serie),
+        }
+        estratti = {
+            m: scelta.campione(pool, chiave, n, visti.get(m, []), rng)
+            for m, (pool, chiave) in mazzi.items()
+        }
+        anime, pers, brani = estratti["anime"], estratti["personaggio"], estratti["sigla"]
         domande: list[Domanda] = []
         for i in range(n):
             k = kinds[i % len(kinds)] if tipo == "misto" else tipo
@@ -167,6 +178,8 @@ class QuizPartita:
             if k == "scorcio" and not t["banner"]:
                 k = "indizi"
             domande.append(Domanda(k, t))
+            m = k if k in ("personaggio", "sigla") else "anime"
+            visti.setdefault(m, []).append(mazzi[m][1](t))
         p = cls(domande, tempo, list(giocatori), adesso)
         p.clip, p.loop, p.chiede, p.progressivo = clip, loop, chiede, progressivo
         p.punti = dict.fromkeys(giocatori, 0)

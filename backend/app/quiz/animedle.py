@@ -3,6 +3,7 @@
 import hashlib
 from typing import Any
 
+from app.quiz import scelta
 from app.quiz.dati import pool_anime
 from app.quiz.segreto import segreto
 
@@ -19,9 +20,20 @@ def indice_giorno(gioco: str, day: str, n: int) -> int:
     return int.from_bytes(h[:8], "big") % n
 
 
+# Da questa data il bersaglio del giorno segue un giro senza ripetizioni (`scelta.del_giorno`).
+# Prima era un sorteggio indipendente per ogni data: la stessa serie poteva tornare dopo pochi
+# giorni. I giorni precedenti restano com'erano, per non cambiare le partite già giocate.
+GIRO_DA = "2026-12-06"
+
+
+def scelta_giorno(gioco: str, day: str, pool: list[dict[str, Any]]) -> dict[str, Any]:
+    if day < GIRO_DA:
+        return pool[indice_giorno(gioco, day, len(pool))]
+    return scelta.del_giorno(gioco, day, pool, scelta.chiave_di(gioco), segreto())
+
+
 def bersaglio_giorno(day: str) -> dict[str, Any]:
-    pool = pool_anime()
-    return pool[indice_giorno("animedle", day, len(pool))]
+    return scelta_giorno("animedle", day, pool_anime())
 
 
 def crediti_vittoria(tentativi: int, serie: int) -> int:

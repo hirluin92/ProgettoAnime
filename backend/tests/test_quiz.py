@@ -6,7 +6,13 @@ from app.db.models import QuizGiorno
 from app.db.session import configure, session_scope
 from app.main import app
 from app.quiz import animedle
-from app.quiz.dati import anime, normalizza, pool_anime, risposta_giusta_anime
+from app.quiz.dati import (
+    anime,
+    anime_per_id,
+    normalizza,
+    pool_anime,
+    risposta_giusta_anime,
+)
 
 client = TestClient(app)
 
@@ -390,3 +396,77 @@ def test_normalizza_apostrofo_tipografico_come_il_frontend() -> None:
     assert normalizza("Hell’s Paradise") == normalizza("Hell's Paradise") == "hell s paradise"
     assert normalizza("Fullmetal Alchemist: Brotherhood") == "fullmetal alchemist brotherhood"
     assert normalizza("Ōkami-san") == "okami san"
+
+
+# ---------- niente ripetizioni: si sorteggia la serie, non la stagione ----------
+def test_allenamento_non_ripete_le_serie_gia_uscite() -> None:
+    from app.quiz.scelta import chiave_serie, gruppi
+
+    serie = gruppi(pool_anime(), chiave_serie)
+    visti: list[str] = []
+    uscite: list[int] = []
+    for _ in range(len(serie)):
+        n = client.post("/api/quiz/animedle/nuovo", json={"visti": visti}).json()
+        visti.append(n["token"])
+        uscite.append(chiave_serie(anime_per_id()[int(n["token"].split(".")[0])]))
+    assert sorted(uscite) == sorted(serie)  # tutte le serie, ognuna una volta sola
+    # uscito tutto: si riparte, ma non dalle ultime uscite
+    n = client.post("/api/quiz/animedle/nuovo", json={"visti": visti}).json()
+    dopo = chiave_serie(anime_per_id()[int(n["token"].split(".")[0])])
+    assert dopo not in uscite[len(uscite) // 2 :]
+
+
+def test_allenamento_senza_corpo_o_con_token_strani() -> None:
+    assert client.post("/api/quiz/animedle/nuovo").status_code == 200
+    for g in ("scorcio", "personaggio", "sigla"):
+        assert client.post(f"/api/quiz/zoom/{g}/nuovo").status_code == 200
+        r = client.post(f"/api/quiz/zoom/{g}/nuovo", json={"visti": ["boh", "999999999.x", ""]})
+        assert r.status_code == 200
+
+
+def test_allenamento_personaggi_e_sigle_senza_ripetizioni() -> None:
+    from app.quiz import zoom
+    from app.quiz.scelta import chiave_di, gruppi
+
+    for g in ("personaggio", "sigla", "scorcio"):
+        chiave = chiave_di(g)
+        quanti = len(gruppi(zoom.pool(g), chiave))
+        visti: list[str] = []
+        uscite = set()
+        for _ in range(min(quanti, 60)):
+            n = client.post(f"/api/quiz/zoom/{g}/nuovo", json={"visti": visti}).json()
+            visti.append(n["token"])
+            uscite.add(chiave(zoom.da_chiave(g, int(n["token"].split(".")[0]))))
+        assert len(uscite) == min(quanti, 60)
+
+
+def test_giorno_ogni_serie_una_volta_per_giro() -> None:
+    from datetime import date, timedelta
+
+    from app.quiz import zoom
+    from app.quiz.scelta import chiave_di, gruppi
+
+    for g in ("animedle", "scorcio", "personaggio", "sigla"):
+        pool = pool_anime() if g == "animedle" else zoom.pool(g)
+        chiave = chiave_di(g)
+        n = len(gruppi(pool, chiave))
+        inizio = date.fromordinal((date(2027, 1, 1).toordinal() // n + 1) * n)  # primo di un giro
+        giorni = [(inizio + timedelta(days=i)).isoformat() for i in range(n)]
+        bersagli = [
+            animedle.bersaglio_giorno(d) if g == "animedle" else zoom.bersaglio_giorno(g, d)
+            for d in giorni
+        ]
+        assert len({chiave(t) for t in bersagli}) == n
+
+
+def test_giorni_passati_non_cambiano() -> None:
+    pool = pool_anime()
+    vecchio = pool[animedle.indice_giorno("animedle", "2026-11-20", len(pool))]
+    assert animedle.bersaglio_giorno("2026-11-20") == vecchio
+
+
+def test_elenco_anime_porta_la_serie() -> None:
+    r = client.get("/api/quiz/anime/elenco").json()
+    per_id = {v["id"]: v for v in r}
+    assert all(v["serie"] == anime_per_id()[v["id"]]["serie"] for v in r)
+    assert per_id[16498]["serie"] == per_id[20958]["serie"]  # L'Attacco dei Giganti 1 e 2

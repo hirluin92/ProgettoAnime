@@ -23,6 +23,8 @@ import {
   type FeedbackAnimedle,
   type SoluzioneAnime,
   type VoceAnime,
+  leggiVisti,
+  segnaVisto,
 } from "@/lib/quiz";
 
 interface Riga {
@@ -162,7 +164,9 @@ export default function AnimedleGame({ libero }: { libero: boolean }) {
       if (libero) {
         const n = await api<{ token: string; tentativi_max: number }>("/api/quiz/animedle/nuovo", {
           method: "POST",
+          body: JSON.stringify({ visti: leggiVisti("animedle") }),
         });
+        segnaVisto("animedle", n.token);
         setToken(n.token);
         setStato({
           giorno: "",

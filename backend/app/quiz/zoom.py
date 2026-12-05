@@ -7,7 +7,7 @@ punto da inquadrare, indizi sbloccati. L'immagine è sempre collegata da AniList
 import hashlib
 from typing import Any
 
-from app.quiz.animedle import BONUS_SERIE, BONUS_SERIE_MAX, indice_giorno
+from app.quiz.animedle import BONUS_SERIE, BONUS_SERIE_MAX, scelta_giorno
 from app.quiz.dati import (
     anime_per_id,
     personaggi_per_id,
@@ -37,8 +37,7 @@ def pool(gioco: str) -> list[dict[str, Any]]:
 
 
 def bersaglio_giorno(gioco: str, day: str) -> dict[str, Any]:
-    p = pool(gioco)
-    return p[indice_giorno(gioco, day, len(p))]
+    return scelta_giorno(gioco, day, pool(gioco))
 
 
 def immagine(gioco: str, t: dict[str, Any]) -> str:

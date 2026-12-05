@@ -641,6 +641,7 @@ class RoomManager:
             st.quiz_loop,
             st.quiz_chiede,
             st.quiz_progressivo,
+            room.extras.setdefault("quiz_visti", {}),
         )
         return [RoomState(room=room.view())]
 
