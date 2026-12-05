@@ -79,13 +79,15 @@ export default function AnimeSearch({
         (!tipi || tipi.includes(a.tipo ?? "anime")) &&
         a.k.includes(n),
     );
-    // prima chi inizia con il testo, poi gli altri
-    trovati.sort((x, y) => {
-      const sx = x.k.startsWith(n) ? 0 : 1;
-      const sy = y.k.startsWith(n) ? 0 : 1;
-      return sx - sy;
-    });
-    // della stessa serie resta la prima voce trovata (l'elenco va dalla più conosciuta)
+    // prima chi ha proprio quel titolo, poi chi inizia con il testo, poi gli altri
+    const voto = (a: Voce) => {
+      const titoli = a.k.split(" | ");
+      if (titoli.includes(n)) return 0;
+      return titoli[0].startsWith(n) ? 1 : 2;
+    };
+    const voti = new Map(trovati.map((a) => [a, voto(a)]));
+    trovati.sort((x, y) => voti.get(x)! - voti.get(y)!);
+    // della stessa serie resta la voce migliore (a parità, la più conosciuta: l'elenco è in ordine)
     const uscite = new Set<string>();
     const unici = trovati.filter((a) => !uscite.has(gruppo(a)) && uscite.add(gruppo(a)));
     return unici.slice(0, 8);

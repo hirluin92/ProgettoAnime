@@ -190,6 +190,9 @@ test("ricerca: una serie compare una volta sola, non una voce per stagione", asy
   await expect(page.getByTestId("anime-voce")).toContainText("Attack on Titan");
   await cerca.fill("my hero academia");
   await expect(page.getByTestId("anime-voce")).toHaveCount(1);
+  // il titolo scritto per intero vince sulla stagione più famosa della stessa serie
+  await cerca.fill("dragon ball");
+  await expect(page.getByTestId("anime-voce").first().locator("b")).toHaveText("Dragon Ball");
   // chi scrive proprio una stagione la trova lo stesso (e vale come la serie)
   await cerca.fill("attack on titan season 2");
   await expect(page.getByTestId("anime-voce")).toHaveCount(1);
