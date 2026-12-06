@@ -25,13 +25,16 @@ from app.duello.motore import (
     CORSIE,
     MossaNonValida,
     Stato,
+    azioni_forma,
     corsie_vinte,
     energia,
     gioca_turno,
     nuovo,
     potenze_corsia,
+    riserva,
     totali,
 )
+from app.duello.prova import carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -98,6 +101,37 @@ class IstanzaView(Model):
     mod: int
 
 
+class SegnaleView(Model):
+    """Duello sperimentale: un segnale pubblico (lo vedono entrambi i giocatori)."""
+
+    tipo: str  # trappola | portale | temporale | pozione
+    lato: int  # 0 = tuo, 1 = dell'avversario
+    corsia: int
+    verso: int | None
+    da: int
+    scade: int
+    fonte: int
+
+
+class PreavvisoView(Model):
+    """Duello sperimentale: Gear 5 annunciato (pubblico)."""
+
+    lato: int
+    uid: int
+    turno: int
+    scambio: list[int] | None
+
+
+class AzioneFormaView(Model):
+    """Duello sperimentale: un'azione di forma che puoi fare in questo turno."""
+
+    uid: int
+    forma: str  # gear4 | gear5
+    costo: int
+    corsie: list[int] = []  # gear4: dove può stare dopo la trasformazione
+    bersagli: list[int] = []  # gear5: carte che si possono scambiare
+
+
 class StatoView(Model):
     turno: int
     turni: int
@@ -113,6 +147,11 @@ class StatoView(Model):
     corsie_vinte: list[int]
     finita: bool
     vincitore: int | None
+    prova: bool = False
+    riserva: int = 0  # energia già impegnata per Gear 5 in questo turno
+    segnali: list[SegnaleView] = []
+    preavvisi: list[PreavvisoView] = []
+    azioni: list[AzioneFormaView] = []
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -129,7 +168,7 @@ def vista_carta(c: Carta) -> CartaView:
         testo_passiva=descr_passiva(c.passiva, c.magnitudo),
         forma=c.forma,
         rating=c.rating,
-        immagine_url=_tutte()[c.id][1],
+        immagine_url=(_tutte().get(c.id) or (None, None))[1],
     )
 
 
@@ -184,10 +223,36 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
         corsie_vinte=[v[lato], v[altro]],
         finita=stato.finita,
         vincitore=None if stato.vincitore is None else _flip(lato, stato.vincitore),
+        prova=stato.prova,
+        riserva=riserva(stato, lato),
+        segnali=[
+            SegnaleView(
+                tipo=s.tipo,
+                lato=_flip(lato, s.lato),
+                corsia=s.corsia,
+                verso=s.verso,
+                da=s.da,
+                scade=s.scade,
+                fonte=s.fonte,
+            )
+            for s in stato.segnali
+        ],
+        preavvisi=[
+            PreavvisoView(
+                lato=_flip(lato, p.lato),
+                uid=p.uid,
+                turno=p.turno,
+                scambio=list(p.scambio) if p.scambio else None,
+            )
+            for p in stato.preavvisi
+        ],
+        azioni=[AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
     )
 
 
-def eventi_per_lato(eventi: list[dict[str, Any]], lato: int) -> list[dict[str, Any]]:
+def eventi_per_lato(
+    eventi: list[dict[str, Any]], lato: int, prova: bool = False
+) -> list[dict[str, Any]]:
     """Gli eventi del turno dal punto di vista di `lato`, con i dati delle carte svelate."""
     out: list[dict[str, Any]] = []
     for e in eventi:
@@ -196,8 +261,9 @@ def eventi_per_lato(eventi: list[dict[str, Any]], lato: int) -> list[dict[str, A
             e["lato"] = _flip(lato, e["lato"])
         if "primo" in e:
             e["primo"] = _flip(lato, e["primo"])
-        if e.get("t") == "rivela":
-            e["carta_view"] = vista_carta(_tutte()[e["carta"]][0]).model_dump()
+        if e.get("t") in ("rivela", "forma"):
+            c = _tutte()[e["carta"]][0]
+            e["carta_view"] = vista_carta(carta_prova(c) if prova else c).model_dump()
         if e.get("t") == "punteggi":
             e["corsie"] = [[t[lato], t[1 - lato]] for t in e["corsie"]]
         if e.get("t") == "fine":
@@ -333,8 +399,14 @@ class StartPersonaleIn(Model):
 
 
 class MossaIn(Model):
-    carta: str
+    carta: str  # id della carta; nel Duello sperimentale anche «!gear4» / «!gear5»
     corsia: int
+    # Duello sperimentale: corsia del segnale (trappola, portale, temporale) oppure, per le
+    # forme, l'uid di Luffy seguito dagli uid delle due carte da scambiare (Gear 5)
+    opzione: list[int] = Field(default_factory=list, max_length=3)
+
+    def chiave(self) -> str:
+        return "|".join([self.carta, *map(str, self.opzione)])
 
 
 class TurnoIn(Model):

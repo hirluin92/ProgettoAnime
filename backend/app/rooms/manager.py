@@ -10,9 +10,10 @@ from typing import Any, Protocol
 
 from app.data_loader import load_characters, load_forms, load_ruleset
 from app.db import repo
+from app.duello import prova as P
 from app.duello.carte import Carta
 from app.duello.motore import MossaNonValida, corsie_vinte
-from app.duello_api import _legami, _pool, _tutte, eventi_per_lato, vista_stato
+from app.duello_api import _legami, _pool, _tutte, eventi_per_lato, vista_carta, vista_stato
 from app.engine import tattiche as tat
 from app.engine.arene import ARENE, arena_per_seme
 from app.engine.formazioni import DEFAULT as FORM_DEFAULT
@@ -35,6 +36,7 @@ from app.rooms.models import (
     DuelliView,
     DuelloPubblico,
     MatchRef,
+    MazzoProvaView,
     MissionResult,
     OpzioneChat,
     Player,
@@ -145,9 +147,33 @@ class Room:
             chat_duello=self._chat_duello_view(),
             quiz=self._quiz_view(),
             rivincita=sorted(self.extras.get("rivincita", ())),
+            mazzi_prova=self._mazzi_prova_view(),
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
+
+    def mazzi_prova(self) -> dict[str, str]:
+        """Duello sperimentale: id del giocatore -> id del mazzo pronto (host = primo mazzo)."""
+        umani = [p.id for p in self.players.values() if not p.is_chat]
+        umani.sort(key=lambda pid: pid != self.host_id)
+        ordine = list(P.ORDINE_MAZZI)
+        if self.settings.inverti_mazzi:
+            ordine.reverse()
+        return {pid: ordine[n] for n, pid in enumerate(umani[:2])}
+
+    def _mazzi_prova_view(self) -> list[MazzoProvaView]:
+        if not self.settings.prova:
+            return []
+        chi = {m: pid for pid, m in self.mazzi_prova().items()}
+        return [
+            MazzoProvaView(
+                id=m,
+                nome=P.MAZZI_PRONTI[m][0],
+                giocatore=chi.get(m),
+                carte=[vista_carta(P.carta_prova(_tutte()[c][0])) for c in P.MAZZI_PRONTI[m][1]],
+            )
+            for m in P.ORDINE_MAZZI
+        ]
 
     def _quiz_view(self) -> Any:
         q: QuizPartita | None = self.extras.get("quiz")
@@ -243,9 +269,10 @@ class RoomManager:
         settings = RoomSettings()
         if chat_threshold:
             settings.chat_threshold = chat_threshold
-        if modo == "duello":  # 1 contro 1 tra amici: draft a turno e duello a corsie, niente asta
+        if modo in ("duello", "prova"):  # 1 contro 1 tra amici: duello a corsie, niente asta
             settings.modalita = "specchio"
             settings.regole = "duello"
+            settings.prova = modo == "prova"  # sperimentale: mazzi pronti al posto del draft
         host = Player(id=secrets.token_hex(4), name=host_name.strip()[:24] or "Host",
                       color=COLORS[0], budget=settings.budget)  # fmt: skip
         room = Room(code=self._new_code(), settings=settings, host_id=host.id,
@@ -314,6 +341,8 @@ class RoomManager:
             await self._send_missions(room)
         if room.phase == "draft" and room.specchio and room.specchio.finished:
             await self._finish_auction(room)
+        if room.extras.pop("avvia_duelli", False):
+            await self._begin_duelli(room)
         if room.auction and room.auction.finished and room.phase == "auction":
             await self._finish_auction(room)
         if room.phase == "plan" and self._plan_over(room):
@@ -381,6 +410,8 @@ class RoomManager:
             raise RoomError("already_started", "Partita già iniziata")
         if len(room.players) < MIN_PLAYERS:
             raise RoomError("few_players", "Servono almeno 2 giocatori")
+        if room.settings.modalita == "specchio" and room.settings.prova:
+            return self._begin_prova(room)
         if room.settings.modalita == "specchio":
             return self._begin_specchio(room)
         if room.settings.modalita == "raid":
@@ -425,6 +456,17 @@ class RoomManager:
         )  # fmt: skip
         return [RoomState(room=room.view())]
 
+    def _begin_prova(self, room: Room) -> list[ServerMessage]:
+        """Duello sperimentale: nessun draft, ognuno gioca il suo mazzo pronto."""
+        humans = [p for p in room.players.values() if not p.is_chat]
+        if len(humans) != 2 or len(room.players) != 2:
+            raise RoomError("two_players", "Il Duello sperimentale è per esattamente 2 giocatori")
+        for p in humans:
+            p.missione = None
+        room.specchio = None
+        room.extras["avvia_duelli"] = True  # i duelli partono subito dopo (in `_after`)
+        return []
+
     def _rivincita(self, room: Room, pid: str) -> list[ServerMessage]:
         """Duello 1 contro 1 finito: quando la chiedono entrambi riparte un draft nuovo."""
         st = room.settings
@@ -441,6 +483,9 @@ class RoomManager:
         giri = room.extras["rivincite"] = room.extras.get("rivincite", 0) + 1
         room.seed = secrets.randbelow(2**31)  # carte e luoghi nuovi
         room.tournament = None
+        if st.prova:  # stessi mazzi, lati invertiti
+            st.inverti_mazzi = not st.inverti_mazzi
+            return self._begin_prova(room)
         out = self._begin_specchio(room)
         if giri % 2 and isinstance(room.specchio, Specchio):
             room.specchio.players.reverse()  # a ogni rivincita comincia l'altro
@@ -688,15 +733,29 @@ class RoomManager:
     async def _begin_duelli(self, room: Room) -> None:
         room.phase = "duelli"
         room.plan_deadline = None
-        players = [p for p in room.players.values() if p.complete]
         leg, riv = _legami()
-        giocatori = [
-            Giocatore(p.id, p.name, self._mazzo_di(p), bot=p.is_chat, chat=p.is_chat)
-            for p in players
-        ]
+        forme: dict[str, Carta] | None = None
+        if room.settings.prova:
+            assegnati = room.mazzi_prova()
+            players = sorted(
+                (p for p in room.players.values() if p.id in assegnati),
+                key=lambda p: P.ORDINE_MAZZI.index(assegnati[p.id]),
+            )
+            giocatori = [
+                Giocatore(p.id, p.name, [_tutte()[c][0] for c in P.MAZZI_PRONTI[mazzo][1]])
+                for p in players
+                if (mazzo := assegnati[p.id])
+            ]
+            forme = {f: _tutte()[f][0] for f in P.FORME_LUFFY}
+        else:
+            players = [p for p in room.players.values() if p.complete]
+            giocatori = [
+                Giocatore(p.id, p.name, self._mazzo_di(p), bot=p.is_chat, chat=p.is_chat)
+                for p in players
+            ]
         t = TorneoDuelli(
             room.seed, giocatori, room.settings.formato, room.settings.turno_duello,
-            leg, riv, _pool(),
+            leg, riv, _pool(), forme,
         )  # fmt: skip
         room.extras["duelli"] = t
         self._accoda(room, t.avvia(now()))
@@ -715,7 +774,7 @@ class RoomManager:
                     DuelloAggiornamento(
                         avversario=altro.id if altro else None,
                         vista=vista_stato(d.stato, lato),
-                        eventi=eventi_per_lato(eventi, lato),
+                        eventi=eventi_per_lato(eventi, lato, d.stato.prova),
                         scadenza=d.scadenza,
                         now=now(),
                         inviate=d.mosse[lato] is not None,
@@ -731,7 +790,7 @@ class RoomManager:
         if room.phase != "duelli" or t is None:
             raise RoomError("not_duel_phase", "Non è il momento dei duelli")
         try:
-            agg = t.invia(pid, [(m.carta, m.corsia) for m in msg.mosse], now())
+            agg = t.invia(pid, [(m.chiave(), m.corsia) for m in msg.mosse], now())
         except MossaNonValida as e:
             raise RoomError("bad_moves", str(e)) from e
         self._accoda(room, agg)

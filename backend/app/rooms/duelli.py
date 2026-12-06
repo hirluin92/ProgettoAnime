@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from app.duello import ai
 from app.duello.carte import Carta
 from app.duello.motore import (
+    Mossa,
     MossaNonValida,
     Stato,
     corsie_vinte,
@@ -23,8 +24,6 @@ from app.duello.motore import (
 )
 from app.rooms import tournament
 from app.rooms.models import MatchRef
-
-Mossa = tuple[str, int]
 
 
 @dataclass
@@ -71,6 +70,7 @@ class TorneoDuelli:
         legami: frozenset[frozenset[str]] = frozenset(),
         rivalita: frozenset[frozenset[str]] = frozenset(),
         pool: list[Carta] | None = None,
+        forme: dict[str, Carta] | None = None,
     ) -> None:
         self.seed = seed
         self.giocatori = giocatori
@@ -79,6 +79,7 @@ class TorneoDuelli:
         self.legami = legami
         self.rivalita = rivalita
         self.pool = pool or []
+        self.forme = forme  # Duello sperimentale: le forme di Luffy (None = regole di sempre)
         self.rounds: list[list[MatchRef]] = []  # giornate concluse
         self.corrente: list[Duello] = []
         self.finito = False
@@ -119,6 +120,8 @@ class TorneoDuelli:
                 pb.mazzo,
                 self.legami,
                 self.rivalita,
+                prova=self.forme is not None,
+                forme=self.forme,
             )
             d = Duello(a=pa, b=pb, stato=stato, scadenza=adesso + self.durata)
             self.corrente.append(d)

@@ -10,6 +10,7 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from . import prova as P
 from .carte import Carta
 from .luoghi import LUOGHI, ORDINE
 
@@ -52,6 +53,30 @@ class Lato:
 
 
 @dataclass
+class Segnale:
+    """Duello sperimentale: un effetto pubblico che agisce in un turno futuro."""
+
+    tipo: str  # trappola | portale | temporale | pozione
+    lato: int  # chi l'ha messo
+    corsia: int  # dove agisce (portale: la corsia di partenza, quella di Finral)
+    fonte: int  # uid della carta che l'ha creato
+    da: int  # primo turno in cui è attivo
+    scade: int  # ultimo turno in cui è attivo
+    verso: int | None = None  # portale: corsia di arrivo
+    usato: bool = False
+
+
+@dataclass
+class Preavviso:
+    """Duello sperimentale: Gear 5 annunciato; si trasforma nel turno `turno`."""
+
+    lato: int
+    uid: int  # Luffy
+    turno: int
+    scambio: tuple[int, int] | None = None  # due alleati da scambiare di corsia
+
+
+@dataclass
 class Stato:
     seed: int
     luoghi: list[str]
@@ -64,6 +89,10 @@ class Stato:
     prossimo_uid: int = 1
     finita: bool = False
     vincitore: int | None = None  # 0, 1 oppure None (pareggio) se finita
+    prova: bool = False  # Duello sperimentale (schede dedicate, forme, segnali)
+    segnali: list[Segnale] = field(default_factory=list)
+    preavvisi: list[Preavviso] = field(default_factory=list)
+    forme: dict[str, Carta] = field(default_factory=dict)  # Gear 4 e Gear 5 (sperimentale)
 
     def copia(self) -> "Stato":
         return Stato(
@@ -88,6 +117,10 @@ class Stato:
             prossimo_uid=self.prossimo_uid,
             finita=self.finita,
             vincitore=self.vincitore,
+            prova=self.prova,
+            segnali=[replace(x) for x in self.segnali],
+            preavvisi=[replace(x) for x in self.preavvisi],
+            forme=self.forme,
         )
 
 
@@ -103,7 +136,14 @@ def nuovo(
     legami: frozenset[frozenset[str]] = frozenset(),
     rivalita: frozenset[frozenset[str]] = frozenset(),
     luoghi: list[str] | None = None,
+    prova: bool = False,
+    forme: dict[str, Carta] | None = None,
 ) -> Stato:
+    if prova:
+        mazzo0, mazzo1 = P.mazzo_prova(mazzo0), P.mazzo_prova(mazzo1)
+        if forme is None or any(f not in forme for f in P.FORME_LUFFY):
+            raise MossaNonValida("servono le carte delle forme di Luffy")
+        forme = {k: P.carta_prova(v) for k, v in forme.items()}
     if not (1 <= len(mazzo0) <= MAX_MAZZO and 1 <= len(mazzo1) <= MAX_MAZZO):
         raise MossaNonValida("mazzo non valido")
     lg = luoghi or random.Random(f"luoghi:{seed}").sample(list(ORDINE), CORSIE)
@@ -125,6 +165,8 @@ def nuovo(
         turno=1,
         lati=lati,
         corsie=[[[], []] for _ in range(CORSIE)],
+        prova=prova,
+        forme=forme or {},
     )
 
 
@@ -233,7 +275,9 @@ def _deboli(stato: Stato, lista: list[Istanza]) -> list[Istanza]:
     return list(reversed(_forti(stato, lista)))
 
 
-def _riduci(stato: Stato, bers: Istanza, n: int, fonte: Istanza, ev: list[dict[str, Any]]) -> None:
+def _riduci(
+    stato: Stato, bers: Istanza, n: int, fonte: Istanza | None, ev: list[dict[str, Any]]
+) -> None:
     if _protetta(stato, bers):
         return
     if bers.carta.passiva == "dodge" and not bers.dodge_usato:
@@ -242,7 +286,7 @@ def _riduci(stato: Stato, bers: Istanza, n: int, fonte: Istanza, ev: list[dict[s
         return
     bers.mod -= n
     ev.append({"uid": bers.uid, "delta": -n})
-    if bers.carta.passiva == "thorns" and not _protetta(stato, fonte):
+    if bers.carta.passiva == "thorns" and fonte is not None and not _protetta(stato, fonte):
         fonte.mod -= 1
         ev.append({"uid": fonte.uid, "delta": -1})
 
@@ -325,34 +369,328 @@ def _applica_mossa(stato: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
 
 
 # ---------- turno ----------
+def scomponi(cid: str) -> tuple[str, list[str]]:
+    """Duello sperimentale: «usopp|2» = carta + corsia del segnale; «!gear4|7» = azione di forma."""
+    parti = cid.split("|")
+    return parti[0], parti[1:]
+
+
+def _istanza(stato: Stato, lato: int, uid: int) -> Istanza | None:
+    return next((i for i in _tutte(stato, lato) if i.uid == uid), None)
+
+
+def _preavviso_attivo(stato: Stato, lato: int) -> Preavviso | None:
+    """Il Gear 5 annunciato che si trasforma in questo turno, se Luffy c'è ancora (base)."""
+    for p in stato.preavvisi:
+        if p.lato == lato and p.turno == stato.turno:
+            i = _istanza(stato, lato, p.uid)
+            if i is not None and i.carta.id == P.LUFFY:
+                return p
+    return None
+
+
+def riserva(stato: Stato, lato: int) -> int:
+    """Energia già impegnata a inizio turno (Gear 5 annunciato al turno prima)."""
+    if not stato.prova or _preavviso_attivo(stato, lato) is None:
+        return 0
+    lorda = stato.turno + stato.lati[lato].energia_extra
+    return P.COSTO_GEAR5 if lorda >= P.COSTO_GEAR5 else 0
+
+
 def energia(stato: Stato, lato: int) -> int:
-    return stato.turno + stato.lati[lato].energia_extra
+    """Energia che il lato può ancora spendere in questo turno (al netto della riserva)."""
+    return stato.turno + stato.lati[lato].energia_extra - riserva(stato, lato)
 
 
 def costo_in(stato: Stato, carta: Carta, corsia: int) -> int:
     return carta.costo + (1 if stato.luoghi[corsia] == "gravita" else 0)
 
 
+def limite(stato: Stato, corsia: int) -> int:
+    return 3 if stato.luoghi[corsia] == "ghiaccio" else POSTI
+
+
+def _luffy_pronto(stato: Stato, lato: int, opz: list[str]) -> Istanza:
+    """Il Luffy base del lato indicato dall'azione, già in campo da almeno un turno."""
+    try:
+        uid = int(opz[0])
+    except (IndexError, ValueError):
+        raise MossaNonValida("Luffy non indicato") from None
+    i = _istanza(stato, lato, uid)
+    if i is None or i.carta.id != P.LUFFY:
+        raise MossaNonValida("serve Luffy in campo")
+    if i.turno >= stato.turno:
+        raise MossaNonValida("una forma non si attiva nel turno in cui Luffy entra")
+    if any(p.uid == uid for p in stato.preavvisi):
+        raise MossaNonValida("Gear 5 è già annunciato")
+    return i
+
+
+def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
+    """Le azioni di forma possibili ora (per l'interfaccia): Gear 4 e preavviso di Gear 5."""
+    out: list[dict[str, Any]] = []
+    if not stato.prova or stato.finita:
+        return out
+    for i in _tutte(stato, lato):
+        if i.carta.id != P.LUFFY or i.turno >= stato.turno:
+            continue
+        if any(p.uid == i.uid for p in stato.preavvisi):
+            continue
+        if stato.turno >= P.TURNO_GEAR4:
+            out.append(
+                {
+                    "uid": i.uid,
+                    "forma": "gear4",
+                    "costo": P.COSTO_GEAR4,
+                    "corsie": [k for k in range(CORSIE) if abs(k - i.corsia) <= 1],
+                }
+            )
+        if P.TURNO_GEAR5 - 1 <= stato.turno < TURNI:
+            out.append(
+                {
+                    "uid": i.uid,
+                    "forma": "gear5",
+                    "costo": P.COSTO_GEAR5,
+                    "bersagli": [x.uid for x in _tutte(stato, lato)],
+                }
+            )
+    return out
+
+
+def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: int) -> int:
+    """Controlla un'azione di forma e restituisce l'energia che costa in questo turno."""
+    if not stato.prova:
+        raise MossaNonValida("le forme ci sono solo nel Duello sperimentale")
+    luffy = _luffy_pronto(stato, lato, opz)
+    if azione == "!gear4":
+        if stato.turno < P.TURNO_GEAR4:
+            raise MossaNonValida(f"Gear 4 si usa dal turno {P.TURNO_GEAR4}")
+        if abs(corsia - luffy.corsia) > 1:
+            raise MossaNonValida("Gear 4 salta solo in una corsia adiacente")
+        return P.COSTO_GEAR4
+    if azione == "!gear5":
+        if not P.TURNO_GEAR5 - 1 <= stato.turno < TURNI:
+            raise MossaNonValida("Gear 5 si annuncia al turno 4 o 5")
+        if len(opz) not in (1, 3):
+            raise MossaNonValida("lo scambio vuole due carte")
+        if len(opz) == 3:
+            try:
+                a, b = _istanza(stato, lato, int(opz[1])), _istanza(stato, lato, int(opz[2]))
+            except ValueError:
+                raise MossaNonValida("carte dello scambio non valide") from None
+            if a is None or b is None or a is b:
+                raise MossaNonValida("lo scambio vuole due tue carte in campo")
+            if a.corsia == b.corsia:
+                raise MossaNonValida("le due carte devono stare in corsie diverse")
+        return 0
+    raise MossaNonValida("azione sconosciuta")
+
+
 def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
     mano = {c.id for c in stato.lati[lato].mano}
     visti: set[str] = set()
+    luffy_usati: set[str] = set()
     speso = 0
     nuove = [0] * CORSIE
     for cid, corsia in mosse:
-        if cid not in mano or cid in visti:
-            raise MossaNonValida(f"carta non in mano: {cid}")
         if not 0 <= corsia < CORSIE:
             raise MossaNonValida("corsia non valida")
-        visti.add(cid)
-        carta = next(c for c in stato.lati[lato].mano if c.id == cid)
+        base, opz = scomponi(cid)
+        if base.startswith("!"):
+            if opz[:1] and opz[0] in luffy_usati:
+                raise MossaNonValida("una sola azione di forma per turno")
+            speso += _valida_forma(stato, lato, base, opz, corsia)
+            luffy_usati.add(opz[0])
+            continue
+        if base not in mano or base in visti:
+            raise MossaNonValida(f"carta non in mano: {base}")
+        visti.add(base)
+        carta = next(c for c in stato.lati[lato].mano if c.id == base)
+        if opz:
+            tipo = P.CON_CORSIA.get(carta.mossa) if stato.prova else None
+            if tipo is None or len(opz) != 1 or not opz[0].isdigit():
+                raise MossaNonValida("opzione non valida")
+            k = int(opz[0])
+            if not 0 <= k < CORSIE or (tipo == "vicina" and abs(k - corsia) != 1):
+                raise MossaNonValida("corsia del segnale non valida")
         speso += costo_in(stato, carta, corsia)
         nuove[corsia] += 1
     if speso > energia(stato, lato):
         raise MossaNonValida("energia insufficiente")
     for c in range(CORSIE):
-        limite = 3 if stato.luoghi[c] == "ghiaccio" else POSTI
-        if len(stato.corsie[c][lato]) + nuove[c] > limite:
+        if len(stato.corsie[c][lato]) + nuove[c] > limite(stato, c):
             raise MossaNonValida("corsia piena")
+
+
+# ---------- Duello sperimentale: segnali e movimenti ----------
+def _attivi(stato: Stato, tipo: str) -> list[Segnale]:
+    t = stato.turno
+    return [s for s in stato.segnali if s.tipo == tipo and s.da <= t <= s.scade and not s.usato]
+
+
+def _crea_segnale(stato: Stato, ist: Istanza, scelta: int | None, ev: list[dict[str, Any]]) -> None:
+    """Effetto «Al rivelarsi» delle comuni cambiate: un segnale pubblico per il turno dopo."""
+    tipo = ist.carta.mossa
+    if stato.turno >= TURNI:  # all'ultimo turno non c'è un turno dopo: non si prepara
+        ev.append({"t": "segnale", "lato": ist.lato, "tipo": tipo, "uid": ist.uid, "nullo": True})
+        return
+    vicine = [k for k in (ist.corsia - 1, ist.corsia + 1) if 0 <= k < CORSIE]
+    nem, mie = altro(ist.lato), ist.lato
+    corsia, verso = ist.corsia, None
+    if tipo == "trappola":
+        corsia = (
+            scelta if scelta in vicine else max(vicine, key=lambda k: (totali(stato)[k][nem], -k))
+        )
+        seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno + 1, stato.turno + 1)
+    elif tipo == "temporale":
+        corsia = (
+            scelta
+            if scelta is not None and 0 <= scelta < CORSIE
+            else max(range(CORSIE), key=lambda k: (len(stato.corsie[k][nem]), -k))
+        )
+        seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno + 1, stato.turno + 1)
+    elif tipo == "portale":
+        occupate = [k for k in vicine if stato.corsie[k][mie]]
+        verso = scelta if scelta in occupate else (occupate[0] if occupate else None)
+        if verso is None:
+            ev.append({"t": "segnale", "lato": mie, "tipo": tipo, "uid": ist.uid, "nullo": True})
+            return
+        seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno + 1, stato.turno + 1, verso)
+    else:  # pozione: vale già per le carte rivelate dopo nello stesso turno
+        seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno, stato.turno + 1)
+    stato.segnali.append(seg)
+    ev.append(
+        {"t": "segnale", "lato": mie, "tipo": tipo, "uid": ist.uid, "corsia": corsia,
+         "verso": verso, "da": seg.da}
+    )  # fmt: skip
+
+
+def _ingresso_prova(
+    stato: Stato, ist: Istanza, transiti: list[tuple[Istanza, Segnale]], ev: list[dict[str, Any]]
+) -> None:
+    """Una carta giocata dalla mano incontra i segnali attivi della sua corsia."""
+    for s in _attivi(stato, "trappola"):
+        if s.lato != ist.lato and s.corsia == ist.corsia:
+            s.usato = True
+            bers: list[dict[str, Any]] = []
+            if stato.luoghi[ist.corsia] != "nebbia":
+                _riduci(stato, ist, 2, None, bers)
+            ev.append({"t": "trappola", "lato": s.lato, "uid": ist.uid, "bers": bers})
+            break
+    for s in _attivi(stato, "pozione"):
+        if s.lato == ist.lato and s.corsia == ist.corsia and s.fonte != ist.uid:
+            s.usato = True
+            ist.mod += 2
+            ev.append(
+                {"t": "pozione", "lato": s.lato, "uid": ist.uid,
+                 "bers": [{"uid": ist.uid, "delta": 2}]}
+            )  # fmt: skip
+            break
+    for s in _attivi(stato, "portale"):
+        if s.lato == ist.lato and s.corsia == ist.corsia and 1 <= ist.carta.costo <= 3:
+            s.usato = True
+            transiti.append((ist, s))
+            break
+
+
+def _sposta(stato: Stato, i: Istanza, verso: int, motivo: str, ev: list[dict[str, Any]]) -> bool:
+    if verso == i.corsia:
+        return False
+    if len(stato.corsie[verso][i.lato]) >= limite(stato, verso):
+        ev.append(
+            {"t": "bloccato", "lato": i.lato, "uid": i.uid, "corsia": verso, "motivo": motivo}
+        )
+        return False
+    stato.corsie[i.corsia][i.lato].remove(i)
+    ev.append({"t": "sposta", "lato": i.lato, "uid": i.uid, "da": i.corsia, "a": verso,
+               "motivo": motivo})  # fmt: skip
+    i.corsia = verso
+    stato.corsie[verso][i.lato].append(i)
+    return True
+
+
+def _trasforma(stato: Stato, i: Istanza, forma: Carta, ev: list[dict[str, Any]]) -> None:
+    """La forma conserva identità, segnalini e modifiche; non conta come nuovo ingresso."""
+    i.carta = forma
+    ev.append({"t": "forma", "lato": i.lato, "uid": i.uid, "carta": forma.id})
+
+
+def _movimenti(
+    stato: Stato,
+    ordine: list[int],
+    azioni: dict[int, list[tuple[int, str, list[str], int]]],
+    transiti: list[tuple[Istanza, Segnale]],
+    attivi: dict[int, Preavviso],
+    ev: list[dict[str, Any]],
+) -> None:
+    """Dopo gli ingressi: Gear 5 annunciato, poi le mosse del proprietario nell'ordine dato."""
+    forme = stato.forme
+    mossi: set[int] = set()
+    for s in ordine:
+        p = attivi.get(s)
+        if p is not None:
+            stato.preavvisi.remove(p)
+            luffy = _istanza(stato, s, p.uid)
+            if luffy is not None and luffy.carta.id == P.LUFFY:
+                _trasforma(stato, luffy, forme[P.GEAR5], ev)
+                if p.scambio:
+                    a, b = (_istanza(stato, s, u) for u in p.scambio)
+                    if a is None or b is None or a.corsia == b.corsia:
+                        ev.append({"t": "scambio_saltato", "lato": s, "uid": p.uid})
+                    else:  # lo scambio libera i due posti insieme: si fa anche su corsie piene
+                        ca, cb = a.corsia, b.corsia
+                        stato.corsie[ca][s].remove(a)
+                        stato.corsie[cb][s].remove(b)
+                        a.corsia, b.corsia = cb, ca
+                        stato.corsie[cb][s].append(a)
+                        stato.corsie[ca][s].append(b)
+                        mossi |= {a.uid, b.uid}
+                        ev.append({"t": "scambio", "lato": s, "uid": p.uid,
+                                   "carte": [a.uid, b.uid], "corsie": [ca, cb]})  # fmt: skip
+        for _, tipo, opz, corsia in sorted(azioni.get(s, []), key=lambda a: a[0]):
+            if tipo == "!transito":
+                ist, seg = next(x for x in transiti if x[0].uid == int(opz[0]))
+                presente = any(x is ist for x in _tutte(stato, s))
+                if ist.uid not in mossi and seg.verso is not None and presente:
+                    if _sposta(stato, ist, seg.verso, "portale", ev):
+                        mossi.add(ist.uid)
+            elif tipo == "!gear4":
+                luffy = _istanza(stato, s, int(opz[0]))
+                if luffy is None or luffy.carta.id != P.LUFFY:
+                    ev.append({"t": "forma_saltata", "lato": s, "uid": int(opz[0])})
+                    continue
+                _trasforma(stato, luffy, forme[P.GEAR4], ev)
+                if luffy.uid not in mossi and _sposta(stato, luffy, corsia, "salto", ev):
+                    mossi.add(luffy.uid)
+            elif tipo == "!gear5":
+                luffy = _istanza(stato, s, int(opz[0]))
+                if luffy is None or luffy.carta.id != P.LUFFY:
+                    continue
+                scambio = (int(opz[1]), int(opz[2])) if len(opz) == 3 else None
+                pv = Preavviso(s, luffy.uid, stato.turno + 1, scambio)
+                stato.preavvisi.append(pv)
+                ev.append(
+                    {
+                        "t": "preavviso",
+                        "lato": s,
+                        "uid": luffy.uid,
+                        "turno": pv.turno,
+                        "scambio": list(scambio) if scambio else None,
+                    }
+                )
+
+
+def _temporali(stato: Stato, ev: list[dict[str, Any]]) -> None:
+    for s in _attivi(stato, "temporale"):
+        if s.scade != stato.turno:
+            continue
+        s.usato = True
+        nemici = stato.corsie[s.corsia][altro(s.lato)]
+        bers: list[dict[str, Any]] = []
+        if len(nemici) >= 2 and stato.luoghi[s.corsia] != "nebbia":
+            for n in list(nemici):
+                _riduci(stato, n, 1, None, bers)
+        ev.append({"t": "temporale", "lato": s.lato, "corsia": s.corsia, "bers": bers})
 
 
 def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
@@ -388,6 +726,10 @@ def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
                         bers.append({"uid": i.uid, "delta": -1})
             if bers:
                 ev.append({"t": "luogo", "corsia": c, "luogo": "vulcano", "bers": bers})
+    if stato.prova:
+        _temporali(stato, ev)
+        stato.segnali = [s for s in stato.segnali if s.scade > stato.turno and not s.usato]
+        stato.preavvisi = [p for p in stato.preavvisi if p.turno > stato.turno]
 
 
 def _ordine_rivelazione(stato: Stato) -> list[int]:
@@ -398,7 +740,10 @@ def _ordine_rivelazione(stato: Stato) -> list[int]:
 
 
 def gioca_turno(
-    stato: Stato, mosse0: list[Mossa], mosse1: list[Mossa], registra: bool = True
+    stato: Stato,
+    mosse0: list[Mossa],
+    mosse1: list[Mossa],
+    registra: bool = True,
 ) -> list[dict[str, Any]]:
     """Risolve un turno con le mosse segrete dei due lati; restituisce gli eventi."""
     if stato.finita:
@@ -408,18 +753,43 @@ def gioca_turno(
     ev: list[dict[str, Any]] = []
     ordine = _ordine_rivelazione(stato)
     energie = [energia(stato, 0), energia(stato, 1)]
-    ev.append({"t": "turno", "turno": stato.turno, "energia": energie, "primo": ordine[0]})
+    turno_ev: dict[str, Any] = {
+        "t": "turno", "turno": stato.turno, "energia": energie, "primo": ordine[0]
+    }  # fmt: skip
+    if stato.prova:
+        turno_ev["riserva"] = [riserva(stato, 0), riserva(stato, 1)]
+    ev.append(turno_ev)
+    # Gear 5 annunciato: si trasforma ora (l'energia è già riservata); senza Luffy decade
+    attivi: dict[int, Preavviso] = {}
+    for p in list(stato.preavvisi):
+        if p.turno == stato.turno:
+            if _preavviso_attivo(stato, p.lato) is p and riserva(stato, p.lato):
+                attivi[p.lato] = p
+            else:
+                stato.preavvisi.remove(p)
+                ev.append({"t": "decaduto", "lato": p.lato, "uid": p.uid})
     mosse = {0: mosse0, 1: mosse1}
     giocate: dict[int, dict[str, Carta]] = {}
+    scelte: dict[int, list[tuple[str, int, list[str]]]] = {}
+    azioni: dict[int, list[tuple[int, str, list[str], int]]] = {0: [], 1: []}
     for s in (0, 1):
-        ids = {m[0] for m in mosse[s]}
+        scelte[s] = []
+        for n, (cid, corsia) in enumerate(mosse[s]):
+            base, opz = scomponi(cid)
+            if base.startswith("!"):
+                azioni[s].append((n, base, opz, corsia))
+            else:
+                scelte[s].append((base, corsia, opz))
+        ids = {b for b, _, _ in scelte[s]}
         giocate[s] = {c.id: c for c in stato.lati[s].mano if c.id in ids}
         stato.lati[s].mano = [c for c in stato.lati[s].mano if c.id not in ids]
+    transiti: list[tuple[Istanza, Segnale]] = []
     # in ogni lato prima le carte «prima rivelazione», poi le altre nell'ordine scelto
     for s in ordine:
         carte = giocate[s]
-        ordinate = sorted(mosse[s], key=lambda m: 0 if carte[m[0]].passiva == "firststrike" else 1)
-        for cid, corsia in ordinate:
+        ordinate = sorted(scelte[s], key=lambda m: 0 if carte[m[0]].passiva == "firststrike" else 1)
+        posizione = {scomponi(cid)[0]: n for n, (cid, _) in enumerate(mosse[s])}
+        for cid, corsia, opz in ordinate:
             carta = carte[cid]
             ist = Istanza(
                 uid=stato.prossimo_uid, carta=carta, lato=s, corsia=corsia, turno=stato.turno
@@ -435,10 +805,20 @@ def gioca_turno(
             if stato.luoghi[corsia] == "torneo" and corsia not in L.torneo:
                 L.torneo.add(corsia)
                 L.energia_prossima += 1
+            if stato.prova:
+                prima = len(transiti)
+                _ingresso_prova(stato, ist, transiti, ev)
+                if len(transiti) > prima:  # il transito si esegue dopo gli ingressi
+                    azioni[s].append((posizione[cid], "!transito", [str(ist.uid)], corsia))
+                if carta.mossa in ("trappola", "portale", "temporale", "pozione"):
+                    _crea_segnale(stato, ist, int(opz[0]) if opz else None, ev)
+                    continue
             bers: list[dict[str, Any]] = []
             _applica_mossa(stato, ist, bers)
             if bers or carta.mossa in ("haste", "revive", "barrier"):
                 ev.append({"t": "effetto", "uid": ist.uid, "mossa": carta.mossa, "bers": bers})
+    if stato.prova:
+        _movimenti(stato, ordine, azioni, transiti, attivi, ev)
     _fine_turno(stato, ev)
     ev.append({"t": "punteggi", "corsie": totali(stato)})
     if stato.turno >= TURNI:

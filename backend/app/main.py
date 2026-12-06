@@ -198,7 +198,8 @@ class CreateRoomRequest(BaseModel):
     name: str = Field(min_length=1, max_length=24)
     streamer_channel: str | None = Field(None, max_length=40)
     chat_threshold: int | None = Field(None, ge=1, le=100)
-    modo: Literal["duello"] | None = None  # «duello»: 1 contro 1, draft a turno, niente asta
+    # «duello»: 1 contro 1, draft a turno, niente asta; «prova»: Duello sperimentale a mazzi pronti
+    modo: Literal["duello", "prova"] | None = None
 
     @field_validator("streamer_channel")
     @classmethod
