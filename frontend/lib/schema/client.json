@@ -13,10 +13,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type",
-        "role"
-      ],
+      "required": ["type", "role"],
       "title": "AssignRole",
       "type": "object"
     },
@@ -33,10 +30,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type",
-        "character_id"
-      ],
+      "required": ["type", "character_id"],
       "title": "Ban",
       "type": "object"
     },
@@ -53,10 +47,7 @@
           "type": "integer"
         }
       },
-      "required": [
-        "type",
-        "amount"
-      ],
+      "required": ["type", "amount"],
       "title": "Bid",
       "type": "object"
     },
@@ -78,10 +69,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "type",
-        "mosse"
-      ],
+      "required": ["type", "mosse"],
       "title": "DuelloMosse",
       "type": "object"
     },
@@ -112,11 +100,7 @@
           "title": "Token"
         }
       },
-      "required": [
-        "type",
-        "name",
-        "token"
-      ],
+      "required": ["type", "name", "token"],
       "title": "Join",
       "type": "object"
     },
@@ -139,11 +123,7 @@
           "type": "array"
         }
       },
-      "required": [
-        "carta",
-        "corsia",
-        "opzione"
-      ],
+      "required": ["carta", "corsia", "opzione"],
       "title": "MossaIn",
       "type": "object"
     },
@@ -156,9 +136,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "title": "Pass",
       "type": "object"
     },
@@ -180,11 +158,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type",
-        "character_id",
-        "role"
-      ],
+      "required": ["type", "character_id", "role"],
       "title": "Pick",
       "type": "object"
     },
@@ -216,10 +190,7 @@
         },
         "carica": {
           "default": "subito",
-          "enum": [
-            "subito",
-            "carica"
-          ],
+          "enum": ["subito", "carica"],
           "title": "Carica",
           "type": "string"
         },
@@ -229,12 +200,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type",
-        "tattiche",
-        "carica",
-        "formazione"
-      ],
+      "required": ["type", "tattiche", "carica", "formazione"],
       "title": "Plan",
       "type": "object"
     },
@@ -248,9 +214,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "title": "QuizLobby",
       "type": "object"
     },
@@ -269,20 +233,12 @@
         },
         "tipo": {
           "default": "anime",
-          "enum": [
-            "anime",
-            "brano",
-            "artista"
-          ],
+          "enum": ["anime", "brano", "artista"],
           "title": "Tipo",
           "type": "string"
         }
       },
-      "required": [
-        "type",
-        "risposta_id",
-        "tipo"
-      ],
+      "required": ["type", "risposta_id", "tipo"],
       "title": "QuizRisposta",
       "type": "object"
     },
@@ -296,9 +252,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "title": "Rivincita",
       "type": "object"
     },
@@ -356,21 +310,13 @@
         },
         "formato": {
           "default": "girone",
-          "enum": [
-            "girone",
-            "eliminazione"
-          ],
+          "enum": ["girone", "eliminazione"],
           "title": "Formato",
           "type": "string"
         },
         "modalita": {
           "default": "asta",
-          "enum": [
-            "asta",
-            "specchio",
-            "raid",
-            "quiz"
-          ],
+          "enum": ["asta", "specchio", "raid", "quiz"],
           "title": "Modalita",
           "type": "string"
         },
@@ -388,20 +334,13 @@
         },
         "difficolta": {
           "default": "normale",
-          "enum": [
-            "normale",
-            "difficile",
-            "epico"
-          ],
+          "enum": ["normale", "difficile", "epico"],
           "title": "Difficolta",
           "type": "string"
         },
         "regole": {
           "default": "classico",
-          "enum": [
-            "classico",
-            "duello"
-          ],
+          "enum": ["classico", "duello"],
           "title": "Regole",
           "type": "string"
         },
@@ -424,13 +363,7 @@
         },
         "quiz_tipo": {
           "default": "misto",
-          "enum": [
-            "misto",
-            "scorcio",
-            "personaggio",
-            "indizi",
-            "sigla"
-          ],
+          "enum": ["misto", "scorcio", "personaggio", "indizi", "sigla"],
           "title": "Quiz Tipo",
           "type": "string"
         },
@@ -467,12 +400,7 @@
         },
         "quiz_chiede": {
           "default": "tutto",
-          "enum": [
-            "tutto",
-            "anime",
-            "brano",
-            "artista"
-          ],
+          "enum": ["tutto", "anime", "brano", "artista"],
           "title": "Quiz Chiede",
           "type": "string"
         }
@@ -514,9 +442,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "title": "Spectate",
       "type": "object"
     },
@@ -529,9 +455,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "title": "Start",
       "type": "object"
     },
@@ -547,10 +471,7 @@
           "$ref": "#/$defs/RoomSettings"
         }
       },
-      "required": [
-        "type",
-        "settings"
-      ],
+      "required": ["type", "settings"],
       "title": "UpdateSettings",
       "type": "object"
     }
