@@ -49,6 +49,42 @@
       "title": "AwaitRole",
       "type": "object"
     },
+    "AzioneFormaView": {
+      "description": "Duello sperimentale: un'azione di forma che puoi fare in questo turno.",
+      "properties": {
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "forma": {
+          "title": "Forma",
+          "type": "string"
+        },
+        "costo": {
+          "title": "Costo",
+          "type": "integer"
+        },
+        "corsie": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Corsie",
+          "type": "array"
+        },
+        "bersagli": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Bersagli",
+          "type": "array"
+        }
+      },
+      "required": ["uid", "forma", "costo", "corsie", "bersagli"],
+      "title": "AzioneFormaView",
+      "type": "object"
+    },
     "BidPlaced": {
       "properties": {
         "type": {
@@ -781,6 +817,40 @@
       "title": "MatchRef",
       "type": "object"
     },
+    "MazzoProvaView": {
+      "description": "Duello sperimentale: un mazzo pronto e chi lo gioca.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "giocatore": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Giocatore"
+        },
+        "carte": {
+          "items": {
+            "$ref": "#/$defs/CartaView"
+          },
+          "title": "Carte",
+          "type": "array"
+        }
+      },
+      "required": ["id", "nome", "giocatore", "carte"],
+      "title": "MazzoProvaView",
+      "type": "object"
+    },
     "Mission": {
       "description": "Missione segreta del giocatore (messaggio privato).",
       "properties": {
@@ -970,6 +1040,40 @@
         "slot_aff"
       ],
       "title": "PlayerView",
+      "type": "object"
+    },
+    "PreavvisoView": {
+      "description": "Duello sperimentale: Gear 5 annunciato (pubblico).",
+      "properties": {
+        "lato": {
+          "title": "Lato",
+          "type": "integer"
+        },
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "turno": {
+          "title": "Turno",
+          "type": "integer"
+        },
+        "scambio": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scambio"
+        }
+      },
+      "required": ["lato", "uid", "turno", "scambio"],
+      "title": "PreavvisoView",
       "type": "object"
     },
     "QuizEsito": {
@@ -1377,6 +1481,16 @@
           "title": "Regole",
           "type": "string"
         },
+        "prova": {
+          "default": false,
+          "title": "Prova",
+          "type": "boolean"
+        },
+        "inverti_mazzi": {
+          "default": false,
+          "title": "Inverti Mazzi",
+          "type": "boolean"
+        },
         "turno_duello": {
           "default": 30,
           "maximum": 90,
@@ -1442,6 +1556,8 @@
         "boss",
         "difficolta",
         "regole",
+        "prova",
+        "inverti_mazzi",
         "turno_duello",
         "quiz_tipo",
         "quiz_round",
@@ -1649,6 +1765,14 @@
           "title": "Rivincita",
           "type": "array"
         },
+        "mazzi_prova": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MazzoProvaView"
+          },
+          "title": "Mazzi Prova",
+          "type": "array"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -1685,10 +1809,54 @@
         "chat_duello",
         "quiz",
         "rivincita",
+        "mazzi_prova",
         "streamer_channel",
         "server_time"
       ],
       "title": "RoomView",
+      "type": "object"
+    },
+    "SegnaleView": {
+      "description": "Duello sperimentale: un segnale pubblico (lo vedono entrambi i giocatori).",
+      "properties": {
+        "tipo": {
+          "title": "Tipo",
+          "type": "string"
+        },
+        "lato": {
+          "title": "Lato",
+          "type": "integer"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "verso": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verso"
+        },
+        "da": {
+          "title": "Da",
+          "type": "integer"
+        },
+        "scade": {
+          "title": "Scade",
+          "type": "integer"
+        },
+        "fonte": {
+          "title": "Fonte",
+          "type": "integer"
+        }
+      },
+      "required": ["tipo", "lato", "corsia", "verso", "da", "scade", "fonte"],
+      "title": "SegnaleView",
       "type": "object"
     },
     "SpecchioCard": {
@@ -1879,6 +2047,40 @@
             }
           ],
           "title": "Vincitore"
+        },
+        "prova": {
+          "default": false,
+          "title": "Prova",
+          "type": "boolean"
+        },
+        "riserva": {
+          "default": 0,
+          "title": "Riserva",
+          "type": "integer"
+        },
+        "segnali": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SegnaleView"
+          },
+          "title": "Segnali",
+          "type": "array"
+        },
+        "preavvisi": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PreavvisoView"
+          },
+          "title": "Preavvisi",
+          "type": "array"
+        },
+        "azioni": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AzioneFormaView"
+          },
+          "title": "Azioni",
+          "type": "array"
         }
       },
       "required": [
@@ -1895,7 +2097,12 @@
         "totali",
         "corsie_vinte",
         "finita",
-        "vincitore"
+        "vincitore",
+        "prova",
+        "riserva",
+        "segnali",
+        "preavvisi",
+        "azioni"
       ],
       "title": "StatoView",
       "type": "object"

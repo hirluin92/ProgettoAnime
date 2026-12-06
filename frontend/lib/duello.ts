@@ -47,6 +47,34 @@ export interface StatoView {
   corsie_vinte: number[];
   finita: boolean;
   vincitore: number | null;
+  // Duello sperimentale (assenti o vuoti nel Duello normale)
+  prova?: boolean;
+  riserva?: number; // energia già impegnata per Gear 5 in questo turno
+  segnali?: SegnaleView[];
+  preavvisi?: PreavvisoView[];
+  azioni?: AzioneFormaView[];
+}
+export interface SegnaleView {
+  tipo: string; // trappola | portale | temporale | pozione
+  lato: number; // 0 = tuo, 1 = dell'avversario
+  corsia: number;
+  verso: number | null;
+  da: number;
+  scade: number;
+  fonte: number;
+}
+export interface PreavvisoView {
+  lato: number;
+  uid: number;
+  turno: number;
+  scambio: number[] | null;
+}
+export interface AzioneFormaView {
+  uid: number;
+  forma: string; // gear4 | gear5
+  costo: number;
+  corsie?: number[];
+  bersagli?: number[];
 }
 export interface DraftDuello {
   seed: number;
@@ -62,7 +90,16 @@ export interface DuelloState {
 export interface MossaIn {
   carta: string;
   corsia: number;
+  /** Duello sperimentale: corsia del segnale, oppure uid di Luffy (+ due uid per lo scambio). */
+  opzione?: number[];
 }
+
+/** Duello sperimentale: le mosse d'ingresso che chiedono una corsia, e quale. */
+export const CON_CORSIA: Record<string, "vicina" | "qualsiasi"> = {
+  trappola: "vicina",
+  portale: "vicina",
+  temporale: "qualsiasi",
+};
 export interface EventoDuello {
   t: "turno" | "rivela" | "effetto" | "luogo" | "punteggi" | "fine";
   lato?: number;

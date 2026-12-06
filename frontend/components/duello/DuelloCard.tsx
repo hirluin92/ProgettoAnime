@@ -82,29 +82,41 @@ export function DuelloTile({
   potenza,
   onClick,
   tinta,
+  forma,
 }: {
   carta: CartaView;
   potenza: number;
   onClick?: () => void;
   tinta?: "tu" | "cpu";
+  forma?: boolean; // Duello sperimentale: mostra la forma attuale (es. «Gear 4») sulla miniatura
 }) {
   return (
     <ConScheda carta={carta} potenza={potenza}>
-      <Carta
-        nome={carta.nome}
-        anime={carta.anime}
-        rating={carta.rating}
-        immagine={carta.immagine_url}
-        potenza={potenza}
-        base={carta.potenza}
-        misura="mini"
-        fermo
-        title=""
-        onClick={onClick ?? (() => undefined)}
-        ariaLabel={`${carta.nome}, ${it.duello.potenza} ${potenza}`}
-        testId="duello-tile"
-        className={tinta === "cpu" ? "tile-cpu" : "tile-tu"}
-      />
+      <div className="relative">
+        {forma && carta.forma && (
+          <span
+            className="pointer-events-none absolute left-0.5 top-0.5 z-10 bg-[#ffd21f] px-1 text-[0.55rem] font-black uppercase text-black md:text-[0.65rem]"
+            data-testid="tile-forma"
+          >
+            {carta.forma}
+          </span>
+        )}
+        <Carta
+          nome={carta.nome}
+          anime={carta.anime}
+          rating={carta.rating}
+          immagine={carta.immagine_url}
+          potenza={potenza}
+          base={carta.potenza}
+          misura="mini"
+          fermo
+          title=""
+          onClick={onClick ?? (() => undefined)}
+          ariaLabel={`${carta.nome}, ${it.duello.potenza} ${potenza}`}
+          testId="duello-tile"
+          className={tinta === "cpu" ? "tile-cpu" : "tile-tu"}
+        />
+      </div>
     </ConScheda>
   );
 }

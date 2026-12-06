@@ -113,9 +113,17 @@
         "corsia": {
           "title": "Corsia",
           "type": "integer"
+        },
+        "opzione": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "title": "Opzione",
+          "type": "array"
         }
       },
-      "required": ["carta", "corsia"],
+      "required": ["carta", "corsia", "opzione"],
       "title": "MossaIn",
       "type": "object"
     },
@@ -336,6 +344,16 @@
           "title": "Regole",
           "type": "string"
         },
+        "prova": {
+          "default": false,
+          "title": "Prova",
+          "type": "boolean"
+        },
+        "inverti_mazzi": {
+          "default": false,
+          "title": "Inverti Mazzi",
+          "type": "boolean"
+        },
         "turno_duello": {
           "default": 30,
           "maximum": 90,
@@ -401,6 +419,8 @@
         "boss",
         "difficolta",
         "regole",
+        "prova",
+        "inverti_mazzi",
         "turno_duello",
         "quiz_tipo",
         "quiz_round",

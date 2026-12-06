@@ -331,7 +331,7 @@ export default function Home() {
     };
   }, []);
 
-  const create = async (modo?: "quiz" | "duello") => {
+  const create = async (modo?: "quiz" | "duello" | "prova") => {
     setError(null);
     try {
       const r = await api<{ code: string; token: string }>("/api/rooms", {
@@ -339,7 +339,7 @@ export default function Home() {
         body: JSON.stringify({
           name,
           streamer_channel: streamer ? channel : null,
-          modo: modo === "duello" ? "duello" : null,
+          modo: modo === "duello" || modo === "prova" ? modo : null,
         }),
       });
       saveToken(r.code, r.token);
@@ -613,6 +613,18 @@ export default function Home() {
             </button>
           </div>
           <p className="text-xs font-bold muted">{it.home.creaDuelloSotto}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button
+              className="btn min-h-9 px-3 text-sm"
+              disabled={!name.trim() || streamer}
+              onClick={() => void create("prova")}
+              data-testid="crea-prova"
+            >
+              <span className="chip !py-0 text-[0.6rem]">{it.prova.etichetta}</span>{" "}
+              {it.prova.creaProva}
+            </button>
+            <span className="text-xs muted">{it.prova.creaProvaSotto}</span>
+          </div>
           {!name.trim() && <p className="text-xs font-bold muted">{it.home.scriviNome}</p>}
           <div className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] muted">
             <span className="h-px flex-1 bg-[var(--line-forte)]" />

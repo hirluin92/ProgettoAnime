@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from app.duello_api import CartaView
 from app.engine.affinita import affinita
 from app.engine.models import Character, Model
 from app.engine.roles import ROLES
@@ -35,6 +36,8 @@ class RoomSettings(Model):
     boss: str = "kaido"  # boss del raid
     difficolta: Literal["normale", "difficile", "epico"] = "normale"
     regole: Literal["classico", "duello"] = "classico"  # combattimento del torneo
+    prova: bool = False  # Duello sperimentale: forme di Luffy e comuni cambiate, mazzi pronti
+    inverti_mazzi: bool = False  # prova: l'host gioca il secondo mazzo pronto
     turno_duello: int = Field(default=30, ge=10, le=90)  # secondi per turno nei duelli
     quiz_tipo: Literal["misto", "scorcio", "personaggio", "indizi", "sigla"] = (
         "misto"  # giochi del quiz
@@ -226,6 +229,15 @@ class QuizView(Model):
     soluzione: QuizSoluzione | None
 
 
+class MazzoProvaView(Model):
+    """Duello sperimentale: un mazzo pronto e chi lo gioca."""
+
+    id: str
+    nome: str
+    giocatore: str | None  # id del giocatore che lo usa
+    carte: list[CartaView]
+
+
 class RoomView(Model):
     code: str
     phase: Literal[
@@ -248,6 +260,7 @@ class RoomView(Model):
     chat_duello: ChatDuelloView | None = None
     quiz: QuizView | None = None
     rivincita: list[str] = []  # chi ha chiesto la rivincita (duello 1 contro 1 finito)
+    mazzi_prova: list["MazzoProvaView"] = []  # Duello sperimentale: i due mazzi pronti
     streamer_channel: str | None
     server_time: float
 

@@ -84,6 +84,10 @@ export type Mosse =
     ];
 export type Carta = string;
 export type Corsia = number;
+/**
+ * @maxItems 3
+ */
+export type Opzione = [] | [number] | [number, number] | [number, number, number];
 export type Type10 = "quiz_risposta";
 export type RispostaId = number;
 export type Tipo = "anime" | "brano" | "artista";
@@ -103,6 +107,8 @@ export type PickTimeout = number;
 export type Boss = string;
 export type Difficolta = "normale" | "difficile" | "epico";
 export type Regole = "classico" | "duello";
+export type Prova = boolean;
+export type InvertiMazzi = boolean;
 export type TurnoDuello = number;
 export type QuizTipo = "misto" | "scorcio" | "personaggio" | "indizi" | "sigla";
 export type QuizRound = number;
@@ -165,6 +171,7 @@ export interface DuelloMosse {
 export interface MossaIn {
   carta: Carta;
   corsia: Corsia;
+  opzione: Opzione;
 }
 /**
  * Risposta a una domanda del quiz: id dell'anime o del personaggio scelto dall'elenco.
@@ -204,6 +211,8 @@ export interface RoomSettings {
   boss: Boss;
   difficolta: Difficolta;
   regole: Regole;
+  prova: Prova;
+  inverti_mazzi: InvertiMazzi;
   turno_duello: TurnoDuello;
   quiz_tipo: QuizTipo;
   quiz_round: QuizRound;

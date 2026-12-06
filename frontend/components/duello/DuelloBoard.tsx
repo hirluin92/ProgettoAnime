@@ -6,13 +6,31 @@ import { useEffect, useState, type ReactNode } from "react";
 import it from "@/i18n/it.json";
 import { ARCH_NOMI } from "@/lib/battle/labels";
 import { temaLuogo } from "@/lib/luoghiTema";
-import { costoIn, postiMax, type CartaView, type MossaIn, type StatoView } from "@/lib/duello";
+import {
+  CON_CORSIA,
+  costoIn,
+  postiMax,
+  type CartaView,
+  type MossaIn,
+  type StatoView,
+} from "@/lib/duello";
+import { corsiaUid, nomeUid, testoPreavviso, testoSegnale } from "@/lib/duelloProva";
 import { CartaRetro } from "@/components/carta/Carta";
 import DuelloCard, { DuelloTile } from "./DuelloCard";
 
 interface Mossa {
   carta: CartaView;
   corsia: number;
+  opzione?: number; // Duello sperimentale: corsia del segnale
+}
+
+/** Duello sperimentale: l'azione di forma scelta per questo turno (una sola). */
+interface Forma {
+  tipo: "gear4" | "gear5";
+  uid: number;
+  corsia: number; // gear4: dove resta o salta; gear5: la corsia di Luffy
+  costo: number; // energia pagata in questo turno (gear5: 0, paga il turno dopo)
+  scambio?: [number, number];
 }
 
 /** Ogni corsia ha sempre 4 caselle della stessa misura: dove il luogo ne permette meno, le altre sono barrate. */
@@ -99,12 +117,26 @@ export default function DuelloBoard({
   const [sel, setSel] = useState<string | null>(null);
   const [dettaglio, setDettaglio] = useState<CartaView | null>(null);
   const [infoLuogo, setInfoLuogo] = useState<number | null>(null);
+  // Duello sperimentale
+  const [forma, setForma] = useState<Forma | null>(null);
+  const [dove, setDove] = useState<string | null>(null); // carta in attesa della corsia del segnale
+  const [pannello, setPannello] = useState<number | null>(null); // uid di Luffy con le forme aperte
+  const [scambio, setScambio] = useState<number[] | null>(null); // scelta delle carte per Gear 5
   useEffect(() => {
     setPending([]);
     setSel(null);
-  }, [stato.turno]);
+    setForma(null);
+    setDove(null);
+    setPannello(null);
+    setScambio(null);
+  }, [stato.turno, stato.finita]);
 
-  const speso = pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0);
+  const speso =
+    pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) + (forma?.costo ?? 0);
+  const azioni = stato.azioni ?? [];
+  const azioniDi = (uid: number) => azioni.filter((a) => a.uid === uid);
+  const nomeLuogo = (k: number) =>
+    `${fmt(it.prova.corsia, { n: k + 1 })} · ${stato.luoghi[k].nome}`;
   const inMano = stato.mano.filter((c) => !pending.some((m) => m.carta.id === c.id));
   const selCarta = inMano.find((c) => c.id === sel) ?? null;
   const posti = (k: number) =>
@@ -118,6 +150,52 @@ export default function DuelloBoard({
     if (speso + costo > stato.energia || posti(k) <= 0) return;
     setPending([...pending, { carta: selCarta, corsia: k }]);
     setSel(null);
+    if (stato.prova && CON_CORSIA[selCarta.mossa] && stato.turno < stato.turni)
+      setDove(selCarta.id);
+  };
+  const mossaDove = pending.find((m) => m.carta.id === dove) ?? null;
+  const corsieSegnale = (m: Mossa) =>
+    stato.luoghi
+      .map((_, k) => k)
+      .filter((k) =>
+        CON_CORSIA[m.carta.mossa] === "vicina" ? Math.abs(k - m.corsia) === 1 : true,
+      );
+  const scegliCorsia = (k: number) => {
+    setPending(pending.map((m) => (m.carta.id === dove ? { ...m, opzione: k } : m)));
+    setDove(null);
+  };
+  const tocca = (uid: number) => {
+    if (!scambio) return false;
+    const gia = scambio.includes(uid);
+    const nuovo = gia ? scambio.filter((x) => x !== uid) : [...scambio, uid];
+    if (nuovo.length === 2 && pannello !== null) {
+      const [a, b] = nuovo;
+      if (corsiaUid(stato, a) === corsiaUid(stato, b)) return true; // corsie diverse
+      setForma({
+        tipo: "gear5",
+        uid: pannello,
+        corsia: corsiaUid(stato, pannello) ?? 0,
+        costo: 0,
+        scambio: [a, b],
+      });
+      setScambio(null);
+      setPannello(null);
+    } else setScambio(nuovo);
+    return true;
+  };
+  const conferma = () => {
+    const mosse: MossaIn[] = pending.map((m) => ({
+      carta: m.carta.id,
+      corsia: m.corsia,
+      ...(m.opzione !== undefined ? { opzione: [m.opzione] } : {}),
+    }));
+    if (forma)
+      mosse.push({
+        carta: forma.tipo === "gear4" ? "!gear4" : "!gear5",
+        corsia: forma.corsia,
+        opzione: [forma.uid, ...(forma.scambio ?? [])],
+      });
+    onConferma(mosse);
   };
 
   const pulisci = (t: string) => t.replace(/^(Al rivelarsi|Continuo):\s*/i, "");
@@ -245,6 +323,36 @@ export default function DuelloBoard({
                     ))}
                   </p>
                 )}
+                {stato.prova && (
+                  <ul className="mt-1 space-y-0.5 text-left" data-testid={`segnali-${k}`}>
+                    {(stato.segnali ?? [])
+                      .filter((sg) => sg.corsia === k)
+                      .map((sg) => (
+                        <li
+                          key={`${sg.tipo}${sg.fonte}`}
+                          data-testid="segnale"
+                          className={`border-l-4 bg-black/55 px-1.5 py-0.5 text-[0.55rem] font-bold leading-tight md:text-[0.7rem] ${
+                            sg.lato === 0 ? "border-[#35d68a]" : "border-[#ff5a45]"
+                          }`}
+                        >
+                          {testoSegnale(sg, avversario)}
+                        </li>
+                      ))}
+                    {(stato.preavvisi ?? [])
+                      .filter((pv) => corsiaUid(stato, pv.uid) === k)
+                      .map((pv) => (
+                        <li
+                          key={`g5${pv.uid}`}
+                          data-testid="preavviso"
+                          className={`border-l-4 bg-black/55 px-1.5 py-0.5 text-[0.55rem] font-bold leading-tight text-[#ffd21f] md:text-[0.7rem] ${
+                            pv.lato === 0 ? "border-[#35d68a]" : "border-[#ff5a45]"
+                          }`}
+                        >
+                          {testoPreavviso(pv, stato, avversario)}
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </div>
               <div className={clsGriglia}>
                 {loro.map((i) => (
@@ -253,6 +361,7 @@ export default function DuelloBoard({
                     carta={i.carta}
                     potenza={i.potenza}
                     tinta="cpu"
+                    forma={stato.prova}
                     onClick={() => setDettaglio(i.carta)}
                   />
                 ))}
@@ -293,13 +402,41 @@ export default function DuelloBoard({
               </div>
               <div className={clsGriglia}>
                 {mie.map((i) => (
-                  <DuelloTile
+                  <div
                     key={i.uid}
-                    carta={i.carta}
-                    potenza={i.potenza}
-                    tinta="tu"
-                    onClick={() => setDettaglio(i.carta)}
-                  />
+                    className={`relative ${
+                      scambio?.includes(i.uid)
+                        ? "outline outline-2 outline-offset-1 outline-[#ffd21f]"
+                        : scambio
+                          ? "outline-dashed outline-1 outline-[#ffd21f]/60"
+                          : ""
+                    }`}
+                    data-testid={`mia-${i.uid}`}
+                  >
+                    <DuelloTile
+                      carta={i.carta}
+                      potenza={i.potenza}
+                      tinta="tu"
+                      forma={stato.prova}
+                      onClick={() => {
+                        if (!tocca(i.uid)) setDettaglio(i.carta);
+                      }}
+                    />
+                    {azioniDi(i.uid).length > 0 && !occupato && !scambio && (
+                      <button
+                        type="button"
+                        className="absolute inset-x-0 -bottom-1 bg-[#ffd21f] px-0.5 text-[0.55rem] font-black uppercase tracking-wide text-black md:text-[0.65rem]"
+                        onClick={() => {
+                          setPannello(pannello === i.uid ? null : i.uid);
+                          setSel(null);
+                          setDove(null);
+                        }}
+                        data-testid="apri-forme"
+                      >
+                        {it.prova.forme}
+                      </button>
+                    )}
+                  </div>
                 ))}
                 <AnimatePresence>
                   {prossime.map((m) => (
@@ -315,8 +452,16 @@ export default function DuelloBoard({
                         carta={m.carta}
                         potenza={m.carta.potenza}
                         tinta="tu"
-                        onClick={() => setPending(pending.filter((x) => x !== m))}
+                        onClick={() => {
+                          setPending(pending.filter((x) => x !== m));
+                          if (dove === m.carta.id) setDove(null);
+                        }}
                       />
+                      {m.opzione !== undefined && (
+                        <span className="absolute inset-x-0 -bottom-1 bg-[#ffd21f] text-center text-[0.55rem] font-black text-black">
+                          → {m.opzione + 1}
+                        </span>
+                      )}
                     </motion.div>
                   ))}
                 </AnimatePresence>
@@ -373,6 +518,129 @@ export default function DuelloBoard({
             )}
             {didascalia}
           </div>
+          {mossaDove && (
+            <div className="space-y-1" data-testid="scegli-segnale">
+              <p className="text-xs font-bold text-[#ffd21f]">
+                {fmt((it.prova.dove as Record<string, string>)[mossaDove.carta.mossa] ?? "", {
+                  carta: mossaDove.carta.nome,
+                })}{" "}
+                <span className="muted">{it.prova.automatica}</span>
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {corsieSegnale(mossaDove).map((k) => (
+                  <button
+                    key={k}
+                    className="btn min-h-9 px-2 text-xs"
+                    onClick={() => scegliCorsia(k)}
+                    data-testid={`segnale-corsia-${k}`}
+                  >
+                    {nomeLuogo(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {pannello !== null && !scambio && (
+            <div className="space-y-1.5" data-testid="pannello-forme">
+              <p className="text-xs font-bold text-[#ffd21f]">
+                {fmt(it.prova.formeDi, { carta: nomeUid(stato, pannello) })}
+              </p>
+              {azioniDi(pannello).map((a) =>
+                a.forma === "gear4" ? (
+                  <div key="g4" className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-black">
+                      {fmt(it.prova.gear4, { costo: a.costo })}
+                    </span>
+                    {(a.corsie ?? []).map((k) => {
+                      const qui = k === corsiaUid(stato, pannello);
+                      return (
+                        <button
+                          key={k}
+                          className="btn min-h-9 px-2 text-xs"
+                          disabled={speso - (forma?.costo ?? 0) + a.costo > stato.energia}
+                          onClick={() => {
+                            setForma({ tipo: "gear4", uid: a.uid, corsia: k, costo: a.costo });
+                            setPannello(null);
+                          }}
+                          data-testid={`gear4-${k}`}
+                        >
+                          {fmt(
+                            qui
+                              ? it.prova.gear4Resta
+                              : posti(k) <= 0
+                                ? it.prova.gear4Piena
+                                : it.prova.gear4Salta,
+                            { n: k + 1 },
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div key="g5" className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-black">
+                      {fmt(it.prova.gear5, { costo: a.costo })}
+                    </span>
+                    <button
+                      className="btn min-h-9 px-2 text-xs"
+                      onClick={() => {
+                        setForma({
+                          tipo: "gear5",
+                          uid: a.uid,
+                          corsia: corsiaUid(stato, a.uid) ?? 0,
+                          costo: 0,
+                        });
+                        setPannello(null);
+                      }}
+                      data-testid="gear5-solo"
+                    >
+                      {it.prova.gear5Solo}
+                    </button>
+                    <button
+                      className="btn min-h-9 px-2 text-xs"
+                      onClick={() => setScambio([])}
+                      data-testid="gear5-scambio"
+                    >
+                      {it.prova.gear5Scambio}
+                    </button>
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+          {scambio && (
+            <div className="flex items-center justify-between gap-2" data-testid="scegli-scambio">
+              <p className="text-xs font-bold text-[#ffd21f]">
+                {fmt(it.prova.gear5Scegli, { n: scambio.length })}
+              </p>
+              <button
+                className="btn min-h-9 px-2 text-xs"
+                onClick={() => {
+                  setScambio(null);
+                  setPannello(null);
+                }}
+              >
+                {it.prova.annulla}
+              </button>
+            </div>
+          )}
+          {forma && (
+            <div className="flex items-center justify-between gap-2" data-testid="forma-scelta">
+              <p className="text-xs font-black text-[#ffd21f]">
+                {forma.tipo === "gear4"
+                  ? fmt(it.prova.pendGear4, { n: forma.corsia + 1, costo: forma.costo })
+                  : forma.scambio
+                    ? fmt(it.prova.pendGear5Scambio, {
+                        a: nomeUid(stato, forma.scambio[0]),
+                        b: nomeUid(stato, forma.scambio[1]),
+                      })
+                    : it.prova.pendGear5}
+              </p>
+              <button className="btn min-h-9 px-2 text-xs" onClick={() => setForma(null)}>
+                {it.prova.annulla}
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center text-sm font-black" data-testid="duello-energia">
               <Icon name="bolt" className="size-[1.2em] text-amber-300" />
@@ -383,6 +651,11 @@ export default function DuelloBoard({
               <span className="ml-1.5">
                 <Gemme tot={Math.min(8, stato.energia)} piene={stato.energia - speso} />
               </span>
+              {!!stato.riserva && (
+                <span className="ml-1 text-xs text-amber-200" data-testid="duello-riserva">
+                  {fmt(it.prova.riservata, { n: stato.riserva })}
+                </span>
+              )}
             </span>
             <div className="flex gap-2">
               {occupato && onSalta && (
@@ -393,12 +666,10 @@ export default function DuelloBoard({
               <button
                 className="btn btn-primary px-4"
                 disabled={occupato}
-                onClick={() =>
-                  onConferma(pending.map((m) => ({ carta: m.carta.id, corsia: m.corsia })))
-                }
+                onClick={conferma}
                 data-testid="duello-conferma"
               >
-                {pending.length ? it.duello.conferma : it.duello.passa}
+                {pending.length || forma ? it.duello.conferma : it.duello.passa}
               </button>
             </div>
           </div>

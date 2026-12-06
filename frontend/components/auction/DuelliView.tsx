@@ -8,6 +8,7 @@ import type { DuelloAggiornamento, RoomView } from "@/lib/messages";
 import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
 import type { StatoView } from "@/lib/types/server";
+import { eventoProva, testoEvento } from "@/lib/duelloProva";
 
 /** La fase «duelli» del torneo: il tuo duello a turni e lo stato degli altri. */
 export default function DuelliView({ room, socket }: { room: RoomView; socket: RoomSocket }) {
@@ -26,7 +27,26 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
     ultimo.current = duello;
     let vivo = true;
     const rivela = duello.eventi.filter((e) => e.t === "rivela" && e.carta_view);
-    if (rivela.length === 0) {
+    // le carte svelate e (Duello sperimentale) segnali, forme e movimenti, nell'ordine in cui accadono
+    const nomi: Record<number, string> = {};
+    for (const e of rivela) nomi[e.uid as number] = (e.carta_view as { nome: string }).nome;
+    const racconto: [string, number][] = [];
+    for (const e of duello.eventi) {
+      if (e.t === "rivela" && e.carta_view) {
+        const c = e.carta_view as { nome: string; mossa: string; testo_mossa: string };
+        const testo =
+          fmt(e.lato === 0 ? it.duello.rivelaTu : it.duello.rivela, {
+            chi: nome(duello.avversario),
+            carta: c.nome,
+            n: (e.corsia as number) + 1,
+          }) + (c.mossa !== "-" ? ` — ${c.testo_mossa}` : "");
+        racconto.push([testo, 700]);
+      } else if (eventoProva(e as { t: string })) {
+        const testo = testoEvento(e as { t: string }, duello.vista, nome(duello.avversario), nomi);
+        if (testo) racconto.push([testo, 1300]);
+      }
+    }
+    if (racconto.length === 0) {
       // anche se una rivelazione precedente è stata interrotta: la plancia torna giocabile
       setVista(duello.vista);
       setCaption(null);
@@ -35,17 +55,10 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
     }
     setAnimando(true);
     (async () => {
-      for (const e of rivela) {
+      for (const [testo, ms] of racconto) {
         if (!vivo) return;
-        const c = e.carta_view as { nome: string; mossa: string; testo_mossa: string };
-        setCaption(
-          fmt(e.lato === 0 ? it.duello.rivelaTu : it.duello.rivela, {
-            chi: nome(duello.avversario),
-            carta: c.nome,
-            n: (e.corsia as number) + 1,
-          }) + (c.mossa !== "-" ? ` — ${c.testo_mossa}` : ""),
-        );
-        await new Promise((r) => setTimeout(r, 700));
+        setCaption(testo);
+        await new Promise((r) => setTimeout(r, ms));
       }
       if (!vivo) return;
       setCaption(null);

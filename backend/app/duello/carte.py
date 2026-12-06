@@ -76,6 +76,21 @@ def descr_mossa(eff: str, m: int) -> str:
         "barrier": "Al rivelarsi: le tue carte in questa corsia non possono essere ridotte né distrutte.",
         "debuff": f"Al rivelarsi: −{_mezzi(m)} a tutte le carte nemiche.",
         "buff": f"Al rivelarsi: +{m} a tutte le tue altre carte nella corsia.",
+        # Duello sperimentale (schede dedicate in prova.py)
+        "capitano": "Capitano. Dal turno dopo l'ingresso scegli una forma: Gear 4 (dal turno 4, "
+        "+2 energia) oppure annuncia Gear 5 (dal turno 5, +3 energia riservate).",
+        "gear4": "Forma: potenza 8. Trasformandosi può balzare in una corsia adiacente con un "
+        "posto libero.",
+        "gear5": "Forma: potenza 7. Dopo il preavviso può scambiare di corsia due tue carte in "
+        "corsie diverse (anche Luffy).",
+        "trappola": "Al rivelarsi: trappola in una corsia vicina. Nel turno dopo la prima carta "
+        "rivale giocata lì perde 2.",
+        "portale": "Al rivelarsi: portale verso una corsia vicina con un tuo alleato. Nel turno "
+        "dopo il primo alleato da 1-3 energia giocato qui ci passa, se c'è posto.",
+        "temporale": "Al rivelarsi: temporale su una corsia. A fine turno dopo, se lì ci sono "
+        "almeno 2 nemici, ognuno perde 1.",
+        "pozione": "Al rivelarsi: porzione in questa corsia. Il primo altro tuo alleato giocato "
+        "qui entro il turno dopo riceve +2.",
     }.get(eff, "")
 
 
