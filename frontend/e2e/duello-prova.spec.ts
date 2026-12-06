@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { joinRoom } from "./helpers";
 
-// Gioca una carta dalla mano in una corsia (tocca la carta, poi «Gioca qui»).
-async function gioca(page: Page, nome: string, corsia: number) {
-  await page.getByTestId("duello-mano").filter({ hasText: nome }).click();
-  await page.getByTestId(`gioca-${corsia}`).click();
-}
-
 async function conferma(page: Page) {
   await expect(page.getByTestId("duello-conferma")).toBeEnabled({ timeout: 20_000 });
   await page.getByTestId("duello-conferma").click();
@@ -45,26 +39,39 @@ test("Duello sperimentale: mazzi pronti, segnale visto dal rivale, mosse in due 
   await page.getByTestId("avvia").click();
   for (const p of [page, guest.page]) await expect(p.getByTestId("duello-gioco")).toBeVisible();
 
-  // turno 1: si passa; turno 2: Anna gioca una comune nuova e mette il segnale nella corsia 2
-  await conferma(page);
-  await conferma(guest.page);
-  await turno(page, 2);
-  // Usopp (trappola) o Nami (temporale): almeno una delle due è quasi sempre in mano
-  const carta = (await page.getByTestId("duello-mano").filter({ hasText: "USOPP" }).count())
-    ? "USOPP"
-    : "NAMI";
-  if ((await page.getByTestId("duello-mano").filter({ hasText: carta }).count()) === 0)
-    test.skip(true, "né Usopp né Nami nella mano iniziale con questo seme");
-  await gioca(page, carta, 0);
-  await expect(page.getByTestId("scegli-segnale")).toBeVisible();
-  await page.getByTestId("segnale-corsia-1").click();
-  await conferma(page);
-  await conferma(guest.page);
+  // Anna passa finché non può giocare Usopp (trappola) o Nami (temporale), poi mette il segnale
+  // in una corsia vicina; un luogo Gravità può alzare il costo, quindi si prova ogni corsia
+  let segnale = -1;
+  let n = 1;
+  for (; n <= 5 && segnale < 0; n++) {
+    await turno(page, n);
+    for (const carta of ["USOPP", "NAMI"]) {
+      const inMano = page.getByTestId("duello-mano").filter({ hasText: carta });
+      if (segnale >= 0 || (await inMano.count()) === 0) continue;
+      await inMano.click();
+      for (const k of [0, 2, 1]) {
+        if (!(await page.getByTestId(`gioca-${k}`).isEnabled())) continue;
+        await page.getByTestId(`gioca-${k}`).click();
+        segnale = k === 1 ? 0 : 1;
+        await expect(page.getByTestId("scegli-segnale")).toBeVisible();
+        await page.getByTestId(`segnale-corsia-${segnale}`).click();
+        break;
+      }
+      if (segnale < 0) await inMano.click(); // deseleziona
+    }
+    await conferma(page);
+    await conferma(guest.page);
+  }
+  expect(segnale, "Usopp o Nami giocabili entro il turno 5").toBeGreaterThanOrEqual(0);
 
-  // turno 3: Bruno vede la trappola di Anna prima di decidere
-  await turno(guest.page, 3);
-  await expect(guest.page.getByTestId("segnali-1").getByTestId("segnale")).toContainText("di Anna");
-  await expect(page.getByTestId("segnali-1").getByTestId("segnale")).toContainText(/ tu[ao]/);
+  // il turno dopo Bruno vede il segnale di Anna prima di decidere
+  await turno(guest.page, n);
+  await expect(guest.page.getByTestId(`segnali-${segnale}`).getByTestId("segnale")).toContainText(
+    "di Anna",
+  );
+  await expect(page.getByTestId(`segnali-${segnale}`).getByTestId("segnale")).toContainText(
+    / tu[ao]/,
+  );
   await ctx.close();
   await guest.ctx.close();
 });
