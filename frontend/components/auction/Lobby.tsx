@@ -4,6 +4,7 @@ import Icon from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { fmt } from "@/components/duello/DuelloBoard";
 import ImpostazioniQuiz from "@/components/quiz/ImpostazioniQuiz";
+import MazziProva from "./MazziProva";
 import it from "@/i18n/it.json";
 import { BOSSES } from "@/lib/raid";
 import type { RoomSettings, RoomView } from "@/lib/messages";
@@ -131,7 +132,41 @@ export default function Lobby({
             </li>
           ))}
       </ul>
-      {isHost ? (
+      {s.prova && (
+        <MazziProva
+          room={room}
+          onInverti={isHost ? () => upd({ inverti_mazzi: !s.inverti_mazzi }) : undefined}
+        />
+      )}
+      {isHost && s.prova ? (
+        <div className="panel grid gap-3 p-5 sm:grid-cols-3" data-testid="prova-host">
+          <label className="grid gap-1 text-sm font-bold">
+            {it.stanza.turnoDuello}
+            <input
+              aria-label={it.stanza.turnoDuello}
+              type="number"
+              min={10}
+              max={90}
+              className="field"
+              value={s.turno_duello}
+              onChange={(e) => upd({ turno_duello: num(e.target.value, 30) })}
+            />
+          </label>
+          <button
+            className="btn btn-primary text-lg sm:col-span-3"
+            disabled={room.players.length !== 2}
+            data-testid="avvia"
+            onClick={() => socket.send({ type: "start" })}
+          >
+            {it.stanza.avviaDuello}
+          </button>
+          {room.players.length !== 2 && (
+            <p className="text-center text-sm muted sm:col-span-3" data-testid="lobby-attesa">
+              {fmt(it.stanza.dueEsatti, { n: room.players.length })}
+            </p>
+          )}
+        </div>
+      ) : isHost ? (
         <div className="panel grid gap-3 p-5 sm:grid-cols-3">
           <h3 className="text-3xl sm:col-span-3">{it.stanza.regole}</h3>
           <label className="grid gap-1 text-sm font-bold">

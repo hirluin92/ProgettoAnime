@@ -25,8 +25,7 @@ export type PlayerId = string;
 export type Token = string;
 export type Type1 = "room_state";
 export type Code = string;
-export type Phase =
-  "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz";
+export type Phase = "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz";
 export type HostId = string;
 export type Budget = number;
 export type Timer = number;
@@ -41,6 +40,8 @@ export type PickTimeout = number;
 export type Boss = string;
 export type Difficolta = "normale" | "difficile" | "epico";
 export type Regole = "classico" | "duello";
+export type Prova = boolean;
+export type InvertiMazzi = boolean;
 export type TurnoDuello = number;
 export type QuizTipo = "misto" | "scorcio" | "personaggio" | "indizi" | "sigla";
 export type QuizRound = number;
@@ -181,11 +182,29 @@ export type Nome5 = string;
 export type Dettaglio = string;
 export type Immagine1 = string;
 export type Rivincita = string[];
+export type Id6 = string;
+export type Nome6 = string;
+export type Giocatore = string | null;
+export type Id7 = string;
+export type Nome7 = string;
+export type Anime2 = string;
+export type Arch1 = string;
+export type Potenza = number;
+export type Costo1 = number;
+export type Mossa1 = string;
+export type Passiva1 = string;
+export type TestoMossa = string;
+export type TestoPassiva = string;
+export type Forma1 = string | null;
+export type Rating1 = number;
+export type ImmagineUrl1 = string | null;
+export type Carte = CartaView[];
+export type MazziProva = MazzoProvaView[];
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
-export type Id6 = string;
-export type Nome6 = string;
+export type Id8 = string;
+export type Nome8 = string;
 export type Descrizione2 = string;
 export type Type3 = "lot_started";
 export type Number1 = number;
@@ -215,25 +234,12 @@ export type Turno2 = number;
 export type Turni = number;
 export type Energia = number;
 export type EnergiaCpu = number;
-export type Id7 = string;
-export type Nome7 = string;
-export type Anime2 = string;
-export type Arch1 = string;
-export type Potenza = number;
-export type Costo1 = number;
-export type Mossa1 = string;
-export type Passiva1 = string;
-export type TestoMossa = string;
-export type TestoPassiva = string;
-export type Forma1 = string | null;
-export type Rating1 = number;
-export type ImmagineUrl1 = string | null;
 export type Mano = CartaView[];
 export type ManoCpu = number;
 export type Mazzo = number;
 export type MazzoCpu = number;
-export type Id8 = string;
-export type Nome8 = string;
+export type Id9 = string;
+export type Nome9 = string;
 export type Regola = string;
 export type Favorisce = string[];
 export type Luoghi = LuogoView[];
@@ -247,6 +253,27 @@ export type Totali1 = number[][];
 export type CorsieVinte1 = number[];
 export type Finita = boolean;
 export type Vincitore1 = number | null;
+export type Prova1 = boolean;
+export type Riserva = number;
+export type Tipo = string;
+export type Lato1 = number;
+export type Corsia1 = number;
+export type Verso = number | null;
+export type Da = number;
+export type Scade = number;
+export type Fonte = number;
+export type Segnali = SegnaleView[];
+export type Lato2 = number;
+export type Uid1 = number;
+export type Turno3 = number;
+export type Scambio = number[] | null;
+export type Preavvisi = PreavvisoView[];
+export type Uid2 = number;
+export type Forma2 = string;
+export type Costo2 = number;
+export type Corsie1 = number[];
+export type Bersagli = number[];
+export type Azioni = AzioneFormaView[];
 export type Eventi = {
   [k: string]: unknown;
 }[];
@@ -295,6 +322,7 @@ export interface RoomView {
   chat_duello: ChatDuelloView | null;
   quiz: QuizView | null;
   rivincita: Rivincita;
+  mazzi_prova: MazziProva;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -312,6 +340,8 @@ export interface RoomSettings {
   boss: Boss;
   difficolta: Difficolta;
   regole: Regole;
+  prova: Prova;
+  inverti_mazzi: InvertiMazzi;
   turno_duello: TurnoDuello;
   quiz_tipo: QuizTipo;
   quiz_round: QuizRound;
@@ -524,12 +554,36 @@ export interface QuizSoluzione {
   immagine: Immagine1;
 }
 /**
+ * Duello sperimentale: un mazzo pronto e chi lo gioca.
+ */
+export interface MazzoProvaView {
+  id: Id6;
+  nome: Nome6;
+  giocatore: Giocatore;
+  carte: Carte;
+}
+export interface CartaView {
+  id: Id7;
+  nome: Nome7;
+  anime: Anime2;
+  arch: Arch1;
+  potenza: Potenza;
+  costo: Costo1;
+  mossa: Mossa1;
+  passiva: Passiva1;
+  testo_mossa: TestoMossa;
+  testo_passiva: TestoPassiva;
+  forma: Forma1;
+  rating: Rating1;
+  immagine_url: ImmagineUrl1;
+}
+/**
  * Missione segreta del giocatore (messaggio privato).
  */
 export interface Mission {
   type: Type2;
-  id: Id6;
-  nome: Nome6;
+  id: Id8;
+  nome: Nome8;
   descrizione: Descrizione2;
 }
 export interface LotStarted {
@@ -614,25 +668,15 @@ export interface StatoView {
   corsie_vinte: CorsieVinte1;
   finita: Finita;
   vincitore: Vincitore1;
-}
-export interface CartaView {
-  id: Id7;
-  nome: Nome7;
-  anime: Anime2;
-  arch: Arch1;
-  potenza: Potenza;
-  costo: Costo1;
-  mossa: Mossa1;
-  passiva: Passiva1;
-  testo_mossa: TestoMossa;
-  testo_passiva: TestoPassiva;
-  forma: Forma1;
-  rating: Rating1;
-  immagine_url: ImmagineUrl1;
+  prova: Prova1;
+  riserva: Riserva;
+  segnali: Segnali;
+  preavvisi: Preavvisi;
+  azioni: Azioni;
 }
 export interface LuogoView {
-  id: Id8;
-  nome: Nome8;
+  id: Id9;
+  nome: Nome9;
   regola: Regola;
   favorisce: Favorisce;
 }
@@ -643,6 +687,37 @@ export interface IstanzaView {
   corsia: Corsia;
   potenza: Potenza1;
   mod: Mod;
+}
+/**
+ * Duello sperimentale: un segnale pubblico (lo vedono entrambi i giocatori).
+ */
+export interface SegnaleView {
+  tipo: Tipo;
+  lato: Lato1;
+  corsia: Corsia1;
+  verso: Verso;
+  da: Da;
+  scade: Scade;
+  fonte: Fonte;
+}
+/**
+ * Duello sperimentale: Gear 5 annunciato (pubblico).
+ */
+export interface PreavvisoView {
+  lato: Lato2;
+  uid: Uid1;
+  turno: Turno3;
+  scambio: Scambio;
+}
+/**
+ * Duello sperimentale: un'azione di forma che puoi fare in questo turno.
+ */
+export interface AzioneFormaView {
+  uid: Uid2;
+  forma: Forma2;
+  costo: Costo2;
+  corsie: Corsie1;
+  bersagli: Bersagli;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

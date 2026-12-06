@@ -424,3 +424,32 @@ def test_api_crea_stanza_prova() -> None:
     assert r.status_code == 200
     room = manager.get(r.json()["code"])
     assert room is not None and room.settings.prova
+
+
+def test_stanza_prova_pausa_prima_della_classifica(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """L'ultimo turno si racconta: la classifica arriva solo dopo la pausa."""
+    import asyncio
+
+    from app.db.session import configure
+    from app.rooms.manager import RoomManager
+    from app.rooms.protocol import Start
+
+    configure(f"sqlite:///{tmp_path / 'pausa.db'}")
+
+    async def go():  # type: ignore[no-untyped-def]
+        mgr = RoomManager()
+        room, host = mgr.create_room("Anna", modo="prova")
+        mgr.join(room, "Bruno", None)
+        await mgr.handle(room, host.id, Start())
+        t = room.extras["duelli"]
+        d = t.corrente[0]
+        while not d.finito:  # le mosse mancanti le gioca la CPU allo scadere
+            d.scadenza = 0
+            t.tick(1e12)
+        await mgr._duelli_tick(room)
+        assert room.phase == "duelli" and "duelli_fine" in room.extras
+        room.extras["duelli_fine"] = 0  # pausa trascorsa
+        await mgr._duelli_tick(room)
+        assert room.phase == "tournament"
+
+    asyncio.run(go())

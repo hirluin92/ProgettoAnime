@@ -1,0 +1,130 @@
+// Duello sperimentale: testi di segnali ed eventi (le regole stanno in backend/app/duello/motore.py).
+import it from "@/i18n/it.json";
+import type { PreavvisoView, SegnaleView, StatoView } from "./duello";
+
+const fmt = (s: string, v: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+
+/** Nome della carta in campo con questo uid (dalla plancia), o «una carta». */
+export function nomeUid(stato: StatoView, uid: number): string {
+  for (const corsia of stato.corsie)
+    for (const lato of corsia) for (const i of lato) if (i.uid === uid) return i.carta.nome;
+  return it.prova.unaCarta;
+}
+
+const chi = (lato: number, avversario: string) =>
+  lato === 0 ? it.prova.tua : fmt(it.prova.dellAvv, { nome: avversario });
+
+/** Il testo di un segnale pubblico, dal punto di vista di chi guarda. */
+export function testoSegnale(s: SegnaleView, avversario: string): string {
+  const modello = (it.prova.seg as Record<string, string>)[s.tipo] ?? s.tipo;
+  const maschile = s.tipo === "portale" || s.tipo === "temporale";
+  return fmt(modello, {
+    chi: maschile && s.lato === 0 ? it.prova.tuo : chi(s.lato, avversario),
+    vittima: s.lato === 0 ? it.prova.rivale : it.prova.tuaVittima,
+    vittime: s.lato === 0 ? it.prova.rivali : it.prova.tue,
+    t: s.scade,
+    verso: (s.verso ?? 0) + 1,
+  });
+}
+
+export function testoPreavviso(p: PreavvisoView, stato: StatoView, avversario: string): string {
+  const chiM = p.lato === 0 ? it.prova.tuo : fmt(it.prova.dellAvv, { nome: avversario });
+  const base = { chiM, t: p.turno };
+  if (!p.scambio) return fmt(it.prova.seg.gear5, base);
+  return fmt(it.prova.seg.gear5Scambio, {
+    ...base,
+    a: nomeUid(stato, p.scambio[0]),
+    b: nomeUid(stato, p.scambio[1]),
+  });
+}
+
+/** La corsia dove sta la carta con quell'uid (per mostrare il preavviso sotto Luffy). */
+export function corsiaUid(stato: StatoView, uid: number): number | null {
+  for (let k = 0; k < stato.corsie.length; k++)
+    for (const lato of stato.corsie[k]) if (lato.some((i) => i.uid === uid)) return k;
+  return null;
+}
+
+/** Le mosse nuove delle schede dedicate e le carte rimaste uguali per confronto. */
+export const MOSSE_NUOVE = new Set(["capitano", "trappola", "portale", "temporale", "pozione"]);
+export const CARTE_CONFRONTO = new Set(["tadashi-yamaguchi", "happy", "abel-walker", "lee-ju-hee"]);
+
+type Evento = Record<string, unknown> & { t: string };
+
+const EVENTI_PROVA = new Set([
+  "segnale",
+  "trappola",
+  "pozione",
+  "forma",
+  "sposta",
+  "bloccato",
+  "scambio",
+  "scambio_saltato",
+  "preavviso",
+  "decaduto",
+  "temporale",
+]);
+
+export const eventoProva = (e: { t: string }) => EVENTI_PROVA.has(e.t);
+
+/**
+ * Didascalia di un evento del Duello sperimentale. `stato` è la plancia dopo il turno
+ * (serve per i nomi delle carte); `nomi` aggiunge quelli delle carte appena svelate.
+ */
+export function testoEvento(
+  e: Evento,
+  stato: StatoView,
+  avversario: string,
+  nomi: Record<number, string> = {},
+): string | null {
+  const ev = it.prova.ev;
+  const lato = e.lato as number | undefined;
+  const chiE = lato === 0 ? it.prova.tu : avversario;
+  const nome = (uid: unknown) => nomi[uid as number] ?? nomeUid(stato, uid as number);
+  const n1 = (k: unknown) => (k as number) + 1;
+  switch (e.t) {
+    case "segnale":
+      if (e.nullo) return fmt(ev.segnaleNullo, { chi: chiE, carta: nome(e.uid) });
+      return fmt(ev.segnale, {
+        chi: chiE,
+        cosa: (ev.nomi as Record<string, string>)[e.tipo as string] ?? String(e.tipo),
+        n: n1(e.corsia),
+      });
+    case "trappola": {
+      const colpita = ((e.bers as { delta: number }[]) ?? []).some((b) => b.delta < 0);
+      return fmt(colpita ? ev.trappola : ev.trappolaSchivata, { carta: nome(e.uid) });
+    }
+    case "pozione":
+      return fmt(ev.pozione, { carta: nome(e.uid) });
+    case "forma": {
+      const c = e.carta_view as { nome: string; forma?: string | null } | undefined;
+      return fmt(ev.forma, { chi: chiE, carta: c?.nome ?? nome(e.uid), forma: c?.forma ?? "" });
+    }
+    case "sposta":
+      return fmt(e.motivo === "portale" ? ev.portale : ev.salto, {
+        chi: chiE,
+        carta: nome(e.uid),
+        da: n1(e.da),
+        a: n1(e.a),
+      });
+    case "bloccato":
+      return fmt(ev.bloccato, { chi: chiE, carta: nome(e.uid), n: n1(e.corsia) });
+    case "scambio": {
+      const [a, b] = e.carte as number[];
+      return fmt(ev.scambio, { chi: chiE, a: nome(a), b: nome(b) });
+    }
+    case "scambio_saltato":
+      return fmt(ev.scambioSaltato, { chi: chiE });
+    case "preavviso":
+      return fmt(ev.preavviso, { chi: chiE, t: e.turno as number });
+    case "decaduto":
+      return fmt(ev.decaduto, { chi: chiE });
+    case "temporale": {
+      const quanti = ((e.bers as unknown[]) ?? []).length;
+      return fmt(quanti ? ev.temporale : ev.temporaleVuoto, { n: n1(e.corsia), quanti });
+    }
+    default:
+      return null;
+  }
+}

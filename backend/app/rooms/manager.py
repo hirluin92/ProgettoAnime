@@ -78,6 +78,7 @@ from app.rooms.specchio import Specchio, SpecchioError
 from app.rooms.store import InMemoryRoomStore, RoomStore
 
 ROOM_TTL = 30 * 60
+PAUSA_FINE_PROVA = 15.0  # secondi tra l'ultimo turno del Duello sperimentale e la classifica
 REJOIN_WINDOW = 60
 TICK = 0.1
 BAN_SECONDS = 30
@@ -803,6 +804,12 @@ class RoomManager:
         round_prima = len(t.rounds)
         agg = t.tick(now())
         self._accoda(room, agg)
+        if t.finito and room.settings.prova:
+            # Duello sperimentale: la classifica aspetta che si veda il racconto dell'ultimo turno
+            fine = room.extras.setdefault("duelli_fine", now() + PAUSA_FINE_PROVA)
+            if now() < fine:
+                return []
+            room.extras.pop("duelli_fine", None)
         if t.finito:
             ids = [g.id for g in t.giocatori]
             room.tournament = (
