@@ -266,6 +266,11 @@ class TorneoDuelli:
                     self.chat_voti = {}
                 else:
                     d.mosse[lato] = ai.mosse_euristiche(d.stato, lato)
+                # una mossa automatica non valida non deve fermare la stanza: si passa il turno
+                try:
+                    valida(d.stato, lato, d.mosse[lato] or [])
+                except MossaNonValida:
+                    d.mosse[lato] = []
         m0, m1 = d.mosse[0], d.mosse[1]
         assert m0 is not None and m1 is not None
         eventi = gioca_turno(d.stato, m0, m1)

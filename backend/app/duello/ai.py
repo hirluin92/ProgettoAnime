@@ -17,6 +17,7 @@ from .motore import (
     costo_in,
     energia,
     gioca_turno,
+    mano_giocabile,
     totali,
 )
 
@@ -33,7 +34,7 @@ def _liberi(stato: Stato, lato: int, nuove: list[int]) -> list[int]:
 
 
 def mosse_casuali(stato: Stato, lato: int, rng: random.Random) -> list[Mossa]:
-    mano = list(stato.lati[lato].mano)
+    mano = mano_giocabile(stato, lato)
     rng.shuffle(mano)
     budget = energia(stato, lato)
     nuove = [0] * CORSIE
@@ -73,7 +74,9 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
     """Spende l'energia mettendo ogni carta dove migliora di più il quadro delle corsie."""
     budget = energia(stato, lato)
     nuove = [0] * CORSIE
-    mano = sorted(stato.lati[lato].mano, key=lambda c: (-c.potenza / c.costo, -c.potenza, c.id))
+    mano = sorted(
+        mano_giocabile(stato, lato), key=lambda c: (-c.potenza / c.costo, -c.potenza, c.id)
+    )
     mosse: list[Mossa] = []
     # il quadro con le carte già scelte in questo turno (approssimato inserendole davvero)
     s = stato.copia()
@@ -147,7 +150,7 @@ def mosse_simulate(
     for c in range(CORSIE):
         piano: list[Mossa] = []
         budget = energia(stato, lato)
-        for carta in sorted(stato.lati[lato].mano, key=lambda x: -x.potenza):
+        for carta in sorted(mano_giocabile(stato, lato), key=lambda x: -x.potenza):
             costo = costo_in(stato, carta, c)
             if costo <= budget and len(piano) + len(stato.corsie[c][lato]) < POSTI:
                 piano.append((carta.id, c))

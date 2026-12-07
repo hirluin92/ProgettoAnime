@@ -417,6 +417,17 @@ def costo_in(stato: Stato, carta: Carta, corsia: int) -> int:
     return carta.costo + (1 if stato.luoghi[corsia] == "gravita" else 0)
 
 
+def giocabile_ora(stato: Stato, carta: Carta) -> bool:
+    """La carta si può giocare dalla mano in questo turno (una forma diretta ha un turno minimo)."""
+    f = P.FORME.get(carta.id) if stato.prova else None
+    return f is None or stato.turno >= f.dal_turno
+
+
+def mano_giocabile(stato: Stato, lato: int) -> list[Carta]:
+    """Le carte in mano che si possono giocare ora (per la CPU e i suggerimenti)."""
+    return [c for c in stato.lati[lato].mano if giocabile_ora(stato, c)]
+
+
 def limite(stato: Stato, corsia: int) -> int:
     return 3 if stato.luoghi[corsia] == "ghiaccio" else POSTI
 
@@ -529,7 +540,7 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
             k = int(opz[0])
             if not 0 <= k < CORSIE or (tipo == "vicina" and abs(k - corsia) != 1):
                 raise MossaNonValida("corsia del segnale non valida")
-        if stato.prova and carta.id in P.FORME and stato.turno < P.FORME[carta.id].dal_turno:
+        if not giocabile_ora(stato, carta):
             raise MossaNonValida(
                 f"{carta.forma or carta.nome} si gioca dalla mano dal turno "
                 f"{P.FORME[carta.id].dal_turno}"

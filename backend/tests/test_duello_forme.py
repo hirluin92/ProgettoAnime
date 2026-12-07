@@ -130,6 +130,36 @@ def test_evoluzione_conserva_legami_e_non_ripete_l_ingresso() -> None:
     assert not [e for e in ev if e["t"] == "rivela" and e["uid"] == luffy.uid]
 
 
+def test_la_cpu_non_gioca_una_forma_prima_del_suo_turno() -> None:
+    # tempo scaduto con energia in più (es. Torneo del potere): la CPU non sceglie Gear 4 al
+    # turno 3 e il turno si risolve senza errori
+    from app.duello import ai
+    from app.rooms.duelli import Giocatore, TorneoDuelli
+
+    s = partita(turno=3)
+    s.lati[0].energia_extra = 3
+    in_mano(s, 0, P.GEAR4)
+    for mosse in (
+        ai.mosse_euristiche(s, 0),
+        ai.mosse_casuali(s, 0, __import__("random").Random(1)),
+    ):
+        assert P.GEAR4 not in [c for c, _ in mosse]
+
+    a = Giocatore(
+        "a", "A", [carta(c) for c in P.con_versione(P.MAZZI_PRONTI["ciurma"][1], P.GEAR4)]
+    )
+    b = Giocatore("b", "B", [carta(c) for c in P.MAZZI_PRONTI["presidio"][1]])
+    t = TorneoDuelli(3, [a, b], "girone", 10, forme=forme())
+    t.avvia(0.0)
+    d = t.corrente[0]
+    assert d.stato is not None
+    d.stato.turno = 3
+    d.stato.lati[0].energia_extra = 3
+    d.stato.lati[0].mano = [P.carta_prova(carta(P.GEAR4))]
+    t.tick(1000.0)  # scadenza: le mosse mancanti le sceglie la CPU
+    assert d.stato.turno == 4 and [c.id for c in d.stato.lati[0].mano][:1] == [P.GEAR4]
+
+
 # ---------- accettazione: tre posizioni, una per strada, anche a lati invertiti ----------
 # Turno 6 (6 energie), corsie: Nebbia, Arena di ghiaccio (3 posti), Nebbia. Ogni carta in campo
 # è un fante con la potenza indicata. Strade a confronto:
