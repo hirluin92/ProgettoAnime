@@ -149,7 +149,7 @@ export default function DuelloBoard({
   }, [stato.turno, stato.finita]);
 
   const speso =
-    pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) +
+    pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia], m.corsia), 0) +
     (forma?.costo ?? 0) +
     (tecnica && stato.tecnica ? stato.tecnica.costo : 0) +
     (ponte && stato.arena ? stato.arena.costo_ponte : 0) +
@@ -169,7 +169,7 @@ export default function DuelloBoard({
 
   const gioca = (k: number) => {
     if (!selCarta || occupato) return;
-    const costo = costoIn(selCarta, stato.luoghi[k]);
+    const costo = costoIn(selCarta, stato.luoghi[k], k);
     if (speso + costo > stato.energia || posti(k) <= 0) return;
     setPending([...pending, { carta: selCarta, corsia: k }]);
     setSel(null);
@@ -534,7 +534,7 @@ export default function DuelloBoard({
                   !selCarta ||
                   occupato ||
                   posti(k) <= 0 ||
-                  speso + costoIn(selCarta, l) > stato.energia ||
+                  speso + costoIn(selCarta, l, k) > stato.energia ||
                   stato.turno < (selCarta.dal_turno ?? 0)
                 }
                 onClick={() => gioca(k)}
@@ -542,7 +542,7 @@ export default function DuelloBoard({
               >
                 {selCarta && stato.turno < (selCarta.dal_turno ?? 0)
                   ? fmt(it.prova.dalTurno, { t: selCarta.dal_turno ?? 0 })
-                  : selCarta && speso + costoIn(selCarta, l) > stato.energia
+                  : selCarta && speso + costoIn(selCarta, l, k) > stato.energia
                     ? it.duello.troppoCara
                     : posti(k) <= 0
                       ? it.duello.corsiaPiena

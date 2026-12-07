@@ -47,7 +47,7 @@ def mosse_casuali(stato: Stato, lato: int, rng: random.Random) -> list[Mossa]:
         corsie = [c for c in range(CORSIE) if _liberi(stato, lato, nuove)[c] > 0]
         rng.shuffle(corsie)
         for c in corsie:
-            costo = costo_in(stato, carta, c)
+            costo = costo_in(stato, carta, c, lato)
             if costo <= budget:
                 mosse.append((carta.id, c))
                 budget -= costo
@@ -91,7 +91,7 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
             for c in range(CORSIE):
                 if _liberi(stato, lato, nuove)[c] <= 0:
                     continue
-                costo = costo_in(stato, carta, c)
+                costo = costo_in(stato, carta, c, lato)
                 if costo > budget:
                     continue
                 guadagno = _prova(s, lato, carta, c) - base
@@ -103,7 +103,7 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
             break
         _, carta, c = migliore
         mosse.append((carta.id, c))
-        budget -= costo_in(stato, carta, c)
+        budget -= costo_in(stato, carta, c, lato)
         nuove[c] += 1
         rimaste.remove(carta)
         uid += 1
@@ -156,7 +156,7 @@ def mosse_simulate(
         piano: list[Mossa] = []
         budget = energia(stato, lato)
         for carta in sorted(mano_giocabile(stato, lato), key=lambda x: -x.potenza):
-            costo = costo_in(stato, carta, c)
+            costo = costo_in(stato, carta, c, lato)
             if costo <= budget and len(piano) + len(stato.corsie[c][lato]) < POSTI:
                 piano.append((carta.id, c))
                 budget -= costo

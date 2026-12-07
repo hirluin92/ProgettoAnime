@@ -17,6 +17,16 @@ from .luoghi import LUOGHI, ORDINE
 CORSIE = 3
 POSTI = 4
 TURNI = 6
+# Amicizie (milestone 58): chi entra quando il suo amico è già in campo prende +1 anche da
+# un'altra corsia; nella stessa corsia +2 a testa, e il secondo costa 1 energia in meno.
+# Misura (scripts/misura_legami.py): la coppia vale 57 su 100 in media, 61 al massimo (prima 51).
+LEGAME_CORSIA = 2
+LEGAME_ALTROVE = 1
+SCONTO_LEGAME = 1
+LEGAME_ALTROVE_SOLO_SECONDO = True  # il bonus a distanza va solo a chi arriva dopo
+# Rivalità (milestone 58): solo chi arriva dopo nella corsia del rivale (lo sfidante) prende il
+# bonus, così cercare o evitare lo scontro diventa una scelta.
+RIVALITA_SFIDANTE = 3
 MANO_INIZIALE = 3
 MANO_MAX = 7
 MAX_MAZZO = 12
@@ -238,15 +248,18 @@ def _base(stato: Stato, i: Istanza, alleati: list[Istanza], nemici: list[Istanza
         p += c.magnitudo  # agile finché la schivata è pronta
     if c.passiva == "laststand" and stato.turno >= TURNI - 1:
         p += c.magnitudo
-    for a in alleati:
+    for a in _tutte(stato, i.lato):
         if a is not i and frozenset({a.carta.base_id, c.base_id}) in stato.legami:
-            p += 2
+            if a.corsia == i.corsia:
+                p += LEGAME_CORSIA
+            elif not LEGAME_ALTROVE_SOLO_SECONDO or a.uid < i.uid:
+                p += LEGAME_ALTROVE
     stesso_universo = sum(1 for a in alleati if a.carta.anime == c.anime)
     if stesso_universo >= 3:
         p += 1
     for n in nemici:
-        if frozenset({n.carta.base_id, c.base_id}) in stato.rivalita:
-            p += 2
+        if n.uid < i.uid and frozenset({n.carta.base_id, c.base_id}) in stato.rivalita:
+            p += RIVALITA_SFIDANTE  # il rivale era già qui: questa carta lo sfida
     return p
 
 
@@ -477,8 +490,16 @@ def energia(stato: Stato, lato: int) -> int:
     return stato.turno + stato.lati[lato].energia_extra - riserva(stato, lato)
 
 
-def costo_in(stato: Stato, carta: Carta, corsia: int) -> int:
-    return carta.costo + (1 if stato.luoghi[corsia] == "gravita" else 0)
+def costo_in(stato: Stato, carta: Carta, corsia: int, lato: int | None = None) -> int:
+    """Energia per giocare la carta nella corsia: la Gravità aggiunge 1; con `lato`, un amico
+    già in campo in quella corsia toglie `SCONTO_LEGAME` (minimo 1)."""
+    costo = carta.costo + (1 if stato.luoghi[corsia] == "gravita" else 0)
+    if lato is not None and any(
+        frozenset({a.carta.base_id, carta.base_id}) in stato.legami
+        for a in stato.corsie[corsia][lato]
+    ):
+        costo = max(1, costo - SCONTO_LEGAME)
+    return costo
 
 
 def giocabile_ora(stato: Stato, carta: Carta) -> bool:
@@ -664,7 +685,7 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
                 f"{carta.forma or carta.nome} si gioca dalla mano dal turno "
                 f"{P.FORME[carta.id].dal_turno}"
             )
-        speso += costo_in(stato, carta, corsia)
+        speso += costo_in(stato, carta, corsia, lato)
         nuove[corsia] += 1
     if passata is not None and passata in visti:
         raise MossaNonValida("la carta passata al compagno non si gioca")

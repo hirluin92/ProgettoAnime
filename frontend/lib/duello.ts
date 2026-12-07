@@ -18,6 +18,7 @@ export interface CartaView {
   rating: number;
   immagine_url: string | null;
   dal_turno?: number | null; // Duello sperimentale: forma giocabile dalla mano da questo turno
+  costi?: number[] | null; // carte in mano: energia per corsia (Gravità, amico già in campo)
 }
 export interface LuogoView {
   id: string;
@@ -164,8 +165,10 @@ export interface PickDuello {
 
 export const LIVELLI = ["facile", "normale", "difficile"] as const;
 
-/** Costo reale di una carta in una corsia (la Gravità lo aumenta di 1). */
-export function costoIn(c: CartaView, l: LuogoView): number {
+/** Costo reale di una carta in una corsia: quello calcolato dal server per le carte in mano
+ * (Gravità +1, un amico già in quella corsia −1); altrimenti costo base più la Gravità. */
+export function costoIn(c: CartaView, l: LuogoView, k?: number): number {
+  if (k !== undefined && c.costi?.[k] !== undefined) return c.costi[k];
   return c.costo + (l.id === "gravita" ? 1 : 0);
 }
 

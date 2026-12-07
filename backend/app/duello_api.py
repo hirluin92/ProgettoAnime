@@ -28,6 +28,7 @@ from app.duello.motore import (
     arena_da_scegliere,
     azioni_forma,
     corsie_vinte,
+    costo_in,
     energia,
     gioca_turno,
     membro_attivo,
@@ -89,6 +90,7 @@ class CartaView(Model):
     rating: int
     immagine_url: str | None
     dal_turno: int | None = None  # Duello sperimentale: forma giocabile dalla mano da questo turno
+    costi: list[int] | None = None  # carte in mano: energia per corsia (Gravità, amico in campo)
 
 
 class LuogoView(Model):
@@ -278,7 +280,12 @@ def vista_stato(
         turni=6,
         energia=energia(stato, lato),
         energia_cpu=energia(stato, altro),
-        mano=[vista_carta(c) for c in mia_mano],
+        mano=[
+            vista_carta(c).model_copy(
+                update={"costi": [costo_in(stato, c, k, lato) for k in range(CORSIE)]}
+            )
+            for c in mia_mano
+        ],
         mano_cpu=len(stato.lati[altro].mano),
         mazzo=len(stato.lati[lato].mazzo),
         mazzo_cpu=len(stato.lati[altro].mazzo),

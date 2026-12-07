@@ -543,7 +543,9 @@
       "Al turno N hai N energia: ogni carta costa energia. L'energia non si accumula.",
       "Scegli in segreto dove giocare le carte (3 corsie). Poi si girano tutte insieme.",
       "Chi è in vantaggio gira per primo. Gli effetti «Al rivelarsi» scattano in ordine.",
-      "Dopo il turno 6 vince ogni corsia chi ha più potenza. 2 corsie su 3 e vinci."
+      "Dopo il turno 6 vince ogni corsia chi ha più potenza. 2 corsie su 3 e vinci.",
+      "Amici (per esempio Luffy e Zoro): chi entra quando il suo amico è già in campo prende +1; se sono nella stessa corsia +2 a testa, e il secondo costa 1 energia in meno.",
+      "Rivali (per esempio Goku e Vegeta): chi entra nella corsia dove il suo rivale è già in campo lo sfida e prende +3."
     ],
     "capito": "Ho capito, si gioca!",
     "scegli": "Scegli le tue 8 carte",

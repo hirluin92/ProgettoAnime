@@ -367,10 +367,31 @@ def test_synergies() -> None:
     )
     s.turno = 2
     gioca(s, [("n", 0), ("s", 0)], [])
-    assert tot(s)[0] == 2 + 2 + 2 + 2
+    assert tot(s)[0] == 2 + 2 + 2 + 2  # amici nella stessa corsia: +2 a testa
+    s = partita(
+        [c("n", 2, 2, base="naruto"), c("s", 2, 2, base="sasuke")], [c("x", 1)], legami=legami
+    )
+    s.turno = 2
+    gioca(s, [("n", 0)], [])
+    gioca(s, [("s", 1)], [])
+    assert tot(s, 0)[0] == 2 and tot(s, 1)[0] == 3  # in corsie diverse: +1 a chi arriva dopo
+    # il secondo amico costa 1 in meno nella corsia dove il primo è già in campo
+    s = partita(
+        [c("n", 2, 2, base="naruto"), c("s", 2, 2, base="sasuke")], [c("x", 1)], legami=legami
+    )
+    s.turno = 2
+    gioca(s, [("n", 0)], [])
+    s.turno = 1  # 1 energia: basta solo con lo sconto
+    s.lati[0].energia_prossima = 0
+    with pytest.raises(MossaNonValida, match="energia"):
+        gioca(s, [("s", 1)], [])
+    gioca(s, [("s", 0)], [])
+    assert tot(s)[0] == 4 + 4
+    # rivalità: solo chi arriva dopo nella corsia del rivale prende +3
     s = partita([c("g", 2, 1, base="goku")], [c("v", 2, 1, base="vegeta")], rivalita=rivali)
-    gioca(s, [("g", 0)], [("v", 0)])
-    assert tot(s)[0] == 4 and tot(s)[1] == 4
+    gioca(s, [("g", 0)], [])
+    gioca(s, [], [("v", 0)])
+    assert tot(s)[0] == 2 and tot(s)[1] == 2 + 3
     s = partita([c(f"u{i}", 1, 1, anime="naruto") for i in range(3)], [c("x", 1)])
     s.turno = 3
     gioca(s, [(f"u{i}", 0) for i in range(3)], [])
