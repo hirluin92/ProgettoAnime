@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, TypeAdapter, field_validator
 from app.account import router as account_router
 from app.album import router as album_router
 from app.amici import router as amici_router
+from app.basi_api import router as basi_router
 from app.daily import router as daily_router
 from app.data_loader import load_characters, load_ruleset
 from app.db import repo
@@ -73,6 +74,7 @@ app.include_router(daily_router)
 app.include_router(profilo_router)
 app.include_router(scala_router)
 app.include_router(duello_router)
+app.include_router(basi_router)
 app.include_router(account_router)
 app.include_router(quiz_router)
 app.include_router(album_router)

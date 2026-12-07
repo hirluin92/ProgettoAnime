@@ -672,3 +672,46 @@ def _fine(s: Stato, cadute: list[int], ev: list[dict[str, Any]]) -> None:
         vita = [sum(max(b.vita, 0) for b in s.lati[lato].basi) for lato in (0, 1)]
         s.vincitore = None if vita[0] == vita[1] else (0 if vita[0] > vita[1] else 1)
     ev.append({"t": "fine", "vincitore": s.vincitore})
+
+
+# ---------------------------------------------------------------- testi degli effetti
+
+
+def descr_mossa(eff: str, m: int) -> str:
+    return {
+        "strike": f"All'ingresso: +{2 * m} a questa carta.",
+        "pierce": f"All'ingresso: +{m}. I suoi colpi passano difese e armature.",
+        "heal": f"All'ingresso: +{m + 1} all'alleato più debole della corsia.",
+        "stun": f"All'ingresso: {m + 1} danni al nemico più forte della corsia, che in questo "
+        "turno non attacca e perde il suo ordine.",
+        "multi": "All'ingresso: 1 danno alle 3 carte nemiche più forti.",
+        "aoe": f"All'ingresso: {_mezzi(m)} danni a ogni nemico della corsia.",
+        "execute": f"All'ingresso: elimina il nemico più debole della corsia se ha {2 * m + 1} "
+        f"o meno, altrimenti gli fa {m + 1} danni.",
+        "haste": "All'ingresso: +1 energia al prossimo turno.",
+        "revive": "All'ingresso: riprendi in mano l'ultima tua carta caduta; se non ce ne "
+        "sono, +1 energia al prossimo turno.",
+        "snipe": f"All'ingresso: {m + 1} danni alla carta nemica più forte del campo.",
+        "healall": f"All'ingresso: +{_mezzi(m)} a tutte le tue altre carte.",
+        "drain": f"All'ingresso: {m} danni al nemico più forte della corsia e altrettanta vita "
+        "a questa carta.",
+        "barrier": "All'ingresso: in questo turno le tue carte della corsia non subiscono danni.",
+        "debuff": f"All'ingresso: {_mezzi(m)} danni a tutte le carte nemiche.",
+        "buff": f"All'ingresso: +{m} alle tue altre carte della corsia.",
+    }.get(eff, "")
+
+
+def descr_passiva(eff: str, m: int) -> str:
+    return {
+        "aura_atk": "Le tue altre carte della corsia colpiscono con +1.",
+        "crit": f"Colpisce con +{m}; con +{2 * m} se è la sola tua carta nella corsia.",
+        "firststrike": "Colpisce per prima: se elimina il bersaglio, non viene colpita da lui.",
+        "armor": f"Ogni colpo che riceve fa {m} danni in meno (almeno 1).",
+        "energy": "All'ingresso: +1 energia al prossimo turno.",
+        "rage": f"Colpisce con +{m} se la tua base della corsia ha meno vita di quella nemica.",
+        "laststand": f"Dal turno 5 colpisce con +{m}. La prima volta che cadrebbe resta a 1.",
+        "dodge": "Il primo colpo o effetto che la raggiunge va a vuoto.",
+        "regen": f"Fine turno: +1 (al massimo +{m} in tutto).",
+        "lifesteal": "Recupera metà dei danni che fa.",
+        "thorns": "All'ingresso: 1 danno a ogni nemico della corsia. Chi la colpisce subisce 1.",
+    }.get(eff, "")
