@@ -5,7 +5,7 @@
  * (file del committente): pannelli verde mare, testo color carta, tu in verde acqua, il rivale
  * in corallo.
  */
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import it from "@/i18n/it.json";
 import type { CartaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
 
@@ -486,6 +486,77 @@ export function Racconto({ righe }: { righe: RigaRacconto[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** «Sicuro di voler passare il turno senza effettuare azioni?»: confermi senza aver dato ordini. */
+export function AvvisoSenzaOrdini({
+  schierate,
+  onIndietro,
+  onConferma,
+}: {
+  schierate: number;
+  onIndietro: () => void;
+  onConferma: () => void;
+}) {
+  const indietro = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    indietro.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onIndietro();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onIndietro]);
+  return (
+    <div
+      className="fixed inset-0 z-[60] grid place-items-center bg-[#071019c4] p-4 backdrop-blur-sm"
+      onClick={onIndietro}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="basi-avviso-titolo"
+        aria-describedby="basi-avviso-testo"
+        className={`${PANNELLO} w-full max-w-sm space-y-3 p-5`}
+        data-testid="basi-avviso"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="flex items-center gap-2 text-[#ffd21f]">
+          <Icona nome="attacca" className="size-5" />
+          <strong
+            id="basi-avviso-titolo"
+            className="font-serif text-xl leading-tight text-[#fff3d4]"
+          >
+            {U.avvisoTitolo}
+          </strong>
+        </p>
+        <p id="basi-avviso-testo" className="text-sm leading-snug text-[#d5dccf]">
+          {schierate > 1
+            ? fmt(U.avvisoSchierate, { n: schierate })
+            : schierate === 1
+              ? U.avvisoSchierata
+              : U.avvisoNiente}
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            ref={indietro}
+            type="button"
+            className="btn flex-1"
+            data-testid="basi-avviso-indietro"
+            onClick={onIndietro}
+          >
+            {U.avvisoIndietro}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary flex-1"
+            data-testid="basi-avviso-conferma"
+            onClick={onConferma}
+          >
+            {U.avvisoConferma}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

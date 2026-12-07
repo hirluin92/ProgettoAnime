@@ -1745,7 +1745,13 @@
         "nessunPosto": "Nessun posto libero nelle corsie vicine."
       },
       "vitaPiu": "Vita {n} (base {base})",
-      "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta."
+      "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta.",
+      "avvisoTitolo": "Sicuro di voler passare il turno senza effettuare azioni?",
+      "avvisoNiente": "Non hai schierato carte e non hai dato ordini: le tue carte in campo combatteranno da sole.",
+      "avvisoSchierate": "Hai schierato {n} carte ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro.",
+      "avvisoIndietro": "Torna al turno",
+      "avvisoConferma": "Conferma comunque",
+      "avvisoSchierata": "Hai schierato una carta ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro."
     }
   }
 }

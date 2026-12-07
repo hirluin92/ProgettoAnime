@@ -16,12 +16,14 @@ import {
   SchedaCarta,
   SchedePiste,
   StemmaBase,
+  AvvisoSenzaOrdini,
   TargaPista,
 } from "@/components/basi/BasiHud";
 import {
   CON_BERSAGLIO,
   PIANO_VUOTO,
   TIPI_ORDINE,
+  ordinePossibile,
   bersaglioValido,
   energiaRimasta,
   manoRimasta,
@@ -165,6 +167,7 @@ export default function BasiBoard({
   // la plancia 3D è la vista principale; quella piatta resta come alternativa (e se manca WebGL)
   const [vista, setVista] = useState<"3d" | "piatta">("3d");
   const [fuoco, setFuoco] = useState<number | null>(null);
+  const [avviso, setAvviso] = useState(false);
   useEffect(() => {
     if (localStorage.getItem(VISTA) === "piatta") setVista("piatta");
   }, []);
@@ -322,6 +325,19 @@ export default function BasiBoard({
       onClick: () => toccaMio(c, p, ist),
     };
   };
+  // nessun ordine dato, ma qualche carta in campo poteva riceverne: chiedi prima di confermare
+  const senzaOrdini =
+    piano.ordini.length === 0 &&
+    stato.corsie.some((c) =>
+      c.posti[0].some(
+        (ist) => ist && TIPI_ORDINE.some((t) => ordinePossibile(stato, piano, ist.uid, t)),
+      ),
+    );
+  const conferma = () => {
+    if (senzaOrdini) setAvviso(true);
+    else onConferma(piano);
+  };
+
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
   const danni = danniBasi(eventi, stato.corsie.length);
   const cadute = stato.corsie.map((c) => [c.basi[0].caduta, c.basi[1].caduta]);
@@ -534,7 +550,7 @@ export default function BasiBoard({
               className="btn btn-primary min-w-44 flex-1 sm:flex-none"
               data-testid="basi-conferma"
               disabled={bloccato}
-              onClick={() => onConferma(piano)}
+              onClick={conferma}
             >
               {B.conferma}
             </button>
@@ -551,6 +567,17 @@ export default function BasiBoard({
       )}
 
       {righe.length > 0 && <Racconto righe={righe} />}
+
+      {avviso && !bloccato && (
+        <AvvisoSenzaOrdini
+          schierate={piano.schiera.length}
+          onIndietro={() => setAvviso(false)}
+          onConferma={() => {
+            setAvviso(false);
+            onConferma(piano);
+          }}
+        />
+      )}
     </div>
   );
 }
