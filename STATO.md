@@ -344,3 +344,10 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - Il rivale vede il segnale («Tecnica di Anna: a fine turno N −3 al tuo più forte qui… se è vera») ma non se è vera. Vera: a fine del turno dopo −3 al nemico più forte della corsia. Finta: stesso costo, nessun effetto. Contro: nebbia, schivata, e se chi attacca non ha più carte in quella corsia la tecnica svanisce.
 - Motore: azione `!tecnica|1` (vera) / `!tecnica|0` (finta), `Stato.dichiarazioni`, eventi `dichiara`, `tecnica`, `finta`, `tecnica_svanita`. Vista: `tecniche` (con `vera` solo per chi l'ha preparata) e `tecnica` (dove puoi prepararla).
 - Verificato nel browser: preparazione al turno 3, Anna vede «la tua tecnica (vera)», Bruno vede solo il segnale. L'effetto a fine turno è verificato con i test e con una stanza simulata (eventi arrivano a entrambi); il racconto con Vitest (`lib/duelloProva.test.ts`, alias `@/` aggiunto a `vitest.config.ts`).
+
+## Milestone 51 — Arena 3D «Inkiri · Tre arene» (branch `milestone/51-arene-3d`, sopra la 50)
+- Modello del Founder (`frontend/public/modelli/inkiri-tre-arene.glb`, 5,4 MB, ~57.000 triangoli, colori per vertice, nessuna immagine, luci `KHR_lights_punctual`, camera «Visuale di gioco»). Le tre corsie hanno `extras.laneId` volcano/ice/mist → luoghi `vulcano`, `ghiaccio`, `nebbia`.
+- Nel Duello di prova, se in partita c'è almeno uno di quei luoghi, il pulsante «Arena 3D» apre la plancia 3D (`components/duello/Arene3D.tsx`, three.js 0.187, caricata solo all'apertura con `next/dynamic`). Ogni corsia della partita mostra il modello del suo luogo al posto giusto; i luoghi senza modello restano vuoti (con avviso).
+- Verificato nel browser (Luna rossa / Ghiaccio / Nebbia: prima corsia vuota, ghiacciaio al centro, guado a destra). Build di produzione ok.
+- **Da fare:** modelli per gli altri luoghi; comprimere il file (es. quantizzazione/meshopt) prima di metterlo online su mobile; decidere se la vista 3D diventa la plancia vera (oggi è affiancata a quella 2D).
+- Nota: in sviluppo Next segnala un avviso di idratazione già presente in `CardArt` (id dei gradienti SVG), non legato al 3D.
