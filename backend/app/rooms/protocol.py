@@ -94,6 +94,16 @@ class VersioneProva(Model):
     carta: str
 
 
+class MazzoProprio(Model):
+    """Duello sperimentale, in lobby: gioco con un mio mazzo salvato (adattato al formato:
+    una versione per famiglia; l'originale resta com'è). `indice` None: torno al mazzo pronto."""
+
+    type: Literal["mazzo_proprio"] = "mazzo_proprio"
+    profile_id: str = ""
+    indice: int | None = None
+    tieni: str | None = None  # versione della famiglia da tenere, se ce n'è più d'una
+
+
 class QuizEsito(Model):
     """Esito della risposta di un giocatore (messaggio privato)."""
 
@@ -125,6 +135,7 @@ ClientMessage = Annotated[
     | QuizLobby
     | Rivincita
     | VersioneProva
+    | MazzoProprio
     | UpdateSettings,
     Field(discriminator="type"),
 ]

@@ -57,6 +57,7 @@ from app.rooms.protocol import (
     ErrorMsg,
     Join,
     Joined,
+    MazzoProprio,
     Mission,
     Pass,
     Pick,
@@ -127,6 +128,10 @@ class Room:
     task: asyncio.Task[None] | None = None
     extras: dict[str, Any] = field(default_factory=dict)  # es. stato chat Twitch
     versioni_prova: dict[str, str] = field(default_factory=dict)  # giocatore -> versione scelta
+    # giocatore -> (nome, carte, tolte, aggiunte) del suo mazzo salvato adattato al formato
+    mazzi_propri: dict[str, tuple[str, list[str], list[str], list[str]]] = field(
+        default_factory=dict
+    )
     invii: list[tuple[str, ServerMessage]] = field(default_factory=list)  # messaggi privati
 
     def view(self) -> RoomView:
@@ -172,24 +177,32 @@ class Room:
         for m in P.ORDINE_MAZZI:
             pid = chi.get(m)
             ids = self.carte_prova(m, pid)
-            versione = ids[0]
+            proprio = self.mazzi_propri.get(pid) if pid else None
+            versione = next((c for c in ids if c in P.FAMIGLIA_DI), "")
             out.append(
                 MazzoProvaView(
                     id=m,
-                    nome=P.MAZZI_PRONTI[m][0],
+                    nome=proprio[0] if proprio else P.MAZZI_PRONTI[m][0],
                     giocatore=pid,
                     carte=[vista_carta(P.carta_prova(_tutte()[c][0])) for c in ids],
                     versione=versione,
-                    versioni=[
+                    versioni=[]  # col mazzo salvato la versione è quella del mazzo
+                    if proprio or not versione
+                    else [
                         vista_carta(P.carta_prova(_tutte()[v][0]))
                         for v in P.versioni(P.FAMIGLIA_DI[versione])
                     ],
+                    proprio=proprio[0] if proprio else None,
+                    tolte=proprio[2] if proprio else [],
+                    aggiunte=proprio[3] if proprio else [],
                 )
             )
         return out
 
     def carte_prova(self, mazzo: str, pid: str | None) -> list[str]:
         """Il mazzo pronto con la versione della famiglia scelta da chi lo gioca."""
+        if pid and pid in self.mazzi_propri:
+            return list(self.mazzi_propri[pid][1])
         ids = P.MAZZI_PRONTI[mazzo][1]
         scelta = self.versioni_prova.get(pid) if pid else None
         return P.con_versione(ids, scelta) if scelta else list(ids)
@@ -406,6 +419,8 @@ class RoomManager:
                     raise RoomError("bad_version", "Versione sconosciuta")
                 room.versioni_prova[pid] = msg.carta
                 return [RoomState(room=room.view())]
+            case MazzoProprio():
+                return self._mazzo_proprio(room, pid, msg)
             case AssignRole():
                 if msg.role not in ROLES:
                     raise BidError("bad_role", "Ruolo sconosciuto")
@@ -747,6 +762,30 @@ class RoomManager:
     @staticmethod
     def _quiz_attivi(room: Room) -> list[str]:
         return [p.id for p in room.players.values() if not p.is_chat and p.connected]
+
+    def _mazzo_proprio(self, room: Room, pid: str, msg: MazzoProprio) -> list[ServerMessage]:
+        from fastapi import HTTPException
+
+        from app.album import adatta_per_prova, mazzo_salvato
+
+        if not room.settings.prova or room.phase != "lobby":
+            raise RoomError("not_lobby", "Il mazzo si sceglie in lobby")
+        if msg.indice is None:
+            room.mazzi_propri.pop(pid, None)
+            return [RoomState(room=room.view())]
+        try:
+            nome, ids, possedute = mazzo_salvato(msg.profile_id, msg.indice)
+            a = adatta_per_prova(nome, ids, possedute, msg.tieni)
+        except HTTPException as e:
+            raise RoomError("bad_deck", str(e.detail)) from None
+
+        room.mazzi_propri[pid] = (
+            nome,
+            [c.id for c in a.carte],
+            [a.nomi[x] for x in a.tolte],
+            [a.nomi[x] for x in a.aggiunte],
+        )
+        return [RoomState(room=room.view())]
 
     def _quiz_lobby(self, room: Room) -> list[ServerMessage]:
         q: QuizPartita | None = room.extras.get("quiz")

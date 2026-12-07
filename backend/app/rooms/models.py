@@ -236,7 +236,10 @@ class MazzoProvaView(Model):
     nome: str
     giocatore: str | None  # id del giocatore che lo usa
     carte: list[CartaView]  # con la versione scelta da chi lo gioca
-    versione: str = ""  # id della versione della famiglia nel mazzo
+    versione: str = ""  # id della versione della famiglia nel mazzo («» se non ce n'è)
+    proprio: str | None = None  # nome del mazzo salvato usato al posto di quello pronto
+    tolte: list[str] = []  # adattandolo al formato: nomi delle carte tolte
+    aggiunte: list[str] = []  # e di quelle aggiunte al loro posto
     versioni: list[CartaView] = []  # le versioni fra cui scegliere (base e forme dirette)
 
 

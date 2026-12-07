@@ -154,8 +154,8 @@ def salva_mazzi(profile_id: str, body: MazziIn) -> list[MazzoPersonale]:
         return body.mazzi
 
 
-def mazzo_di_profilo(profile_id: str, indice: int) -> list[Carta]:
-    """Il mazzo personale `indice` di un profilo, già validato (per le partite)."""
+def mazzo_salvato(profile_id: str, indice: int) -> tuple[str, list[str], set[str]]:
+    """Nome e carte del mazzo personale `indice` di un profilo, con le carte possedute."""
     if not UUID_RE.match(profile_id):
         raise HTTPException(422, "id profilo non valido")
     with session_scope() as s:
@@ -165,8 +165,83 @@ def mazzo_di_profilo(profile_id: str, indice: int) -> list[Carta]:
         mazzi = row.mazzi or []
         if not 0 <= indice < len(mazzi):
             raise HTTPException(404, "mazzo non trovato")
-        ids: list[str] = list(mazzi[indice]["carte"])
-        err = errori_mazzo(ids, set(row.collezione or []))
+        return str(mazzi[indice]["nome"]), list(mazzi[indice]["carte"]), set(row.collezione or [])
+
+
+def mazzo_di_profilo(profile_id: str, indice: int) -> list[Carta]:
+    """Il mazzo personale `indice` di un profilo, già validato (per le partite)."""
+    _, ids, possedute = mazzo_salvato(profile_id, indice)
+    err = errori_mazzo(ids, possedute)
     if err:
         raise HTTPException(422, "mazzo non valido: " + "; ".join(err))
     return [_tutte()[i][0] for i in ids]
+
+
+# ---------- Duello sperimentale: un mazzo salvato adattato al formato di prova ----------
+class AdattamentoProva(Model):
+    """Il mazzo salvato com'è e la copia che si usa nel Duello sperimentale (l'originale resta)."""
+
+    nome: str
+    originale: list[str]
+    carte: list[CartaView]  # la copia valida per il formato, con le schede dedicate
+    conflitti: list[str]  # spiegazioni (vuota: il mazzo va bene così)
+    versioni: list[str]  # le versioni in conflitto fra cui scegliere quella da tenere
+    tenuta: str | None  # la versione tenuta
+    tolte: list[str]
+    aggiunte: list[str]
+    nomi: dict[str, str]  # id -> nome da mostrare (con la forma), per tutte le carte citate
+
+
+def adatta_per_prova(
+    nome: str, ids: list[str], possedute: set[str], tieni: str | None
+) -> AdattamentoProva:
+    """Una versione per famiglia: si tiene `tieni` (o la prima nel mazzo) e i posti liberati vanno
+    alle comuni possedute più economiche, così il mazzo resta di 8 carte e dentro i limiti."""
+    from app.duello import prova as P
+
+    err = errori_mazzo(ids, possedute)
+    if err:
+        raise HTTPException(422, "mazzo non valido: " + "; ".join(err))
+    conflitti = P.conflitti(ids)
+    versioni = [c for c in ids if P.FAMIGLIA_DI.get(c) and len(
+        [x for x in ids if P.FAMIGLIA_DI.get(x) == P.FAMIGLIA_DI[c]]) > 1]  # fmt: skip
+    tenuta = tieni if tieni in versioni else (versioni[0] if versioni else None)
+    adattato = list(ids)
+    if conflitti:
+        tutte = _tutte()
+        candidate = sorted(
+            (c for c in possedute if c in tutte and c not in ids and c not in P.FAMIGLIA_DI),
+            key=lambda c: (rarita(tutte[c][0].rating) != "comune", tutte[c][0].costo, c),
+        )
+        tieni_per = {P.FAMIGLIA_DI[tenuta]: tenuta} if tenuta else {}
+        try:
+            adattato = P.adatta(ids, tieni_per, candidate)
+        except ValueError:
+            raise HTTPException(
+                422, "non hai abbastanza carte per sostituire le versioni tolte"
+            ) from None
+        if errori_mazzo(adattato, possedute):
+            raise HTTPException(422, "l'adattamento non rispetta i limiti del mazzo")
+    return AdattamentoProva(
+        nome=nome,
+        originale=ids,
+        carte=[vista_carta(P.carta_prova(_tutte()[c][0])) for c in adattato],
+        conflitti=conflitti,
+        versioni=versioni,
+        tenuta=tenuta,
+        tolte=[c for c in ids if c not in adattato],
+        aggiunte=[c for c in adattato if c not in ids],
+        nomi={c: nome_carta(_tutte()[c][0]) for c in {*ids, *adattato}},
+    )
+
+
+def nome_carta(c: Carta) -> str:
+    """Il nome da mostrare: con la forma, se è una forma (es. «Monkey D. Luffy Gear 5»)."""
+    return f"{c.nome} {c.forma}" if c.forma else c.nome
+
+
+@router.get("/{profile_id}/mazzi/{indice}/prova")
+def mazzo_per_prova(profile_id: str, indice: int, tieni: str | None = None) -> AdattamentoProva:
+    """Anteprima: come entra il mazzo salvato nel Duello sperimentale (niente viene salvato)."""
+    nome, ids, possedute = mazzo_salvato(profile_id, indice)
+    return adatta_per_prova(nome, ids, possedute, tieni)
