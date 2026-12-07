@@ -357,3 +357,11 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - A soglia raggiunta, le forme che di solito si annunciano (Gear 5, Ultra Istinto) si attivano **subito**: niente preavviso né turno minimo, si paga il supplemento nel turno; lo scambio di Gear 5 avviene nello stesso turno. Le altre forme e le forme dalla mano non cambiano.
 - Motore: `annunciata()`, `risvegliato()`, `_conta_risveglio()`, scambio estratto in `_scambia()`; evento `risveglio`. Il motore conta anche oltre la soglia (dato per «conviene perdere apposta?»), l'interfaccia mostra al massimo la soglia.
 - Verificato nel browser: Anna, in svantaggio, arriva a 3/3 al turno 3; Luffy entra al turno 3 e diventa Gear 5 al turno 4 senza annuncio. Test `test_duello_risveglio.py`, racconti in Vitest.
+
+## Milestone 53 — Upgrade C «Arene trasformabili» (branch `milestone/53-arene-trasformabili`, sopra la 52)
+- In lobby l'host accende le arene. A fine turno 3 chi è in vantaggio nella corsia centrale ottiene la scelta; al turno 4 sceglie (azione `!arena|0` ponte, `|1` porto) e il centro cambia luogo per tutti e due, prima delle giocate. Centro pari o nessuna scelta: l'arena resta.
+- **Ponte**: ogni turno ognuno può spostare una propria carta (in campo da prima del turno) tra il centro e una corsia laterale, per 1 energia (`!ponte|uid`, corsia = arrivo). Usabile dal turno dopo la scelta, perché le mosse del turno 4 sono già decise.
+- **Porto**: a fine turno chi è in vantaggio al centro riceve +1 energia al turno dopo (vale già dal turno 4).
+- Regole in `P.ARENA` (turno 3, costo 1, energia 1); luoghi `ponte`/`porto` in `luoghi.py`, esclusi dall'estrazione iniziale. La CPU euristica sceglie porto se è avanti al centro di 3 o più, altrimenti ponte.
+- Verificato nel browser: Anna tiene il centro, sceglie il ponte al turno 4, il centro diventa «Ponte», Lee attraversa al turno 5 e torna al turno 6. Test `test_duello_arene.py` (10), racconti in Vitest.
+- Da decidere col collaudo: se il ponte debba valere già nel turno della scelta; se 1 energia è il prezzo giusto.

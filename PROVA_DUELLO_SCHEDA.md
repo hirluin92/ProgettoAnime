@@ -61,3 +61,13 @@ Stessi mazzi, due partite: la prima col Gear 5 annunciato (risveglio spento), la
 | Risveglio | | | Sì / No — quale e perché |
 
 Alla fine: il risveglio vi ha fatto giocare peggio di proposito per arrivarci prima? Il rivale ha cambiato mossa vedendo il vostro contatore vicino alla soglia?
+
+## Upgrade C: Arene trasformabili (quando sarà online)
+Due o tre partite con le arene attive. A ogni scelta segnate la situazione.
+
+| Partita | Chi sceglie | Vantaggio al centro | Corsie laterali (vinte/perse) | Scelta | È servita? Perché |
+| --- | --- | --- | --- | --- | --- |
+| 1 | | | | Ponte / Porto | |
+| 2 | | | | Ponte / Porto | |
+
+Alla fine: ci sono state situazioni in cui il ponte era chiaramente meglio, e altre in cui lo era il porto? Il rivale ha usato il ponte a suo vantaggio?
