@@ -531,7 +531,8 @@ def _attivi(stato: Stato, tipo: str) -> list[Segnale]:
 def _crea_segnale(stato: Stato, ist: Istanza, scelta: int | None, ev: list[dict[str, Any]]) -> None:
     """Effetto «Al rivelarsi» delle comuni cambiate: un segnale pubblico per il turno dopo."""
     tipo = ist.carta.mossa
-    if stato.turno >= TURNI:  # all'ultimo turno non c'è un turno dopo: non si prepara
+    # all'ultimo turno non c'è un turno dopo: non si prepara (la porzione vale già in questo turno)
+    if stato.turno >= TURNI and tipo != "pozione":
         ev.append({"t": "segnale", "lato": ist.lato, "tipo": tipo, "uid": ist.uid, "nullo": True})
         return
     vicine = [k for k in (ist.corsia - 1, ist.corsia + 1) if 0 <= k < CORSIE]

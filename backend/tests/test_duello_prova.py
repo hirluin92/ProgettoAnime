@@ -331,6 +331,40 @@ def test_segnali_non_si_preparano_all_ultimo_turno() -> None:
     assert next(e for e in ev if e["t"] == "segnale").get("nullo") and not s.segnali
 
 
+def test_porzione_vale_anche_all_ultimo_turno() -> None:
+    # Charmy prima di un alleato nella stessa corsia al turno 6: la porzione si risolve subito
+    s = partita(turno=6)
+    in_mano(s, 0, "charmy-pappitson", "f1")
+    ev = gioca_turno(s, [("charmy-pappitson", 0), ("f1", 0)], [])
+    assert not next(e for e in ev if e["t"] == "segnale").get("nullo")
+    assert any(e["t"] == "pozione" for e in ev)
+    assert {i.carta.id: i.mod for i in s.corsie[0][0]}["f1"] == 2
+
+
+def test_il_racconto_non_consuma_il_turno_dopo() -> None:
+    # con 10 secondi per turno: la scadenza del turno dopo parte a racconto finito
+    from app.rooms.duelli import RACCONTO_EVENTO, RACCONTO_RIVELA, durata_racconto
+
+    a = Giocatore("a", "A", [carta(c) for c in P.MAZZI_PRONTI["ciurma"][1]])
+    b = Giocatore("b", "B", [carta(c) for c in P.MAZZI_PRONTI["presidio"][1]])
+    t = TorneoDuelli(3, [a, b], "girone", 10, forme=forme())
+    t.avvia(0.0)
+    d = t.corrente[0]
+    assert d.stato is not None
+    d.stato.turno = 4
+    d.stato.luoghi = LUOGHI
+    in_mano(d.stato, 0, "usopp", "nami")
+    in_mano(d.stato, 1, "finral-roulacase", "charmy-pappitson")
+    t.invia("a", [("usopp|1", 0), ("nami|1", 2)], 100.0)
+    t.invia("b", [("charmy-pappitson", 0), ("finral-roulacase", 2)], 100.0)
+    eventi = [{"t": "rivela"}] * 4 + [{"t": "segnale"}] * 4
+    assert durata_racconto(eventi) == 4 * RACCONTO_RIVELA + 4 * RACCONTO_EVENTO
+    assert d.scadenza >= 100.0 + 10 + 4 * RACCONTO_RIVELA + 4 * RACCONTO_EVENTO - 1e-9
+    # allo scadere dei 10 secondi «nominali» il turno 5 è ancora aperto
+    t.tick(100.0 + 10.5)
+    assert d.stato.turno == 5 and d.mosse == {0: None, 1: None}
+
+
 # ---------- stanza a due ----------
 def test_torneo_a_duelli_con_mazzi_pronti() -> None:
     a = Giocatore("a", "A", [carta(c) for c in P.MAZZI_PRONTI["ciurma"][1]])
