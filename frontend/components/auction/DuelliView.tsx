@@ -9,12 +9,18 @@ import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
 import type { StatoView } from "@/lib/types/server";
 import { eventoProva, testoEvento } from "@/lib/duelloProva";
+import dynamic from "next/dynamic";
+
+// la vista 3D (three.js + modello) si scarica solo quando qualcuno la apre
+const Arene3D = dynamic(() => import("@/components/duello/Arene3D"), { ssr: false });
+const LUOGHI_3D = new Set(["vulcano", "ghiaccio", "nebbia"]); // vedi Arene3D.CORSIA_DEL_MODELLO
 
 /** La fase «duelli» del torneo: il tuo duello a turni e lo stato degli altri. */
 export default function DuelliView({ room, socket }: { room: RoomView; socket: RoomSocket }) {
   const duello = useRoom((s) => s.duello);
   const offset = useRoom((s) => s.offset);
   const nome = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? "?";
+  const [arena3d, setArena3d] = useState(false);
   const [vista, setVista] = useState<StatoView | null>(null);
   const [caption, setCaption] = useState<string | null>(null);
   const [animando, setAnimando] = useState(false);
@@ -101,6 +107,19 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
           <p className="text-sm muted">
             {fmt(it.stanza.scontroContro, { nome: nome(duello.avversario) })}
           </p>
+          {vista.prova && vista.luoghi.some((l) => LUOGHI_3D.has(l.id)) && (
+            <div className="space-y-2">
+              <button
+                className="btn min-h-9 px-3 text-xs"
+                onClick={() => setArena3d(!arena3d)}
+                aria-pressed={arena3d}
+                data-testid="mostra-arena-3d"
+              >
+                {arena3d ? it.prova.arena3d.nascondi : it.prova.arena3d.mostra}
+              </button>
+              {arena3d && <Arene3D luoghi={vista.luoghi.map((l) => l.id)} />}
+            </div>
+          )}
           <DuelloBoard
             stato={vista}
             avversario={nome(duello.avversario)}
