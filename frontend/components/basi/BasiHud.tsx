@@ -99,7 +99,61 @@ export function SchedePiste({
   );
 }
 
-/** Lo stemma della base posato sull'arena: vita, barra, danno dell'ultimo turno, caduta. */
+/** La pagoda della base, nel tetto il colore della squadra; spezzata e spenta quando cade. */
+function Pagoda({ colore, caduta }: { colore: string; caduta: boolean }) {
+  const tetto = caduta ? "#4a4f52" : colore;
+  const legno = caduta ? "#2a2c2e" : "#3a2420";
+  const luce = caduta ? "#1b1d1f" : "#ffd27a";
+  return (
+    <svg
+      viewBox="0 0 40 38"
+      aria-hidden="true"
+      className="w-full drop-shadow-[0_3px_3px_#000c]"
+      strokeLinejoin="round"
+    >
+      <g stroke="#0b1418" strokeWidth="1.3">
+        {/* basamento di pietra */}
+        <path d="M5 31h30l-2 5H7z" fill={caduta ? "#3d4246" : "#8a8f8a"} />
+        <path d="M8 31h24" stroke="#c9cbc2" strokeWidth=".8" opacity={caduta ? 0 : 0.6} />
+        {/* piano basso */}
+        <path d="M10 22h20v9H10z" fill={legno} />
+        <path d="M17 25h6v6h-6z" fill={luce} />
+        <path d="M12 24h3v3h-3zM25 24h3v3h-3z" fill={luce} opacity=".75" />
+        {/* tetto basso */}
+        <path
+          d="M2.5 23c5 .3 11-2.2 17.5-7.5 6.5 5.3 12.5 7.8 17.5 7.5-4.5 1.6-11 .8-17.5-3.4C13.5 24.3 7 25.1 2.5 23z"
+          fill={tetto}
+        />
+        {/* piano alto */}
+        <path d="M14 13.5h12v5.5H14z" fill={legno} />
+        <path d="M18.5 15h3v4h-3z" fill={luce} />
+        {/* tetto alto */}
+        <path
+          d="M6 14.5c4.5.2 9-1.8 14-6.5 5 4.7 9.5 6.7 14 6.5-3.8 1.4-9 .7-14-2.8-5 3.5-10.2 4.2-14 2.8z"
+          fill={tetto}
+        />
+        {/* pinnacolo */}
+        <path d="M20 2.5V8" strokeWidth="1.6" />
+        <circle cx="20" cy="3.5" r="1.3" fill={caduta ? "#555" : "#ffd21f"} />
+      </g>
+      {/* lucentezza dei tetti */}
+      {!caduta && (
+        <g fill="#fff" opacity=".28">
+          <path d="M8 14.2c4 0 8-1.7 12-5.4l.1 1.2c-4 3.2-8 4.3-12.1 4.2z" />
+          <path d="M5 22.8c4.5 0 9.5-2 15-6.4v1.3c-5.4 3.8-10.6 5.3-15 5.1z" />
+        </g>
+      )}
+      {caduta && (
+        <g stroke="#ff6b5a" strokeWidth="1.4" fill="none" strokeLinecap="round">
+          <path d="M21 4l-3 6 4 4-3 6 4 5-2 6" />
+          <path d="M12 17l3 2-1 3" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** La base sull'arena: la pagoda, sotto la barra della vita; il danno dell'ultimo turno vola su. */
 export function StemmaBase({
   vita,
   max,
@@ -117,54 +171,54 @@ export function StemmaBase({
 }) {
   const colore = mia ? TU : RIVALE;
   const quota = Math.max(0, Math.min(1, vita / max));
+  const bassa = !caduta && quota < 0.34;
   return (
     <div
-      className="relative"
+      className="relative flex w-[calc(var(--u,30px)*3.1)] min-w-16 max-w-36 flex-col items-center"
       data-testid={testId}
       aria-label={
         caduta ? B.baseCaduta : `${B.base} ${mia ? B.tu : B.lui}: ${fmt(B.vita, { n: vita })}`
       }
     >
-      <div
-        className={`flex min-w-[4.2rem] flex-col gap-0.5 rounded-[5px] border px-1.5 pb-1 pt-0.5 shadow-[0_3px_6px_#000c] md:min-w-[6rem] md:px-2 ${
-          caduta ? "border-[#ff6b5a] bg-[#2a1114f0]" : "bg-[#101d26f0]"
-        }`}
-        style={caduta ? undefined : { borderColor: colore }}
-      >
-        <span
-          className="flex items-center justify-center gap-1 whitespace-nowrap text-[0.65rem] font-black leading-none md:text-sm"
-          style={{ color: caduta ? "#ff8a7a" : colore }}
-        >
-          <Icona nome={caduta ? "cade" : "base"} className="size-3 md:size-4" />
-          {caduta ? (
-            U.caduta
-          ) : (
-            <span className="num tabular-nums">
-              {vita}
-              <span className="font-bold opacity-60">/{max}</span>
-            </span>
-          )}
-        </span>
-        {!caduta && (
-          <span className="block h-1 overflow-hidden rounded-full bg-[#ffffff1f] md:h-1.5">
-            <span
-              className="block h-full rounded-full transition-[width] duration-700"
-              style={{
-                width: `${quota * 100}%`,
-                background: quota < 0.34 ? "#ff6b5a" : colore,
-              }}
-            />
-          </span>
-        )}
+      <div className={`w-[74%] ${caduta ? "opacity-80 grayscale-[.4]" : ""}`}>
+        <Pagoda colore={colore} caduta={caduta} />
       </div>
+      {caduta ? (
+        <span className="-mt-1 rounded-[4px] border-2 border-[#0b1418] bg-[#8c1a10] px-1.5 text-[0.6rem] font-black uppercase leading-[1.35] tracking-wide text-white shadow-[0_2px_4px_#000c] md:text-xs">
+          {U.caduta}
+        </span>
+      ) : (
+        <span
+          className={`relative -mt-1 block h-[1.05rem] w-full overflow-hidden rounded-full border-2 border-[#0b1418] bg-[#0b1418] shadow-[0_2px_5px_#000c] md:h-[1.35rem] ${
+            bassa ? "animate-pulse" : ""
+          }`}
+        >
+          <span
+            className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
+            style={{
+              width: `${quota * 100}%`,
+              background: bassa
+                ? "linear-gradient(#ff8a7a,#d9361f)"
+                : `linear-gradient(${colore}, color-mix(in srgb, ${colore} 55%, #0b1418))`,
+            }}
+          />
+          <span className="absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-white/20" />
+          <span className="num absolute inset-0 grid place-items-center text-[0.68rem] leading-none text-white [text-shadow:0_1px_0_#000,0_0_3px_#000] md:text-sm">
+            {vita}
+          </span>
+        </span>
+      )}
       {danno > 0 && (
         <span
-          className="absolute -right-2 -top-2 rounded-full border border-black bg-[#e0301f] px-1 text-[0.6rem] font-black leading-tight text-white shadow md:text-xs"
+          className="basi-danno num absolute -right-3 top-[22%] text-sm text-[#ff5a45] [text-shadow:0_1px_0_#000,0_0_4px_#000] md:text-lg"
           data-testid="basi-danno"
         >
           −{danno}
         </span>
       )}
+      <span className="sr-only">
+        {vita}/{max}
+      </span>
     </div>
   );
 }

@@ -468,7 +468,8 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   testo color carta, tu in verde acqua (▲) e il rivale in corallo (◆).
 - Gli effetti delle piste stanno sopra l'arena, in tre schede con icona. Toccandone una la pista si
   illumina sull'arena (`ArenaSantuario` ha la prop `fuoco`, che usa `setFocus` del motore).
-- Le basi sono stemmi con barra della vita e il danno dell'ultimo turno (`danniBasi`); quando cadono
+- Le basi sono pagode (tetto nel colore della squadra) con una barra della vita grossa e il danno
+  dell'ultimo turno che vola su (`danniBasi`, animazione `.basi-danno` in globals.css); quando cadono
   mostrano «Caduta». Sulle piste c'è solo una targa col nome.
 - Ci sono due righe di squadra: Rivale (energia, mano, basi in piedi) e Tu (energia a gettoni, ordini,
   mazzo, basi).

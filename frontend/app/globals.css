@@ -590,6 +590,25 @@ body {
     }
   }
 
+  /* Duello a basi: il danno alla base sale e sfuma, poi resta visibile tenue */
+  .basi-danno {
+    animation: basi-danno 1.4s var(--ease) both;
+  }
+  @keyframes basi-danno {
+    0% {
+      transform: translateY(6px) scale(1.6);
+      opacity: 0;
+    }
+    25% {
+      transform: translateY(-2px) scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-6px) scale(1);
+      opacity: 0.9;
+    }
+  }
+
   /* Onomatopea grafica: grande, storta, col fuori registro */
   .onoma {
     display: inline-block;
