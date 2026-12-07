@@ -78,6 +78,16 @@ class Preavviso:
 
 
 @dataclass
+class Dichiarazione:
+    """Upgrade A: una tecnica preparata (vera o finta) che scatta a fine del turno `turno`."""
+
+    lato: int
+    corsia: int
+    turno: int
+    vera: bool
+
+
+@dataclass
 class Stato:
     seed: int
     luoghi: list[str]
@@ -94,6 +104,9 @@ class Stato:
     segnali: list[Segnale] = field(default_factory=list)
     preavvisi: list[Preavviso] = field(default_factory=list)
     forme: dict[str, Carta] = field(default_factory=dict)  # forme evolute (sperimentale)
+    tecniche: bool = False  # upgrade A: si possono preparare tecniche (vere o finte)
+    dichiarazioni: list[Dichiarazione] = field(default_factory=list)
+    tecniche_usate: list[int] = field(default_factory=lambda: [0, 0])
 
     def copia(self) -> "Stato":
         return Stato(
@@ -122,6 +135,9 @@ class Stato:
             segnali=[replace(x) for x in self.segnali],
             preavvisi=[replace(x) for x in self.preavvisi],
             forme=self.forme,
+            tecniche=self.tecniche,
+            dichiarazioni=[replace(x) for x in self.dichiarazioni],
+            tecniche_usate=list(self.tecniche_usate),
         )
 
 
@@ -139,6 +155,7 @@ def nuovo(
     luoghi: list[str] | None = None,
     prova: bool = False,
     forme: dict[str, Carta] | None = None,
+    tecniche: bool = False,
 ) -> Stato:
     if prova:
         try:
@@ -171,6 +188,7 @@ def nuovo(
         corsie=[[[], []] for _ in range(CORSIE)],
         prova=prova,
         forme=forme or {},
+        tecniche=prova and tecniche,
     )
 
 
@@ -529,12 +547,19 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
     mano = {c.id for c in stato.lati[lato].mano}
     visti: set[str] = set()
     luffy_usati: set[str] = set()
+    tecnica = False
     speso = 0
     nuove = [0] * CORSIE
     for cid, corsia in mosse:
         if not 0 <= corsia < CORSIE:
             raise MossaNonValida("corsia non valida")
         base, opz = scomponi(cid)
+        if base == "!tecnica":
+            if tecnica:
+                raise MossaNonValida("una sola tecnica per turno")
+            speso += _valida_tecnica(stato, lato, opz, corsia)
+            tecnica = True
+            continue
         if base.startswith("!"):
             if opz[:1] and opz[0] in luffy_usati:
                 raise MossaNonValida("una sola azione di forma per turno")
@@ -771,6 +796,54 @@ def _temporali(stato: Stato, ev: list[dict[str, Any]]) -> None:
         ev.append({"t": "temporale", "lato": s.lato, "corsia": s.corsia, "bers": bers})
 
 
+def tecnica_possibile(stato: Stato, lato: int) -> list[int]:
+    """Upgrade A: le corsie dove ora puoi preparare una tecnica ([] = nessuna)."""
+    T = P.TECNICA
+    if not stato.tecniche or stato.finita or not T.dal_turno <= stato.turno <= T.al_turno:
+        return []
+    if stato.tecniche_usate[lato] >= T.massimo:
+        return []
+    if any(d.lato == lato for d in stato.dichiarazioni):
+        return []
+    return [k for k in range(CORSIE) if stato.corsie[k][lato]]
+
+
+def _valida_tecnica(stato: Stato, lato: int, opz: list[str], corsia: int) -> int:
+    T = P.TECNICA
+    if not stato.tecniche:
+        raise MossaNonValida("le tecniche non sono attive in questa partita")
+    if opz not in (["0"], ["1"]):
+        raise MossaNonValida("una tecnica è vera (1) o finta (0)")
+    if not T.dal_turno <= stato.turno <= T.al_turno:
+        raise MossaNonValida(f"le tecniche si preparano dal turno {T.dal_turno} al {T.al_turno}")
+    if corsia not in tecnica_possibile(stato, lato):
+        raise MossaNonValida(
+            "la tecnica vuole una tua carta già in quella corsia, una alla volta, "
+            f"al massimo {T.massimo} a partita"
+        )
+    return T.preparazione
+
+
+def _risolvi_tecniche(stato: Stato, ev: list[dict[str, Any]]) -> None:
+    """Le tecniche preparate il turno prima scattano (vere) o si scoprono (finte)."""
+    for d in [x for x in stato.dichiarazioni if x.turno == stato.turno]:
+        stato.dichiarazioni.remove(d)
+        base = {"lato": d.lato, "corsia": d.corsia}
+        if not d.vera:
+            ev.append({"t": "finta", **base})
+            continue
+        mie = stato.corsie[d.corsia][d.lato]
+        if not mie:
+            ev.append({"t": "tecnica_svanita", **base})
+            continue
+        fonte = _forti(stato, mie)[0]
+        bers: list[dict[str, Any]] = []
+        nemici = _forti(stato, _nemici(stato, fonte, True))
+        if nemici:
+            _riduci(stato, nemici[0], P.TECNICA.danno, fonte, bers)
+        ev.append({"t": "tecnica", "uid": fonte.uid, "bers": bers, **base})
+
+
 def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
     for s in (0, 1):
         for i in sorted(_tutte(stato, s), key=lambda x: x.uid):
@@ -850,11 +923,14 @@ def gioca_turno(
     giocate: dict[int, dict[str, Carta]] = {}
     scelte: dict[int, list[tuple[str, int, list[str]]]] = {}
     azioni: dict[int, list[tuple[int, str, list[str], int]]] = {0: [], 1: []}
+    preparate: list[Dichiarazione] = []
     for s in (0, 1):
         scelte[s] = []
         for n, (cid, corsia) in enumerate(mosse[s]):
             base, opz = scomponi(cid)
-            if base.startswith("!"):
+            if base == "!tecnica":
+                preparate.append(Dichiarazione(s, corsia, stato.turno + 1, opz == ["1"]))
+            elif base.startswith("!"):
                 azioni[s].append((n, base, opz, corsia))
             else:
                 scelte[s].append((base, corsia, opz))
@@ -897,6 +973,12 @@ def gioca_turno(
                 ev.append({"t": "effetto", "uid": ist.uid, "mossa": carta.mossa, "bers": bers})
     if stato.prova:
         _movimenti(stato, ordine, azioni, transiti, attivi, ev)
+    if stato.tecniche:
+        _risolvi_tecniche(stato, ev)
+        for d in preparate:
+            stato.dichiarazioni.append(d)
+            stato.tecniche_usate[d.lato] += 1
+            ev.append({"t": "dichiara", "lato": d.lato, "corsia": d.corsia, "turno": d.turno})
     _fine_turno(stato, ev)
     ev.append({"t": "punteggi", "corsie": totali(stato)})
     if stato.turno >= TURNI:

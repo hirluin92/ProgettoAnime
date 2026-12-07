@@ -44,6 +44,10 @@ EVENTI_RACCONTATI = frozenset(
         "preavviso",
         "decaduto",
         "temporale",
+        "dichiara",
+        "tecnica",
+        "finta",
+        "tecnica_svanita",
         "colpo",
         "orgoglio",
         "condivisione",
@@ -103,6 +107,7 @@ class TorneoDuelli:
         rivalita: frozenset[frozenset[str]] = frozenset(),
         pool: list[Carta] | None = None,
         forme: dict[str, Carta] | None = None,
+        tecniche: bool = False,
     ) -> None:
         self.seed = seed
         self.giocatori = giocatori
@@ -112,6 +117,7 @@ class TorneoDuelli:
         self.rivalita = rivalita
         self.pool = pool or []
         self.forme = forme  # Duello sperimentale: le forme di Luffy (None = regole di sempre)
+        self.tecniche = tecniche  # upgrade A: tecniche dichiarate e finte
         self.rounds: list[list[MatchRef]] = []  # giornate concluse
         self.corrente: list[Duello] = []
         self.finito = False
@@ -154,6 +160,7 @@ class TorneoDuelli:
                 self.rivalita,
                 prova=self.forme is not None,
                 forme=self.forme,
+                tecniche=self.tecniche,
             )
             d = Duello(a=pa, b=pb, stato=stato, scadenza=adesso + self.durata)
             self.corrente.append(d)

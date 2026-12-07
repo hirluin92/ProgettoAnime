@@ -94,6 +94,13 @@ class SerieProva(Model):
     tipo: Literal["singola", "fissi", "mercato"]
 
 
+class TecnicheProva(Model):
+    """Duello sperimentale, in lobby (host): attiva o spegne le tecniche dichiarate e finte."""
+
+    type: Literal["tecniche_prova"] = "tecniche_prova"
+    attive: bool
+
+
 class CambioMercato(Model):
     """Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
     (entrambi None). Vale anche come «pronto per la partita dopo»."""
@@ -154,6 +161,7 @@ ClientMessage = Annotated[
     | VersioneProva
     | MazzoProprio
     | SerieProva
+    | TecnicheProva
     | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),

@@ -76,6 +76,7 @@ from app.rooms.protocol import (
     ServerMessage,
     Spectate,
     Start,
+    TecnicheProva,
     TournamentResult,
     UpdateSettings,
     VersioneProva,
@@ -155,6 +156,7 @@ class Room:
     invii: list[tuple[str, ServerMessage]] = field(default_factory=list)  # messaggi privati
     serie_tipo: str = "singola"  # prova: singola | fissi | mercato (scelta dell'host in lobby)
     serie: S.Serie | None = None  # prova: serie al meglio delle tre in corso
+    tecniche: bool = False  # prova: tecniche dichiarate e finte (upgrade A)
 
     def view(self) -> RoomView:
         a = self.auction
@@ -180,6 +182,7 @@ class Room:
             mazzi_prova=self._mazzi_prova_view(),
             serie_tipo=self.serie_tipo,  # type: ignore[arg-type]
             serie=self._serie_view(),
+            tecniche=self.tecniche,
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
@@ -481,6 +484,12 @@ class RoomManager:
                 if not room.settings.prova or room.phase != "lobby":
                     raise RoomError("not_lobby", "La serie si sceglie in lobby")
                 room.serie_tipo = msg.tipo
+                return [RoomState(room=room.view())]
+            case TecnicheProva():
+                self._require_host(room, pid)
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "Le tecniche si scelgono in lobby")
+                room.tecniche = msg.attive
                 return [RoomState(room=room.view())]
             case CambioMercato():
                 s = room.serie
@@ -903,7 +912,7 @@ class RoomManager:
             ]
         t = TorneoDuelli(
             room.seed, giocatori, room.settings.formato, room.settings.turno_duello,
-            leg, riv, _pool(), forme,
+            leg, riv, _pool(), forme, tecniche=room.tecniche and room.settings.prova,
         )  # fmt: skip
         room.extras["duelli"] = t
         self._accoda(room, t.avvia(now()))

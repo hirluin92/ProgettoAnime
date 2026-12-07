@@ -32,9 +32,10 @@ from app.duello.motore import (
     nuovo,
     potenze_corsia,
     riserva,
+    tecnica_possibile,
     totali,
 )
-from app.duello.prova import FORME, carta_evoluta, carta_prova
+from app.duello.prova import FORME, TECNICA, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -139,6 +140,22 @@ class AzioneFormaView(Model):
     bersagli: list[int] = []  # scambio: carte che si possono scambiare
 
 
+class TecnicaView(Model):
+    """Upgrade A: una tecnica preparata. Il rivale vede dove e quando, non se è vera."""
+
+    lato: int  # 0 = tua, 1 = del rivale
+    corsia: int
+    turno: int  # quando scatta (a fine turno)
+    vera: bool | None = None  # solo per chi l'ha preparata
+
+
+class TecnicaPossibileView(Model):
+    corsie: list[int]  # dove puoi prepararla ora
+    costo: int
+    danno: int
+    restanti: int  # quante altre ne puoi preparare in questa partita
+
+
 class StatoView(Model):
     turno: int
     turni: int
@@ -159,6 +176,8 @@ class StatoView(Model):
     segnali: list[SegnaleView] = []
     preavvisi: list[PreavvisoView] = []
     azioni: list[AzioneFormaView] = []
+    tecniche: list[TecnicaView] = []  # upgrade A: tecniche preparate in attesa
+    tecnica: TecnicaPossibileView | None = None  # upgrade A: se e dove puoi prepararne una
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -257,6 +276,25 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
             for p in stato.preavvisi
         ],
         azioni=[AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
+        tecniche=[
+            TecnicaView(
+                lato=0 if d.lato == lato else 1,
+                corsia=d.corsia,
+                turno=d.turno,
+                vera=d.vera if d.lato == lato else None,
+            )
+            for d in stato.dichiarazioni
+        ],
+        tecnica=(
+            TecnicaPossibileView(
+                corsie=corsie_t,
+                costo=TECNICA.preparazione,
+                danno=TECNICA.danno,
+                restanti=TECNICA.massimo - stato.tecniche_usate[lato],
+            )
+            if (corsie_t := tecnica_possibile(stato, lato))
+            else None
+        ),
     )
 
 

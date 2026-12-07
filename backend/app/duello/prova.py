@@ -284,3 +284,20 @@ def mazzo_prova(carte: list[Carta]) -> list[Carta]:
     if err:
         raise ValueError("; ".join(err))
     return [carta_prova(c) for c in carte]
+
+
+# ---------- Upgrade A: tecniche dichiarate e finte ----------
+@dataclass(frozen=True)
+class RegoleTecnica:
+    """Una tecnica si prepara su una corsia dove hai già una carta: il rivale vede il segnale,
+    non sa se è vera. Vera: il turno dopo, a fine turno, riduce il nemico più forte della
+    corsia. Finta: stesso costo, nessun effetto (serve a far cambiare mossa al difensore)."""
+
+    preparazione: int = 1  # energia, uguale per vera e finta
+    danno: int = 3
+    dal_turno: int = 2  # si prepara dal turno 2 al 5 (scatta dal 3 al 6)
+    al_turno: int = 5
+    massimo: int = 2  # tecniche (vere o finte) per partita, una alla volta
+
+
+TECNICA = RegoleTecnica()

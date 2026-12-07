@@ -294,6 +294,7 @@ class RoomView(Model):
     mazzi_prova: list["MazzoProvaView"] = []  # Duello sperimentale: i due mazzi pronti
     serie_tipo: Literal["singola", "fissi", "mercato"] = "singola"  # prova: scelta in lobby
     serie: SerieView | None = None  # prova: serie al meglio delle tre in corso
+    tecniche: bool = False  # prova: tecniche dichiarate e finte attive (upgrade A)
     streamer_channel: str | None
     server_time: float
 
