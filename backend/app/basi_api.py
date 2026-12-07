@@ -15,7 +15,7 @@ from app.album import mazzo_salvato
 from app.duello import basi as B
 from app.duello.ai_basi import piano_cpu, piano_pensato
 from app.duello.carte import Carta
-from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
+from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI, in_basi
 from app.duello_api import _legami, _tutte
 from app.engine.models import Model
 
@@ -153,14 +153,14 @@ def eventi_basi(eventi: list[dict[str, Any]], lato: int) -> list[dict[str, Any]]
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
         if e["t"] == "schiera":
-            e["carta_view"] = vista_carta_basi(_tutte()[e["carta"]][0]).model_dump()
+            e["carta_view"] = vista_carta_basi(in_basi(_tutte()[e["carta"]][0])).model_dump()
         out.append(e)
     return out
 
 
 # ---------- mazzi ----------
 def carte_di(ids: list[str]) -> list[Carta]:
-    return [_tutte()[i][0] for i in ids]
+    return [in_basi(_tutte()[i][0]) for i in ids]
 
 
 def mazzi_pronti() -> list[MazzoBasiView]:
@@ -172,7 +172,7 @@ def mazzi_pronti() -> list[MazzoBasiView]:
 
 
 def mazzo_personale_basi(profile_id: str, indice: int) -> tuple[str, list[Carta]]:
-    """Il mazzo salvato (8 carte) completato a 12 con altre carte possedute: prima quelle da 2-3
+    """Il mazzo salvato (8 carte) completato a 14 con altre carte possedute: prima quelle da 2-3
     energia, per avere qualcosa da giocare nei primi turni."""
     nome, ids, possedute = mazzo_salvato(profile_id, indice)
     tutte = _tutte()

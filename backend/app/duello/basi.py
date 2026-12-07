@@ -30,7 +30,7 @@ from app.duello.carte import Carta
 
 CORSIE = 3
 POSTI = 3
-MAZZO = 12
+MAZZO = 14
 MANO_INIZIALE = 4
 MANO_MAX = 7
 VITA_BASE = 24
