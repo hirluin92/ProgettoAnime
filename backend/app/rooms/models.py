@@ -243,6 +243,32 @@ class MazzoProvaView(Model):
     versioni: list[CartaView] = []  # le versioni fra cui scegliere (base e forme dirette)
 
 
+class CambioSerieView(Model):
+    giocatore: str
+    tolta: CartaView
+    presa: CartaView
+
+
+class PartitaSerieView(Model):
+    numero: int
+    vincitore: str | None  # None = pareggio
+    cambi: list[CambioSerieView] = []  # fatti prima di questa partita
+
+
+class SerieView(Model):
+    """Duello sperimentale: la serie al meglio delle tre in corso (upgrade D)."""
+
+    tipo: Literal["fissi", "mercato"]
+    vittorie: dict[str, int]
+    partite: list[PartitaSerieView]
+    finita: bool
+    vincitore: str | None = None
+    mercato: bool = False  # siamo nella pausa con i rinforzi
+    rinforzi: list[CartaView] = []
+    pronti: list[str] = []  # chi ha già scelto (la scelta resta segreta)
+    mazzi: dict[str, list[CartaView]] = {}  # mazzi attuali della serie
+
+
 class RoomView(Model):
     code: str
     phase: Literal[
@@ -266,6 +292,8 @@ class RoomView(Model):
     quiz: QuizView | None = None
     rivincita: list[str] = []  # chi ha chiesto la rivincita (duello 1 contro 1 finito)
     mazzi_prova: list["MazzoProvaView"] = []  # Duello sperimentale: i due mazzi pronti
+    serie_tipo: Literal["singola", "fissi", "mercato"] = "singola"  # prova: scelta in lobby
+    serie: SerieView | None = None  # prova: serie al meglio delle tre in corso
     streamer_channel: str | None
     server_time: float
 

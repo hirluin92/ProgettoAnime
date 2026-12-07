@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from app.data_loader import load_characters, load_forms, load_ruleset
 from app.db import repo
 from app.duello import prova as P
+from app.duello import serie as S
 from app.duello.carte import Carta
 from app.duello.motore import MossaNonValida, corsie_vinte
 from app.duello_api import _legami, _pool, _tutte, eventi_per_lato, vista_carta, vista_stato
@@ -32,6 +33,7 @@ from app.rooms.models import (
     COLORS,
     MAX_PLAYERS,
     MIN_PLAYERS,
+    CambioSerieView,
     ChatDuelloView,
     DuelliView,
     DuelloPubblico,
@@ -39,11 +41,13 @@ from app.rooms.models import (
     MazzoProvaView,
     MissionResult,
     OpzioneChat,
+    PartitaSerieView,
     Player,
     RaidView,
     RoomArena,
     RoomSettings,
     RoomView,
+    SerieView,
     TournamentView,
     now,
 )  # fmt: skip
@@ -51,6 +55,7 @@ from app.rooms.protocol import (
     AssignRole,
     Ban,
     Bid,
+    CambioMercato,
     ClientMessage,
     DuelloAggiornamento,
     DuelloMosse,
@@ -67,6 +72,7 @@ from app.rooms.protocol import (
     QuizRisposta,
     Rivincita,
     RoomState,
+    SerieProva,
     ServerMessage,
     Spectate,
     Start,
@@ -81,6 +87,20 @@ from app.rooms.store import InMemoryRoomStore, RoomStore
 
 ROOM_TTL = 30 * 60
 PAUSA_FINE_PROVA = 15.0  # secondi tra l'ultimo turno del Duello sperimentale e la classifica
+
+
+def _rinforzi_possibili() -> list[str]:
+    """Serie con mercato: i rinforzi sono comuni senza forme (così non sforano i limiti di
+    rarità del mazzo)."""
+    from app.album import rarita
+
+    return [
+        c.id
+        for c in _pool()
+        if c.forma is None and c.id not in P.FAMIGLIE and rarita(c.rating) == "comune"
+    ]
+
+
 REJOIN_WINDOW = 60
 TICK = 0.1
 BAN_SECONDS = 30
@@ -133,6 +153,8 @@ class Room:
         default_factory=dict
     )
     invii: list[tuple[str, ServerMessage]] = field(default_factory=list)  # messaggi privati
+    serie_tipo: str = "singola"  # prova: singola | fissi | mercato (scelta dell'host in lobby)
+    serie: S.Serie | None = None  # prova: serie al meglio delle tre in corso
 
     def view(self) -> RoomView:
         a = self.auction
@@ -156,6 +178,8 @@ class Room:
             quiz=self._quiz_view(),
             rivincita=sorted(self.extras.get("rivincita", ())),
             mazzi_prova=self._mazzi_prova_view(),
+            serie_tipo=self.serie_tipo,  # type: ignore[arg-type]
+            serie=self._serie_view(),
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
@@ -198,8 +222,40 @@ class Room:
             )
         return out
 
+    def _serie_view(self) -> SerieView | None:
+        s = self.serie
+        if s is None:
+            return None
+
+        def v(cid: str) -> Any:
+            return vista_carta(P.carta_prova(_tutte()[cid][0]))
+
+        return SerieView(
+            tipo=s.tipo,  # type: ignore[arg-type]
+            vittorie=S.vittorie(s),
+            partite=[
+                PartitaSerieView(
+                    numero=n + 1,
+                    vincitore=p.vincitore,
+                    cambi=[
+                        CambioSerieView(giocatore=g, tolta=v(a), presa=v(b))
+                        for g, (a, b) in p.cambi.items()
+                    ],
+                )
+                for n, p in enumerate(s.partite)
+            ],
+            finita=S.finita(s),
+            vincitore=S.vincitore(s),
+            mercato=S.in_pausa_mercato(s),
+            rinforzi=[v(c) for c in s.rinforzi],
+            pronti=sorted(self.extras.get("rivincita", ())),
+            mazzi={pid: [v(c) for c in ids] for pid, ids in s.mazzi.items()},
+        )
+
     def carte_prova(self, mazzo: str, pid: str | None) -> list[str]:
         """Il mazzo pronto con la versione della famiglia scelta da chi lo gioca."""
+        if pid and self.serie is not None and pid in self.serie.mazzi:
+            return list(self.serie.mazzi[pid])  # in serie: il mazzo attuale (con i cambi)
         if pid and pid in self.mazzi_propri:
             return list(self.mazzi_propri[pid][1])
         ids = P.MAZZI_PRONTI[mazzo][1]
@@ -420,6 +476,21 @@ class RoomManager:
                 return [RoomState(room=room.view())]
             case MazzoProprio():
                 return self._mazzo_proprio(room, pid, msg)
+            case SerieProva():
+                self._require_host(room, pid)
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "La serie si sceglie in lobby")
+                room.serie_tipo = msg.tipo
+                return [RoomState(room=room.view())]
+            case CambioMercato():
+                s = room.serie
+                if s is None or room.phase != "tournament":
+                    raise RoomError("no_market", "Ora non c'è il mercato")
+                try:
+                    S.scegli(s, pid, msg.tolta, msg.presa)
+                except S.CambioNonValido as e:
+                    raise RoomError("bad_swap", str(e)) from e
+                return self._rivincita(room, pid)
             case AssignRole():
                 if msg.role not in ROLES:
                     raise BidError("bad_role", "Ruolo sconosciuto")
@@ -504,6 +575,12 @@ class RoomManager:
         for p in humans:
             p.missione = None
         room.specchio = None
+        if room.serie_tipo != "singola" and room.serie is None:
+            room.serie = S.nuova(
+                room.serie_tipo,
+                {p.id: room.carte_prova(m, p.id) for p_id, m in room.mazzi_prova().items()
+                 if (p := room.players[p_id])},
+            )  # fmt: skip
         room.extras["avvia_duelli"] = True  # i duelli partono subito dopo (in `_after`)
         return []
 
@@ -515,6 +592,9 @@ class RoomManager:
         humans = [p for p in room.players.values() if not p.is_chat]
         if pid not in {p.id for p in humans}:
             raise RoomError("no_rematch", "Solo chi ha giocato può chiedere la rivincita")
+        s = room.serie
+        if s is not None and S.in_pausa_mercato(s) and pid not in s.scelte:
+            S.scegli(s, pid, None, None)  # «pronto» senza cambio
         voti: set[str] = room.extras.setdefault("rivincita", set())
         voti.add(pid)
         if len(voti) < len(humans):
@@ -523,6 +603,10 @@ class RoomManager:
         giri = room.extras["rivincite"] = room.extras.get("rivincite", 0) + 1
         room.seed = secrets.randbelow(2**31)  # carte e luoghi nuovi
         room.tournament = None
+        if st.prova and room.serie is not None and not S.finita(room.serie):
+            S.applica(room.serie)  # partita dopo della serie: stessi lati, cambi scoperti
+            return self._begin_prova(room)
+        room.serie = None  # serie finita: la rivincita ne comincia una nuova
         if st.prova:  # stessi mazzi, lati invertiti
             st.inverti_mazzi = not st.inverti_mazzi
             return self._begin_prova(room)
@@ -882,6 +966,8 @@ class RoomManager:
             )
             room.phase = "tournament"
             room.extras.pop("duelli", None)
+            if room.serie is not None:
+                S.registra(room.serie, t.rounds[-1][0].winner, room.seed, _rinforzi_possibili())
             return [RoomState(room=room.view()), TournamentResult(tournament=room.tournament)]
         voti_dopo = tuple(t.conteggio_voti().items())
         if (

@@ -86,6 +86,23 @@ class Rivincita(Model):
     type: Literal["rivincita"] = "rivincita"
 
 
+class SerieProva(Model):
+    """Duello sperimentale, in lobby (host): partita singola o serie al meglio delle tre,
+    a mazzi fissi oppure con il mercato fra una partita e l'altra."""
+
+    type: Literal["serie_prova"] = "serie_prova"
+    tipo: Literal["singola", "fissi", "mercato"]
+
+
+class CambioMercato(Model):
+    """Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
+    (entrambi None). Vale anche come «pronto per la partita dopo»."""
+
+    type: Literal["cambio_mercato"] = "cambio_mercato"
+    tolta: str | None = None
+    presa: str | None = None
+
+
 class VersioneProva(Model):
     """Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto
     (es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano)."""
@@ -136,6 +153,8 @@ ClientMessage = Annotated[
     | Rivincita
     | VersioneProva
     | MazzoProprio
+    | SerieProva
+    | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),
 ]
