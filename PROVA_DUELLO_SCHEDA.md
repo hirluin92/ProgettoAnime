@@ -51,3 +51,13 @@ Per ogni segnale di tecnica: **il difensore ha cambiato mossa?** (non ha giocato
 | | | | | | |
 
 Alla fine: qualcuno ha preparato una finta **apposta** per tenere libera una corsia? Sì / No
+
+## Upgrade B: Risveglio conquistato (quando sarà online)
+Stessi mazzi, due partite: la prima col Gear 5 annunciato (risveglio spento), la seconda col risveglio acceso.
+
+| Partita | Turno del Gear 5 | Come ci siete arrivati | Corsie perse apposta? |
+| --- | --- | --- | --- |
+| Annunciato | | | — |
+| Risveglio | | | Sì / No — quale e perché |
+
+Alla fine: il risveglio vi ha fatto giocare peggio di proposito per arrivarci prima? Il rivale ha cambiato mossa vedendo il vostro contatore vicino alla soglia?

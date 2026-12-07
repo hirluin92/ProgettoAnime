@@ -351,3 +351,9 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - Verificato nel browser (Luna rossa / Ghiaccio / Nebbia: prima corsia vuota, ghiacciaio al centro, guado a destra). Build di produzione ok.
 - **Da fare:** modelli per gli altri luoghi; comprimere il file (es. quantizzazione/meshopt) prima di metterlo online su mobile; decidere se la vista 3D diventa la plancia vera (oggi è affiancata a quella 2D).
 - Nota: in sviluppo Next segnala un avviso di idratazione già presente in `CardArt` (id dei gradienti SVG), non legato al 3D.
+
+## Milestone 52 — Upgrade B «Risveglio conquistato» (branch `milestone/52-risveglio`, sopra la 51)
+- In lobby l'host accende il risveglio. A fine turno (turni 1-5) ognuno prende un punto pubblico per ogni corsia in cui è in svantaggio (`P.RISVEGLIO`: soglia 3, 1 a corsia). Il contatore si vede sulla plancia per entrambi («Risveglio: tu 2/3 · Bruno 1/3»).
+- A soglia raggiunta, le forme che di solito si annunciano (Gear 5, Ultra Istinto) si attivano **subito**: niente preavviso né turno minimo, si paga il supplemento nel turno; lo scambio di Gear 5 avviene nello stesso turno. Le altre forme e le forme dalla mano non cambiano.
+- Motore: `annunciata()`, `risvegliato()`, `_conta_risveglio()`, scambio estratto in `_scambia()`; evento `risveglio`. Il motore conta anche oltre la soglia (dato per «conviene perdere apposta?»), l'interfaccia mostra al massimo la soglia.
+- Verificato nel browser: Anna, in svantaggio, arriva a 3/3 al turno 3; Luffy entra al turno 3 e diventa Gear 5 al turno 4 senza annuncio. Test `test_duello_risveglio.py`, racconti in Vitest.
