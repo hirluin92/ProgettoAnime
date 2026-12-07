@@ -22,6 +22,8 @@ from app.rooms.manager import RoomManager
 from app.rooms.protocol import AreneProva, Start
 from tests.test_duello_prova import carta, forme, metti, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 LUOGHI_NEUTRI = ["luna", "nebbia", "torneo"]
 
 

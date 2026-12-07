@@ -107,7 +107,7 @@ def test_full_game_against_each_level(tmp_path) -> None:  # type: ignore[no-unty
     for livello in ("facile", "normale", "difficile"):
         g = avvia(7, livello)
         st = g["stato"]
-        assert st["turno"] == 1 and len(st["mano"]) == 3 and st["energia"] == 1
+        assert st["turno"] == 1 and len(st["mano"]) == 3 and st["energia"] == 2
         assert len(st["luoghi"]) == 3 and all(x["regola"] for x in st["luoghi"])
         for t in range(1, 7):
             r = client.post(f"/api/duello/{g['id']}/turno", json={"mosse": mosse_valide(st, rnd)})

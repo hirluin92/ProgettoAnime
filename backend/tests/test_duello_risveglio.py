@@ -13,6 +13,8 @@ from app.rooms.manager import RoomManager
 from app.rooms.protocol import RisveglioProva, Start
 from tests.test_duello_prova import carta, forme, metti, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 
 def tavolo(turno: int = 2) -> Stato:
     s = nuovo(5, [carta("f0")] * 8, [carta("f0")] * 8, luoghi=["ghiaccio"] * 3, prova=True,

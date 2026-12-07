@@ -18,6 +18,8 @@ from app.duello.motore import (
 from app.duello_api import _tutte, eventi_per_lato, vista_stato
 from app.rooms.duelli import Giocatore, TorneoDuelli
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 LUOGHI = ["luna", "ghiaccio", "luna"]  # il ghiaccio ha 3 posti: utile per le corsie piene
 
 

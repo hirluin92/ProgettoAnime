@@ -17,6 +17,7 @@ from .luoghi import LUOGHI, ORDINE
 CORSIE = 3
 POSTI = 4
 TURNI = 6
+ENERGIA_IN_PIU = 1  # milestone 61: al turno N si hanno N+1 energia (il turno 1 non è più vuoto)
 # Amicizie (milestone 58): chi entra quando il suo amico è già in campo prende +1 anche da
 # un'altra corsia; nella stessa corsia +2 a testa, e il secondo costa 1 energia in meno.
 # Misura (scripts/misura_legami.py): la coppia vale 57 su 100 in media, 61 al massimo (prima 51).
@@ -574,14 +575,14 @@ def riserva(stato: Stato, lato: int) -> int:
     p = _preavviso_attivo(stato, lato) if stato.prova else None
     if p is None:
         return 0
-    lorda = stato.turno + stato.lati[lato].energia_extra
+    lorda = stato.turno + ENERGIA_IN_PIU + stato.lati[lato].energia_extra
     costo = P.FORME[p.forma].supplemento
     return costo if lorda >= costo else 0
 
 
 def energia(stato: Stato, lato: int) -> int:
     """Energia che il lato può ancora spendere in questo turno (al netto della riserva)."""
-    return stato.turno + stato.lati[lato].energia_extra - riserva(stato, lato)
+    return stato.turno + ENERGIA_IN_PIU + stato.lati[lato].energia_extra - riserva(stato, lato)
 
 
 def costo_in(stato: Stato, carta: Carta, corsia: int, lato: int | None = None) -> int:

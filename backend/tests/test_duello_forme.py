@@ -27,6 +27,8 @@ from app.rooms.manager import RoomManager
 from app.rooms.protocol import Start, VersioneProva
 from tests.test_duello_prova import carta, forme, in_mano, metti, partita, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 
 # ---------- schede e formato ----------
 def test_le_regole_stanno_nella_scheda_della_famiglia() -> None:

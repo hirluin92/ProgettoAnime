@@ -12,6 +12,8 @@ from app.rooms.manager import RoomManager
 from app.rooms.protocol import Start, TecnicheProva
 from tests.test_duello_prova import carta, forme, metti, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 VERA, FINTA = "!tecnica|1", "!tecnica|0"
 
 

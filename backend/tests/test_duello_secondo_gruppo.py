@@ -22,6 +22,8 @@ from app.duello.motore import (
 )
 from tests.test_duello_prova import carta, forme, in_mano, metti, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 GRUPPO = [P.SUPER_SAIYAN, P.ULTRA_ISTINTO, P.SUPER_SAIYAN_BLUE, P.EREMITA, P.KURAMA]
 
 

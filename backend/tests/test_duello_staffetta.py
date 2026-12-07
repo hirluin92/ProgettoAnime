@@ -23,6 +23,8 @@ from app.rooms.manager import RoomManager
 from app.rooms.protocol import DuelloMosse, StaffettaProva, Start
 from tests.test_duello_prova import carta, forme, metti, tipi
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 
 def mazzo(n: int = 12) -> list:  # type: ignore[type-arg]
     nomi = ["f0", "roronoa-zoro"]

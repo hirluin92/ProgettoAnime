@@ -218,4 +218,4 @@ export interface GiornoEsito {
 }
 
 /** Energia totale disponibile in una partita: 1+2+…+6. */
-export const ENERGIA_TOTALE = 21;
+export const ENERGIA_TOTALE = 27; // milestone 61: 2+3+4+5+6+7

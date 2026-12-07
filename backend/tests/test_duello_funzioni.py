@@ -20,6 +20,8 @@ from app.duello.motore import (
 from app.duello_api import vista_stato
 from tests.test_duello_prova import carta, forme, in_mano, metti
 
+pytestmark = pytest.mark.usefixtures("energia_vecchia")
+
 
 def tavolo(turno: int = 2, tecniche: bool = False) -> Stato:
     s = nuovo(5, [carta("f0")] * 8, [carta("f0")] * 8, luoghi=["ghiaccio"] * 3, prova=True,

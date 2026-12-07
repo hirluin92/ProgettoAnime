@@ -274,7 +274,7 @@
     "duelloTitolo": "Duello a corsie",
     "duelloElenco": [
       "Hai un mazzo di 8 carte e ne peschi 1 a ogni turno; la partita dura 6 turni.",
-      "Al turno N hai N energia da spendere: l'energia non si accumula.",
+      "Al turno N hai N+1 energia da spendere: l'energia non si accumula.",
       "Scegli in segreto dove giocare le carte tra le 3 corsie, poi si girano tutte insieme.",
       "Chi è in vantaggio gira per primo: gli effetti «Al rivelarsi» scattano in ordine.",
       "Dopo il turno 6 vince ogni corsia chi ha più potenza. Vince la partita chi conquista 2 corsie su 3.",
@@ -540,7 +540,7 @@
     "regole": "Come si gioca",
     "regoleLista": [
       "Hai un mazzo di 8 carte e ne peschi 1 a ogni turno.",
-      "Al turno N hai N energia: ogni carta costa energia. L'energia non si accumula.",
+      "Al turno N hai N+1 energia: ogni carta costa energia. L'energia non si accumula.",
       "Scegli in segreto dove giocare le carte (3 corsie). Poi si girano tutte insieme.",
       "Chi è in vantaggio gira per primo. Gli effetti «Al rivelarsi» scattano in ordine.",
       "Dopo il turno 6 vince ogni corsia chi ha più potenza. 2 corsie su 3 e vinci.",
@@ -1248,13 +1248,13 @@
         "t": "Il mazzo: otto carte a draft",
         "p": [
           "Prima della partita ti vengono proposte otto mani di carte, una dopo l'altra: da ognuna ne prendi una. Se una mano non ti piace puoi cambiarla, ma solo un paio di volte.",
-          "Tieni d'occhio il costo totale: in sei turni avrai in tutto 21 punti di energia. Un mazzo di sole carte costose resta in mano; servono anche carte da 1 e 2 per i primi turni."
+          "Tieni d'occhio il costo totale: in sei turni avrai in tutto 27 punti di energia. Un mazzo di sole carte costose resta in mano; servono anche carte da 1 e 2 per i primi turni."
         ]
       },
       {
         "t": "I turni e l'energia",
         "p": [
-          "Si gioca per sei turni. Al primo turno hai 1 punto di energia, al secondo 2, e così via fino a 6. L'energia non spesa non si accumula.",
+          "Si gioca per sei turni. Al primo turno hai 2 punti di energia, al secondo 3, e così via fino a 7. L'energia non spesa non si accumula.",
           "A ogni turno scegli quali carte giocare e in quale corsia, poi confermi. L'avversario fa lo stesso, in segreto e nello stesso momento. Quando entrambi avete confermato le carte si rivelano una alla volta e scattano gli effetti."
         ]
       },

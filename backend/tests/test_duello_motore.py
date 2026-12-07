@@ -93,6 +93,7 @@ def test_new_game_is_deterministic_and_deals_hands() -> None:
         nuovo(1, [], e)
 
 
+@pytest.mark.usefixtures("energia_vecchia")
 def test_validation_rules() -> None:
     s = partita([c("a", 3, 2), c("b", 1, 1), c("z", 1, 1)], [c("x", 1, 1)])
     for bad in ([("nope", 0)], [("a", 0)], [("b", 5)], [("b", 0), ("b", 1)]):
@@ -106,13 +107,13 @@ def test_validation_rules() -> None:
         valida(s, 0, [("a", 0), ("b", 1)])  # 3 energia con 2 a disposizione
 
 
-def test_energy_is_the_turn_and_does_not_accumulate() -> None:
+def test_energy_is_the_turn_plus_one_and_does_not_accumulate() -> None:
     s = partita([c(f"a{i}", 1, 1) for i in range(6)], [c("x", 1)])
-    assert energia(s, 0) == 1
+    assert energia(s, 0) == 2  # milestone 61: al turno N si hanno N+1 energia
     gioca(s, [], [])
-    assert s.turno == 2 and energia(s, 0) == 2
+    assert s.turno == 2 and energia(s, 0) == 3
     gioca(s, [], [])
-    assert energia(s, 0) == 3  # 1 non speso al turno 1 non si somma
+    assert energia(s, 0) == 4  # quella non spesa al turno 1 non si somma
 
 
 def test_hand_grows_by_one_each_turn() -> None:
@@ -212,6 +213,7 @@ def test_execute_destroys_the_weakest_if_small_enough() -> None:
     assert len(s.corsie[0][1]) == 1
 
 
+@pytest.mark.usefixtures("energia_vecchia")
 def test_revive_haste_energy_barrier() -> None:
     s = partita(
         [c("k", 3, 1, "execute", m=2), c("rev", 2, 1, "revive")], [c("v", 2, 1), c("w", 2, 1)]
@@ -320,6 +322,7 @@ def test_end_of_turn_passives() -> None:
 
 
 # ---------- luoghi ----------
+@pytest.mark.usefixtures("energia_vecchia")
 def test_places() -> None:
     s = partita([c("a", 5, 1, arch="MAG")], [c("x", 1)], luoghi=("vulcano", "nebbia", "luna"))
     gioca(s, [("a", 0)], [])
@@ -359,6 +362,7 @@ def test_archetype_favoured_by_the_place() -> None:
 
 
 # ---------- sinergie ----------
+@pytest.mark.usefixtures("energia_vecchia")
 def test_synergies() -> None:
     legami = frozenset({frozenset({"naruto", "sasuke"})})
     rivali = frozenset({frozenset({"goku", "vegeta"})})
