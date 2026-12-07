@@ -17,6 +17,7 @@ from app.data_loader import load_characters, load_forms
 from app.db.models import ProfileDay, ProfileRow, SeasonScore
 from app.db.session import session_scope
 from app.engine.models import Fase, MatchResult, Model
+from app.ritirate import ripulisci
 from app.tempo import giorno_italia
 
 router = APIRouter(prefix="/api")
@@ -259,6 +260,7 @@ def totale_collezione() -> int:
 
 # ---------- accesso ai dati ----------
 def _view(s, row: ProfileRow, giorno: str) -> ProfileView:  # type: ignore[no-untyped-def]
+    ripulisci(row)
     day = s.scalar(
         select(ProfileDay).where(ProfileDay.profile_id == row.id, ProfileDay.day == giorno)
     )

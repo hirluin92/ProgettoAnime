@@ -14,6 +14,7 @@ from app.duello.carte import Carta
 from app.duello_api import CartaView, _tutte, vista_carta
 from app.engine.models import Model
 from app.profilo import UUID_RE
+from app.ritirate import ripulisci
 
 router = APIRouter(prefix="/api/album")
 
@@ -102,6 +103,7 @@ def album(profile_id: str) -> AlbumOut:
         row = s.get(ProfileRow, profile_id)
         if row is None:
             raise HTTPException(404, "profilo non trovato")
+        ripulisci(row)
         possedute = set(row.collezione or [])
         mazzi = [MazzoPersonale(**m) for m in (row.mazzi or [])]
     tutte = _tutte()
@@ -145,6 +147,7 @@ def salva_mazzi(profile_id: str, body: MazziIn) -> list[MazzoPersonale]:
         row = s.get(ProfileRow, profile_id)
         if row is None:
             raise HTTPException(404, "profilo non trovato")
+        ripulisci(row)
         possedute = set(row.collezione or [])
         for m in body.mazzi:
             err = errori_mazzo(m.carte, possedute)
@@ -162,6 +165,7 @@ def mazzo_salvato(profile_id: str, indice: int) -> tuple[str, list[str], set[str
         row = s.get(ProfileRow, profile_id)
         if row is None:
             raise HTTPException(404, "profilo non trovato")
+        ripulisci(row)
         mazzi = row.mazzi or []
         if not 0 <= indice < len(mazzi):
             raise HTTPException(404, "mazzo non trovato")

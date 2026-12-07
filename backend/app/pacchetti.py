@@ -18,6 +18,7 @@ from app.duello.carte import Carta
 from app.duello_api import CartaView, _tutte, vista_carta
 from app.engine.models import Model
 from app.profilo import UUID_RE
+from app.ritirate import ripulisci
 
 router = APIRouter(prefix="/api/pacchetti")
 
@@ -147,6 +148,7 @@ def apri_pacchetto(profile_id: str, tipo_id: str, rng: random.Random | None = No
         if row.crediti < tipo.prezzo:
             raise HTTPException(402, f"servono {tipo.prezzo} Kiri (ne hai {row.crediti})")
         carte, garanzia = estrai(tipo, row.pity, rng)
+        ripulisci(row)
         possedute = set(row.collezione or [])
         viste: set[str] = set()
         out: list[CartaEstratta] = []

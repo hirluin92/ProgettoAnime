@@ -61,21 +61,6 @@
   "arch": "BRU"
  },
  {
-  "base": "freezer",
-  "slug": "golden",
-  "forma": "Golden Freezer",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Death Ball Dorata",
-   "effetto": "aoe"
-  },
-  "passiva": {
-   "nome": "Armatura Aurea",
-   "effetto": "armor"
-  },
-  "costo_delta": 1
- },
- {
   "base": "trunks",
   "slug": "super-saiyan",
   "forma": "Super Saiyan",
@@ -458,36 +443,6 @@
   "costo_delta": 1
  },
  {
-  "base": "natsu-dragneel",
-  "slug": "dragon-force",
-  "forma": "Dragon Force",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Pugno Fiamma Esplosiva",
-   "effetto": "strike"
-  },
-  "passiva": {
-   "nome": "Forza del Drago",
-   "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
-  "base": "erza-scarlet",
-  "slug": "armatura-purgatorio",
-  "forma": "Armatura Purgatorio",
-  "rating_delta": 2,
-  "mossa": {
-   "nome": "Lama Infuocata",
-   "effetto": "multi"
-  },
-  "passiva": {
-   "nome": "Armatura Purgatorio",
-   "effetto": "armor"
-  },
-  "costo_delta": 1
- },
- {
   "base": "asta",
   "slug": "demone",
   "forma": "Forma Demone",
@@ -499,21 +454,6 @@
   "passiva": {
    "nome": "Forma Demone",
    "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
-  "base": "denji",
-  "slug": "chainsaw-man",
-  "forma": "Chainsaw Man",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Demone Motosega",
-   "effetto": "multi"
-  },
-  "passiva": {
-   "nome": "Rigenerazione Infernale",
-   "effetto": "regen"
   },
   "costo_delta": 1
  },
@@ -573,21 +513,6 @@
   },
   "passiva": {
    "nome": "Sole Supremo",
-   "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
-  "base": "meliodas",
-  "slug": "assalto",
-  "forma": "Modalità Assalto",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Hellblaze Finale",
-   "effetto": "strike"
-  },
-  "passiva": {
-   "nome": "Furia Demoniaca",
    "effetto": "rage"
   },
   "costo_delta": 1
