@@ -38,16 +38,18 @@ def test_partita_a_basi_in_stanza_con_timer_e_rivincita() -> None:
         assert sb.mazzi == ["ciurma", "saiyan"]
         m = socks[ospite.id].basi()[-1]
         assert m["mazzi"] == ["Saiyan", "Ciurma"] and m["vista"]["turno"] == 1
-        # Anna schiera una carta, Bruno consegna vuoto: il turno si risolve
-        carta = min(m2 := socks[host.id].basi()[-1]["vista"]["mano"], key=lambda c: c["costo"])
-        assert m2
-        await mgr.handle(room, host.id, BasiPiano(schiera=[{"carta": carta["id"], "corsia": 0,
-                                                            "posto": 0}]))  # fmt: skip
+        # Anna schiera una carta, Bruno consegna vuoto: il turno si risolve. La mano è casuale:
+        # se al primo turno non c'è una carta che si può pagare, Anna consegna vuoto anche lei.
+        vista = socks[host.id].basi()[-1]["vista"]
+        carta = min(vista["mano"], key=lambda c: c["costo"])
+        schiera = carta["costo"] <= vista["energia"]
+        piano = [{"carta": carta["id"], "corsia": 0, "posto": 0}] if schiera else []
+        await mgr.handle(room, host.id, BasiPiano(schiera=piano))
         assert socks[ospite.id].basi()[-1]["avversario_pronto"] is True
         await mgr.handle(room, ospite.id, BasiPiano())
         dopo = socks[ospite.id].basi()[-1]
         assert dopo["vista"]["turno"] == 2
-        assert any(e["t"] == "schiera" and e["lato"] == 1 for e in dopo["eventi"])
+        assert any(e["t"] == "schiera" and e["lato"] == 1 for e in dopo["eventi"]) == schiera
         # mossa non valida: errore, nessun cambiamento
         await mgr.handle(room, host.id, BasiPiano(schiera=[{"carta": "x", "corsia": 0,
                                                             "posto": 0}]))  # fmt: skip

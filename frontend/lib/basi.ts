@@ -171,6 +171,32 @@ export function puoSchierare(
   return postoLibero(stato, piano, corsia, posto) && carta.costo <= energiaRimasta(stato, piano);
 }
 
+/** Perché un ordine non si può dare (chiave di `it.basi.motivi`), o null se si può. */
+export type MotivoOrdine =
+  "giaOrdinata" | "finiti" | "nessunNemico" | "nessunAlleato" | "schivaDiFila" | "nessunPosto";
+
+export function motivoOrdine(
+  stato: StatoBasi,
+  piano: PianoBasi,
+  uid: number,
+  tipo: TipoOrdine,
+): MotivoOrdine | null {
+  if (ordinePossibile(stato, piano, uid, tipo)) return null;
+  if (piano.ordini.some((o) => o.uid === uid)) return "giaOrdinata";
+  if (piano.ordini.length >= stato.ordini_max) return "finiti";
+  switch (tipo) {
+    case "attacca":
+      return "nessunNemico";
+    case "difendi":
+    case "passa":
+      return "nessunAlleato";
+    case "schiva":
+      return "schivaDiFila";
+    default:
+      return "nessunPosto";
+  }
+}
+
 /** Si può dare questo ordine (senza bersaglio) a questa carta? */
 export function ordinePossibile(
   stato: StatoBasi,
@@ -248,76 +274,129 @@ const fmt = (s: string, v: Record<string, string | number>) =>
 
 /** Il racconto del turno in italiano: una riga per evento che conta. `noti`: nomi visti nei turni
  * prima (una carta ritirata o caduta non è più in campo). */
-export function racconto(
+/** Una riga del racconto: il testo, che cosa è successo e di chi è (0 = tuo, 1 = rivale). */
+export interface RigaRacconto {
+  testo: string;
+  tipo:
+    | "schiera"
+    | "colpo"
+    | "colpoBase"
+    | "schiva"
+    | "difesa"
+    | "cade"
+    | "base"
+    | "cadutaBase"
+    | "movimento"
+    | "potere"
+    | "fine";
+  lato: number | null;
+}
+
+export function raccontoRicco(
   stato: StatoBasi,
   eventi: EventoBasi[],
   noti: Record<number, string> = {},
-): string[] {
+): RigaRacconto[] {
   const E = it.basi.ev;
   const nomi = { ...noti, ...nomiCarte(stato, eventi) };
   const nome = (uid: unknown) => nomi[uid as number] ?? "?";
   const di = (lato: unknown) => (lato === 0 ? it.basi.di.tu : it.basi.di.lui);
   const chi = (lato: unknown) => (lato === 0 ? it.basi.tu : it.basi.lui);
-  const out: string[] = [];
+  // di chi è una carta: dal campo di adesso o dagli eventi che lo dicono
+  const lati: Record<number, number> = {};
+  for (const e of eventi)
+    if (typeof e.uid === "number" && typeof e.lato === "number") lati[e.uid] = e.lato;
+  const latoDi = (uid: unknown): number | null =>
+    lati[uid as number] ?? dove(stato, uid as number)?.lato ?? null;
+  const out: RigaRacconto[] = [];
+  const r = (tipo: RigaRacconto["tipo"], testo: string, lato: number | null) =>
+    out.push({ tipo, testo, lato });
   for (const e of eventi) {
     const corsia = Number(e.corsia ?? 0) + 1;
     switch (e.t) {
       case "schiera":
-        out.push(fmt(E.schiera, { chi: chi(e.lato), carta: nome(e.uid) }));
+        r("schiera", fmt(E.schiera, { chi: chi(e.lato), carta: nome(e.uid) }), Number(e.lato));
         break;
       case "colpo":
-        out.push(
-          e.base
-            ? fmt(E.colpoBase, { carta: nome(e.uid), n: Number(e.n) })
-            : fmt(E.colpo, { carta: nome(e.uid), bersaglio: nome(e.bersaglio), n: Number(e.n) }),
-        );
+        if (e.base)
+          r("colpoBase", fmt(E.colpoBase, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
+        else
+          r(
+            "colpo",
+            fmt(E.colpo, { carta: nome(e.uid), bersaglio: nome(e.bersaglio), n: Number(e.n) }),
+            latoDi(e.uid),
+          );
         break;
       case "danno":
-        if (e.schivata) out.push(fmt(E.schivata, { carta: nome(e.uid) }));
-        else if (e.protetta) out.push(fmt(E.protetta, { carta: nome(e.uid) }));
+        if (e.schivata) r("schiva", fmt(E.schivata, { carta: nome(e.uid) }), latoDi(e.uid));
+        else if (e.protetta) r("difesa", fmt(E.protetta, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
       case "difende":
-        out.push(fmt(E.difende, { carta: nome(e.uid) }));
+        r("difesa", fmt(E.difende, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
       case "cade":
-        out.push(fmt(E.cade, { carta: nome(e.uid) }));
+        r("cade", fmt(E.cade, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
       case "base":
-        out.push(
+        r(
+          "base",
           fmt(E.base, {
             di: di(e.lato === 0 ? 0 : 1),
             corsia,
             n: Number(e.n),
             vita: Number(e.vita),
           }),
+          e.lato === 0 ? 0 : 1,
         );
         break;
       case "sposta":
-        out.push(fmt(E.sposta, { carta: nome(e.uid), corsia: Number(e.a) + 1 }));
+        r(
+          "movimento",
+          fmt(E.sposta, { carta: nome(e.uid), corsia: Number(e.a) + 1 }),
+          latoDi(e.uid),
+        );
         break;
       case "passa":
-        out.push(fmt(E.passa, { carta: nome(e.uid), n: Number(e.n) }));
+        r("movimento", fmt(E.passa, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
         break;
       case "ritirata":
-        out.push(fmt(E.ritirata, { carta: nome(e.uid) }));
+        r("movimento", fmt(E.ritirata, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
       case "caduta_base":
-        out.push(fmt(E.caduta_base, { di: di(e.lato), corsia }));
+        r("cadutaBase", fmt(E.caduta_base, { di: di(e.lato), corsia }), Number(e.lato));
         break;
       case "esegue":
-        out.push(fmt(E.esegue, { carta: nome(e.uid) }));
+        r("cade", fmt(E.esegue, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
       case "potere":
-        out.push(
+        r(
+          "potere",
           fmt(E.potere, {
             potere: (it.basi.poteri as Record<string, string>)[String(e.potere)] ?? "",
           }),
+          typeof e.lato === "number" ? e.lato : null,
         );
         break;
       case "fine":
-        out.push(E.fine);
+        r("fine", E.fine, null);
         break;
     }
   }
   return out;
+}
+
+export function racconto(
+  stato: StatoBasi,
+  eventi: EventoBasi[],
+  noti: Record<number, string> = {},
+): string[] {
+  return raccontoRicco(stato, eventi, noti).map((x) => x.testo);
+}
+
+/** Danni presi da ogni base nell'ultimo turno: [corsia][lato] (0 = tua). */
+export function danniBasi(eventi: EventoBasi[], corsie: number): number[][] {
+  const d = Array.from({ length: corsie }, () => [0, 0]);
+  for (const e of eventi)
+    if (e.t === "base") d[Number(e.corsia ?? 0)][e.lato === 0 ? 0 : 1] += Number(e.n);
+  return d;
 }

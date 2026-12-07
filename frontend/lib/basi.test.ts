@@ -2,6 +2,9 @@ import { describe, expect, it as test } from "vitest";
 import {
   PIANO_VUOTO,
   bersaglioValido,
+  danniBasi,
+  motivoOrdine,
+  raccontoRicco,
   energiaRimasta,
   manoRimasta,
   ordinePossibile,
@@ -128,5 +131,47 @@ describe("Duello a basi: piano del turno", () => {
     const s = stato();
     expect(racconto(s, [{ t: "ritirata", uid: 42 }])[0]).toContain("?");
     expect(racconto(s, [{ t: "ritirata", uid: 42 }], { 42: "Brook" })[0]).toContain("Brook");
+  });
+});
+
+describe("Duello a basi: spiegazioni per l'interfaccia", () => {
+  test("motivoOrdine dice perché un ordine non si può dare", () => {
+    const s = stato();
+    expect(motivoOrdine(s, PIANO_VUOTO, 1, "attacca")).toBeNull();
+    expect(motivoOrdine(s, PIANO_VUOTO, 2, "schiva")).toBe("schivaDiFila");
+    s.corsie[0].posti[1][2] = null;
+    expect(motivoOrdine(s, PIANO_VUOTO, 1, "attacca")).toBe("nessunNemico");
+    const uno = { schiera: [], ordini: [{ tipo: "ritirata" as const, uid: 1 }] };
+    expect(motivoOrdine(s, uno, 1, "schiva")).toBe("giaOrdinata");
+    const due = {
+      schiera: [],
+      ordini: [
+        { tipo: "ritirata" as const, uid: 1 },
+        { tipo: "ritirata" as const, uid: 9 },
+      ],
+    };
+    expect(motivoOrdine(s, due, 2, "ritirata")).toBe("finiti");
+  });
+
+  test("raccontoRicco dà tipo e lato di ogni riga; danniBasi somma i colpi alle basi", () => {
+    const s = stato();
+    const ev = [
+      { t: "colpo", uid: 3, bersaglio: 1, n: 5 },
+      { t: "base", lato: 0, corsia: 0, n: 6, vita: 18 },
+      { t: "base", lato: 1, corsia: 2, n: 2, vita: 22 },
+      { t: "base", lato: 0, corsia: 0, n: 1, vita: 17 },
+    ];
+    const r = raccontoRicco(s, ev);
+    expect(r.map((x) => [x.tipo, x.lato])).toEqual([
+      ["colpo", 1],
+      ["base", 0],
+      ["base", 1],
+      ["base", 0],
+    ]);
+    expect(danniBasi(ev, 3)).toEqual([
+      [7, 0],
+      [0, 0],
+      [0, 2],
+    ]);
   });
 });

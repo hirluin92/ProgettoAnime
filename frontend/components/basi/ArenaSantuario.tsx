@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createArenaRenderer } from "@/lib/arena/santuario";
+import type { Geometria } from "@/lib/arena/basi3d";
 import it from "@/i18n/it.json";
 
 /** Un elemento HTML posato sull'arena: corsia 0-2, `z` lungo la corsia (−8 rivale, +8 tu). */
@@ -28,9 +29,17 @@ const EFFETTI = "inkiri-arena-effetti";
  */
 export default function ArenaSantuario({
   segni,
+  fuoco = null,
+  mondo,
+  chiaveMondo = "",
   onErrore,
 }: {
+  /** oggetti da aggiungere al mondo; il mondo si ricostruisce quando cambia `chiaveMondo` */
+  mondo?: (g: Geometria) => void;
+  chiaveMondo?: string;
   segni: SegnoArena[];
+  /** corsia da illuminare (0-2), o null */
+  fuoco?: number | null;
   onErrore?: () => void;
 }) {
   const tela = useRef<HTMLCanvasElement>(null);
@@ -42,6 +51,11 @@ export default function ArenaSantuario({
   const effettiRef = useRef(true);
   const [pronta, setPronta] = useState(false);
   const [errore, setErrore] = useState(false);
+  const motore = useRef<{
+    renderer: ReturnType<typeof createArenaRenderer>;
+    tempo: () => number;
+    ridisegna: () => void;
+  } | null>(null);
 
   useEffect(() => {
     const ridotti = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,7 +72,7 @@ export default function ArenaSantuario({
     try {
       const gl = canvas.getContext("webgl", { alpha: false, antialias: true, depth: true });
       if (!gl) throw new Error("WebGL non disponibile");
-      renderer = createArenaRenderer(canvas, gl);
+      renderer = createArenaRenderer(canvas, gl, mondo);
     } catch {
       setErrore(true);
       onErrore?.();
@@ -141,18 +155,29 @@ export default function ArenaSantuario({
       sporco = true;
     };
     window.addEventListener("inkiri-arena-ridisegna", ridisegna);
+    motore.current = { renderer: renderer!, tempo: () => tempo, ridisegna };
     misura();
     frame = requestAnimationFrame(passo);
     return () => {
       vivo = false;
+      motore.current = null;
       cancelAnimationFrame(frame);
       osservatore.disconnect();
       canvas.removeEventListener("webglcontextlost", perso);
       window.removeEventListener("inkiri-arena-ridisegna", ridisegna);
       // niente loseContext(): in sviluppo React rimonta subito sulla stessa tela, che resterebbe persa
     };
+    // il mondo si ricostruisce solo quando cambiano gli oggetti (una base che cade)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [chiaveMondo]);
+
+  // pista illuminata: con le onde ferme il tempo non scorre, quindi la luce va accesa subito
+  useEffect(() => {
+    const m = motore.current;
+    if (!m) return;
+    m.renderer.setFocus(fuoco === null ? 300 : CENTRI[fuoco], m.tempo(), effettiRef.current);
+    m.ridisegna();
+  }, [fuoco, pronta, chiaveMondo]);
 
   // nuovi segni (carte schierate, posti diversi): ricollocali al prossimo disegno
   const chiavi = segni.map((s) => s.chiave).join(",");

@@ -461,3 +461,31 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   e la dipendenza `three`: nessuna parte del gioco li usava più.
 - Nei test e2e con l'arena si usa `reducedMotion: "reduce"`. Senza scheda video le onde animate
   rallentano tanto che scadono i timer dei turni.
+
+## Milestone 65 — Interfaccia del Duello a basi (branch `milestone/65-basi-interfaccia`)
+
+- Nuovo `components/basi/BasiHud.tsx`, nello stile del file del committente: pannelli verde mare,
+  testo color carta, tu in verde acqua (▲) e il rivale in corallo (◆).
+- Gli effetti delle piste stanno sopra l'arena, in tre schede con icona. Toccandone una la pista si
+  illumina sull'arena (`ArenaSantuario` ha la prop `fuoco`, che usa `setFocus` del motore).
+- Sull'arena 3D le basi sono costruite dentro la scena (`lib/arena/basi3d.ts`), con la luce, le ombre
+  e i riflessi delle piste. Ce n'è una per pista: bastione di basalto con braciere di magma, guglia di
+  ghiaccio, lanterna di pietra con la carta accesa. Ognuna ha lo stendardo della squadra e una versione
+  in macerie quando cade. Il motore le riceve con il terzo argomento `extra(g)` di
+  `createArenaRenderer`, unica modifica al file del committente. Quando una base cade il mondo si
+  ricostruisce (`chiaveMondo`). Attenzione ai colori: il motore riconosce magma, carta e ghiaccio dal
+  colore dei vertici.
+- Sopra le basi 3D restano solo la barra della vita e il danno dell'ultimo turno, che sale e sfuma
+  (`danniBasi`, `.basi-danno` in globals.css). Nella plancia piatta la base è una pagoda disegnata.
+  Sulle piste c'è solo una targa col nome.
+- Ci sono due righe di squadra: Rivale (energia, mano, basi in piedi) e Tu (energia a gettoni, ordini,
+  mazzo, basi).
+- Il pannello della carta scelta mostra ritratto, vita o potenza e costo, con abilità e passiva per
+  intero. Gli ordini sono pulsanti con icona e spiegazione breve; se un ordine è spento, la riga dice
+  perché (`motivoOrdine`). «Conferma il turno» resta fisso in fondo sopra la barra del telefono.
+- Se confermi senza aver dato ordini, ma almeno una carta in campo poteva riceverne uno, compare
+  l'avviso «Sicuro di voler passare il turno senza effettuare azioni?», con «Indietro» e
+  «Conferma» (`AvvisoSenzaOrdini`). Al primo turno, senza carte in campo, non compare. Nei
+  test e2e si conferma con `confermaTurno(page)`, che chiude l'avviso.
+- Il racconto del turno (`raccontoRicco`) ha icone per tipo, il colore di chi agisce e i danni in
+  grassetto.

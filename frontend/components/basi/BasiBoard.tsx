@@ -5,17 +5,33 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Carta from "@/components/carta/Carta";
 import type { SegnoArena } from "@/components/basi/ArenaSantuario";
 import it from "@/i18n/it.json";
+import { Z_BASI_3D, costruisciBasi } from "@/lib/arena/basi3d";
+import {
+  Gettoni,
+  PANNELLO,
+  PalliniBasi,
+  PulsanteOrdine,
+  Racconto,
+  RigaGiocatore,
+  SchedaCarta,
+  SchedePiste,
+  StemmaBase,
+  AvvisoSenzaOrdini,
+  TargaPista,
+} from "@/components/basi/BasiHud";
 import {
   CON_BERSAGLIO,
   PIANO_VUOTO,
   TIPI_ORDINE,
+  ordinePossibile,
   bersaglioValido,
   energiaRimasta,
   manoRimasta,
   nomiCarte,
-  ordinePossibile,
   puoSchierare,
-  racconto,
+  danniBasi,
+  motivoOrdine,
+  raccontoRicco,
   trovaIstanza,
   type CartaBasi,
   type EventoBasi,
@@ -26,50 +42,12 @@ import {
 } from "@/lib/basi";
 
 const B = it.basi;
+const U = it.basi.ui;
 const VISTA = "inkiri-basi-vista";
 
 // l'arena «Santuario della marea» (motore WebGL del committente) si scarica solo quando si apre;
 // le tre corsie sono sempre basalto, ghiaccio e guado nella nebbia, il potere è scritto sopra
 const ArenaSantuario = dynamic(() => import("@/components/basi/ArenaSantuario"), { ssr: false });
-
-function SegnoBase({
-  vita,
-  max,
-  caduta,
-  mia,
-  testId,
-}: {
-  vita: number;
-  max: number;
-  caduta: boolean;
-  mia: boolean;
-  testId: string;
-}) {
-  return (
-    <span
-      data-testid={testId}
-      aria-label={
-        caduta ? B.baseCaduta : `${B.base} ${mia ? B.tu : B.lui}: ${fmt(B.vita, { n: vita })}`
-      }
-      className={`whitespace-nowrap rounded-[3px] border-2 border-black px-1 text-[0.6rem] font-black uppercase leading-tight shadow-[2px_2px_0_#000] md:text-xs ${
-        caduta
-          ? "bg-[#3a1414] text-white"
-          : mia
-            ? "bg-[#3fa7ff] text-black"
-            : "bg-[#ffd21f] text-black"
-      }`}
-    >
-      {caduta ? (
-        "✕"
-      ) : (
-        <>
-          <span className="hidden sm:inline">{mia ? B.tu : B.lui} </span>
-          {vita}/{max}
-        </>
-      )}
-    </span>
-  );
-}
 
 interface PostoProps {
   ist: IstanzaBasi | null;
@@ -138,7 +116,7 @@ function Posto3D({
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {etichetta && (
         <span
-          className="absolute -top-3 left-1/2 max-w-20 -translate-x-1/2 truncate whitespace-nowrap bg-[#ffd21f] px-0.5 text-[0.5rem] font-black uppercase text-black md:text-[0.6rem]"
+          className="absolute -top-3 left-1/2 max-w-24 -translate-x-1/2 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.5rem] font-black uppercase text-[#12282b] shadow md:text-[0.65rem]"
           data-testid="basi-etichetta"
         >
           {etichetta}
@@ -151,7 +129,6 @@ function Posto3D({
 /** dove stanno i posti sull'arena: in fondo i 3 del rivale, davanti i 3 tuoi */
 const X_POSTO = [-1.38, 0, 1.38];
 const Z_POSTI = [3.3, -3.3];
-const Z_BASI = [6.4, -6.4];
 
 export const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -175,41 +152,6 @@ interface Props {
   nomeRivale?: string;
 }
 
-function BarraBase({
-  vita,
-  max,
-  caduta,
-  mia,
-  testId,
-}: {
-  vita: number;
-  max: number;
-  caduta: boolean;
-  mia: boolean;
-  testId: string;
-}) {
-  const chi = mia ? B.tu : B.lui;
-  return (
-    <div
-      className={`relative h-5 border-2 border-black ${caduta ? "bg-[#3a1414]" : "bg-black"}`}
-      data-testid={testId}
-      aria-label={caduta ? B.baseCaduta : `${B.base} ${chi}: ${fmt(B.vita, { n: vita })}`}
-    >
-      {!caduta && (
-        <div
-          className={`absolute inset-y-0 left-0 ${mia ? "bg-[#3fa7ff]" : "bg-[#ffd21f]"}`}
-          style={{ width: `${(100 * vita) / max}%` }}
-        />
-      )}
-      <span className="absolute inset-0 grid place-items-center">
-        <span className="whitespace-nowrap bg-black px-1 text-[0.6rem] font-black uppercase leading-tight text-white md:text-xs">
-          {caduta ? B.baseCaduta : `${chi} ${vita}/${max}`}
-        </span>
-      </span>
-    </div>
-  );
-}
-
 export default function BasiBoard({
   stato,
   eventi,
@@ -224,6 +166,8 @@ export default function BasiBoard({
   const [sel, setSel] = useState<Sel>(null);
   // la plancia 3D è la vista principale; quella piatta resta come alternativa (e se manca WebGL)
   const [vista, setVista] = useState<"3d" | "piatta">("3d");
+  const [fuoco, setFuoco] = useState<number | null>(null);
+  const [avviso, setAvviso] = useState(false);
   useEffect(() => {
     if (localStorage.getItem(VISTA) === "piatta") setVista("piatta");
   }, []);
@@ -242,7 +186,7 @@ export default function BasiBoard({
   const noti = useRef<Record<number, string>>({});
   const righe = useMemo(() => {
     if (stato.turno === 1) noti.current = {}; // partita nuova
-    const r = racconto(stato, eventi, noti.current);
+    const r = raccontoRicco(stato, eventi, noti.current);
     noti.current = { ...noti.current, ...nomiCarte(stato, eventi) };
     return r;
   }, [stato, eventi]);
@@ -332,7 +276,9 @@ export default function BasiBoard({
       ? fmt(B.selezionaPosto, { nome: sel.carta.nome })
       : sel?.k === "ordine"
         ? (B.scegliBersaglio as Record<string, string>)[sel.tipo]
-        : B.selezionaCarta;
+        : sel?.k === "campo"
+          ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
+          : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
   const assedio = stato.turno >= stato.assedio_dal;
   /** proprietà del posto (lato 0 = mio), uguali per la plancia piatta e per quella 3D */
@@ -379,18 +325,35 @@ export default function BasiBoard({
       onClick: () => toccaMio(c, p, ist),
     };
   };
+  // nessun ordine dato, ma qualche carta in campo poteva riceverne: chiedi prima di confermare
+  const senzaOrdini =
+    piano.ordini.length === 0 &&
+    stato.corsie.some((c) =>
+      c.posti[0].some(
+        (ist) => ist && TIPI_ORDINE.some((t) => ordinePossibile(stato, piano, ist.uid, t)),
+      ),
+    );
+  const conferma = () => {
+    if (senzaOrdini) setAvviso(true);
+    else onConferma(piano);
+  };
+
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
+  const danni = danniBasi(eventi, stato.corsie.length);
+  const cadute = stato.corsie.map((c) => [c.basi[0].caduta, c.basi[1].caduta]);
   const segni: SegnoArena[] = stato.corsie.flatMap((c, k) => [
     ...[1, 0].map((lato) => ({
       chiave: `base-${lato}-${k}`,
       corsia: k,
-      z: Z_BASI[lato],
+      z: Z_BASI_3D[lato] + 1.05,
       contenuto: (
-        <SegnoBase
+        <StemmaBase
           {...c.basi[lato]}
           max={c.basi[lato].vita_max}
           mia={lato === 0}
+          danno={danni[k]?.[lato] ?? 0}
           testId={`basi-base-${lato}-${k}`}
+          soloBarra
         />
       ),
     })),
@@ -407,16 +370,13 @@ export default function BasiBoard({
       chiave: `potere-${k}`,
       corsia: k,
       z: 0,
-      contenuto: (
-        <span className="whitespace-nowrap rounded-[3px] bg-black/75 px-1 text-[0.55rem] font-black uppercase text-white md:text-xs">
-          {nomePotere(c.potere)}
-        </span>
-      ),
+      contenuto: <TargaPista nome={nomePotere(c.potere)} corsia={k} />,
     },
   ]);
+  const cartaMano = sel?.k === "mano" ? sel.carta : null;
 
   return (
-    <div className="space-y-3" data-testid="basi-gioco">
+    <div className="space-y-2.5 md:space-y-3" data-testid="basi-gioco">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl leading-none sm:text-4xl" data-testid="basi-turno">
@@ -426,130 +386,141 @@ export default function BasiBoard({
             {assedio ? B.assedio : fmt(B.assedioDal, { n: stato.assedio_dal })}
           </p>
         </div>
-        <div className="text-right text-xs font-bold leading-tight">
-          {nomeRivale && <div>{fmt(B.contro, { nome: nomeRivale })}</div>}
-          <div className="muted">
-            {fmt(B.energiaRivale, { n: stato.energia_rivale })} ·{" "}
-            {fmt(B.manoRivale, { n: stato.mano_rivale })}
-          </div>
+        <div className="flex items-center gap-2">
           {secondi !== undefined && secondi !== null && !stato.finita && (
             <div className="num text-lg" data-testid="basi-tempo">
               {fmt(B.tempo, { s: Math.max(0, Math.ceil(secondi)) })}
             </div>
           )}
+          <button
+            type="button"
+            className="btn px-2 py-1 text-xs"
+            data-testid="basi-vista"
+            onClick={() => cambiaVista(vista === "3d" ? "piatta" : "3d")}
+          >
+            {vista === "3d" ? B.vistaPiatta : B.vista3d}
+          </button>
         </div>
       </header>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className="btn px-2 py-1 text-xs"
-          data-testid="basi-vista"
-          onClick={() => cambiaVista(vista === "3d" ? "piatta" : "3d")}
-        >
-          {vista === "3d" ? B.vistaPiatta : B.vista3d}
-        </button>
-      </div>
+      <RigaGiocatore mia={false} nome={nomeRivale ?? B.lui} testId="basi-riga-rivale">
+        <span className="flex items-center gap-1 text-[#ffd21f]">
+          <Gettoni rimasta={stato.energia_rivale} totale={stato.energia_rivale} />
+          <span>{fmt(U.energiaRivale, { n: stato.energia_rivale })}</span>
+        </span>
+        <span>{fmt(U.manoRivale, { n: stato.mano_rivale })}</span>
+        <PalliniBasi in_piedi={stato.corsie.map((c) => !c.basi[1].caduta)} mia={false} />
+      </RigaGiocatore>
+
+      <SchedePiste
+        corsie={stato.corsie.map((c) => ({ nome: nomePotere(c.potere), testo: c.testo_potere }))}
+        fuoco={fuoco}
+        onFuoco={setFuoco}
+      />
 
       {vista === "3d" ? (
-        <div className="space-y-2" data-testid="basi-plancia-3d">
-          <ArenaSantuario segni={segni} onErrore={() => setVista("piatta")} />
-          <div className="grid grid-cols-3 gap-1.5 md:gap-3">
-            {stato.corsie.map((c, k) => (
-              <div key={k} className="min-w-0 text-center" data-testid={`basi-corsia-${k}`}>
-                <div className="display text-sm md:text-lg">{nomePotere(c.potere)}</div>
-                <p className="text-[0.6rem] leading-tight muted md:text-xs">{c.testo_potere}</p>
-              </div>
-            ))}
-          </div>
+        <div data-testid="basi-plancia-3d">
+          <ArenaSantuario
+            segni={segni}
+            fuoco={fuoco}
+            mondo={(g) => costruisciBasi(g, cadute)}
+            chiaveMondo={cadute.flat().map(Number).join("")}
+            onErrore={() => setVista("piatta")}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-1.5 md:gap-3">
           {stato.corsie.map((corsia, c) => (
             <section
               key={c}
-              className="min-w-0 space-y-1.5 rounded-[5px] border-2 border-[var(--line-forte)] p-1.5 md:p-2"
-              data-testid={`basi-corsia-${c}`}
+              className={`${PANNELLO} min-w-0 space-y-1.5 p-1.5 md:p-2 ${fuoco === c ? "ring-2 ring-[#fff3d4]" : ""}`}
             >
-              <div className="text-center">
-                <div className="display text-sm md:text-xl">{nomePotere(corsia.potere)}</div>
-                <p className="line-clamp-3 text-[0.6rem] leading-tight muted md:text-xs">
-                  {corsia.testo_potere}
-                </p>
+              <div className="flex justify-center">
+                <TargaPista nome={nomePotere(corsia.potere)} corsia={c} />
               </div>
-              <BarraBase
-                {...corsia.basi[1]}
-                max={corsia.basi[1].vita_max}
-                mia={false}
-                testId={`basi-base-1-${c}`}
-              />
+              <div className="flex justify-center">
+                <StemmaBase
+                  {...corsia.basi[1]}
+                  max={corsia.basi[1].vita_max}
+                  mia={false}
+                  danno={danni[c]?.[1] ?? 0}
+                  testId={`basi-base-1-${c}`}
+                />
+              </div>
               <div className="grid grid-cols-3 gap-1">
                 {corsia.posti[1].map((_, p) => (
                   <Posto key={p} {...infoPosto(1, c, p)} />
                 ))}
               </div>
-              <div className="h-px bg-[var(--line-forte)]" />
+              <div className="h-px bg-[#e6d6a933]" />
               <div className="grid grid-cols-3 gap-1">
                 {corsia.posti[0].map((_, p) => (
                   <Posto key={p} {...infoPosto(0, c, p)} />
                 ))}
               </div>
-              <BarraBase
-                {...corsia.basi[0]}
-                max={corsia.basi[0].vita_max}
-                mia
-                testId={`basi-base-0-${c}`}
-              />
+              <div className="flex justify-center">
+                <StemmaBase
+                  {...corsia.basi[0]}
+                  max={corsia.basi[0].vita_max}
+                  mia
+                  danno={danni[c]?.[0] ?? 0}
+                  testId={`basi-base-0-${c}`}
+                />
+              </div>
             </section>
           ))}
         </div>
       )}
 
+      <RigaGiocatore mia nome={B.tu} testId="basi-riga-tu">
+        <span className="flex items-center gap-1.5 text-[#ffd21f]" data-testid="basi-energia">
+          <Gettoni rimasta={energia} totale={stato.energia} />
+          <span>{fmt(B.energia, { n: energia })}</span>
+          <span className="hidden text-[0.7rem] font-semibold text-[#c7cabc] sm:inline">
+            ({fmt(B.riserva, { n: stato.riserva_max })})
+          </span>
+        </span>
+        <span data-testid="basi-ordini">
+          {fmt(B.ordiniRimasti, { n: piano.ordini.length, max: stato.ordini_max })}
+        </span>
+        <span className="text-[#c7cabc]">{fmt(U.mazzo, { n: stato.mazzo[0] })}</span>
+        <PalliniBasi in_piedi={stato.corsie.map((c) => !c.basi[0].caduta)} mia />
+      </RigaGiocatore>
+
       {!stato.finita && (
-        <div className="panel space-y-2 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
-            <span data-testid="basi-energia">
-              {fmt(B.energia, { n: energia })}{" "}
-              <span className="muted">({fmt(B.riserva, { n: stato.riserva_max })})</span>
-            </span>
-            <span data-testid="basi-ordini">
-              {fmt(B.ordiniRimasti, { n: piano.ordini.length, max: stato.ordini_max })}
-            </span>
-            <span className="muted">{fmt(B.mazzo, { n: stato.mazzo[0] })}</span>
-          </div>
-          <p className="text-xs muted" data-testid="basi-istruzione">
+        <div className={`${PANNELLO} space-y-3 p-3`}>
+          <p
+            className="flex items-center gap-2 text-sm font-bold text-[#fff3d4]"
+            data-testid="basi-istruzione"
+          >
+            <span className="size-2 shrink-0 rotate-45 bg-[#ffd21f]" aria-hidden="true" />
             {istruzione}
           </p>
+
           {selCampo && (
-            <div className="space-y-1" data-testid="basi-menu-ordini">
-              <p className="text-sm font-bold">{fmt(B.ordineSu, { nome: selCampo.carta.nome })}</p>
-              <div className="flex flex-wrap gap-1">
-                {TIPI_ORDINE.map((t) => (
-                  <button
-                    key={t}
-                    className="btn px-2 py-1 text-xs"
-                    disabled={!ordinePossibile(stato, piano, selCampo.uid, t)}
-                    title={(B.spiegaOrdini as Record<string, string>)[t]}
-                    data-testid={`basi-ordine-${t}`}
-                    onClick={() => scegliOrdine(selCampo.uid, t)}
-                  >
-                    {B.ordini[t]}
-                  </button>
-                ))}
-                <button className="btn px-2 py-1 text-xs" onClick={() => setSel(null)}>
-                  {B.annulla}
-                </button>
-              </div>
-              <p className="text-[0.7rem] muted">
-                {selCampo.carta.testo_mossa} {selCampo.carta.testo_passiva}
+            <div className="space-y-2.5" data-testid="basi-menu-ordini">
+              <SchedaCarta carta={selCampo.carta} vita={selCampo.vita} />
+              <p className="text-xs font-black uppercase tracking-wider text-[#c7cabc]">
+                {fmt(B.ordineSu, { nome: selCampo.carta.nome })}
               </p>
+              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
+                {TIPI_ORDINE.map((t) => (
+                  <PulsanteOrdine
+                    key={t}
+                    tipo={t}
+                    motivo={motivoOrdine(stato, piano, selCampo.uid, t)}
+                    max={stato.ordini_max}
+                    onClick={() => scegliOrdine(selCampo.uid, t)}
+                  />
+                ))}
+              </div>
+              <button type="button" className="btn px-3 py-1 text-xs" onClick={() => setSel(null)}>
+                {B.annulla}
+              </button>
             </div>
           )}
-          {sel?.k === "mano" && (
-            <p className="text-[0.7rem] muted">
-              {sel.carta.testo_mossa} {sel.carta.testo_passiva}
-            </p>
-          )}
+          {cartaMano && <SchedaCarta carta={cartaMano} costo={cartaMano.costo} />}
+
           <div className="flex gap-1.5 overflow-x-auto pb-1" data-testid="basi-mano">
             {mano.map((carta, k) => (
               <div key={`${carta.id}-${k}`} className="w-20 shrink-0 sm:w-24">
@@ -562,7 +533,7 @@ export default function BasiBoard({
                   potenza={carta.potenza}
                   misura="mano"
                   scelta={sel?.k === "mano" && sel.carta === carta}
-                  className={carta.costo > energia ? "opacity-45" : ""}
+                  className={carta.costo > energia ? "opacity-40 grayscale" : ""}
                   testId={`basi-mano-${k}`}
                   ariaLabel={`${carta.nome}, ${fmt(B.costa, { n: carta.costo })}`}
                   onClick={() =>
@@ -573,34 +544,39 @@ export default function BasiBoard({
               </div>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-3 -mb-3 flex flex-wrap items-center gap-2 rounded-b-[6px] border-t border-[#e6d6a92e] bg-[#14242bf2] px-3 py-2 backdrop-blur md:bottom-2">
             <button
-              className="btn btn-primary"
+              className="btn btn-primary min-w-44 flex-1 sm:flex-none"
               data-testid="basi-conferma"
               disabled={bloccato}
-              onClick={() => onConferma(piano)}
+              onClick={conferma}
             >
               {B.conferma}
             </button>
             {inviato && (
-              <span className="text-sm font-bold" data-testid="basi-inviato">
+              <span className="text-sm font-bold text-[#fff3d4]" data-testid="basi-inviato">
                 {B.inviato} · {B.attesa}
               </span>
             )}
-            {!inviato && rivalePronto && <span className="text-sm muted">{B.rivalePronto}</span>}
+            {!inviato && rivalePronto && (
+              <span className="text-sm text-[#c7cabc]">{B.rivalePronto}</span>
+            )}
           </div>
         </div>
       )}
 
-      {righe.length > 0 && (
-        <div className="panel p-3" data-testid="basi-racconto">
-          <p className="mb-1 text-sm font-bold">{B.racconto}</p>
-          <ul className="max-h-48 space-y-0.5 overflow-y-auto text-xs">
-            {righe.map((r, k) => (
-              <li key={k}>{r}</li>
-            ))}
-          </ul>
-        </div>
+      {righe.length > 0 && <Racconto righe={righe} />}
+
+      {avviso && !bloccato && (
+        <AvvisoSenzaOrdini
+          schierate={piano.schiera.length}
+          onIndietro={() => setAvviso(false)}
+          onConferma={() => {
+            setAvviso(false);
+            onConferma(piano);
+          }}
+        />
       )}
     </div>
   );

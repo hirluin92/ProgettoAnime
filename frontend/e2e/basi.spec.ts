@@ -20,6 +20,13 @@ async function schieraUna(page: Page): Promise<boolean> {
   return false;
 }
 
+/** Conferma il turno; se compare l'avviso «senza azioni», conferma comunque. */
+async function confermaTurno(page: Page) {
+  await page.getByTestId("basi-conferma").click();
+  const avviso = page.getByTestId("basi-avviso-conferma");
+  if (await avviso.isVisible().catch(() => false)) await avviso.click();
+}
+
 /** Un turno: schiera una carta se può, dà un ordine se può, conferma. */
 async function giocaTurno(page: Page, ordine: string | null) {
   const pronto = page.getByTestId("basi-conferma").and(page.locator(":enabled"));
@@ -37,7 +44,7 @@ async function giocaTurno(page: Page, ordine: string | null) {
       }
     }
   }
-  await page.getByTestId("basi-conferma").click();
+  await confermaTurno(page);
 }
 
 /** Fissa il seme della partita contro la CPU, così i poteri di corsia sono noti. */
@@ -57,13 +64,13 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
-  await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23] /);
+  await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23]\b/);
 
   // primo turno: una carta in campo, il piano si vede prima di confermare
   await page.locator("[data-testid^='basi-mano-']").first().click();
   await expect(page.getByTestId("basi-istruzione")).toContainText("Tocca un tuo posto libero");
   expect(await schieraUna(page)).toBe(true);
-  await page.getByTestId("basi-conferma").click();
+  await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
   await expect(page.getByTestId("basi-racconto")).toContainText("schiera");
 
@@ -74,7 +81,7 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   await page.getByTestId("basi-ordine-schiva").click();
   await expect(page.getByTestId("basi-etichetta")).toContainText("Schiva");
   await expect(page.getByTestId("basi-ordini")).toContainText("Ordini: 1 di 2");
-  await page.getByTestId("basi-conferma").click();
+  await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
 
   for (let k = 0; k < 12; k++) await giocaTurno(page, k % 2 ? "attacca" : null);
@@ -142,7 +149,7 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await expect(onde).toHaveAttribute("aria-pressed", "false");
 
   // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
-  await page.getByTestId("basi-conferma").click();
+  await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
 
   // schierare toccando un posto sull'arena
@@ -155,7 +162,14 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await expect(posto).toHaveClass(/ring-\[#ffd21f\]/);
   await page.getByTestId("basi-posto-0-1-1").click();
   await expect(page.getByTestId("basi-posto-0-1-1")).toHaveAttribute("data-carta", "");
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
+
+  // confermare senza ordini con una carta in campo: prima l'avviso, «Indietro» non conferma
   await page.getByTestId("basi-conferma").click();
+  await expect(page.getByTestId("basi-avviso")).toContainText("senza effettuare azioni");
+  await page.getByTestId("basi-avviso-indietro").click();
+  await expect(page.getByTestId("basi-avviso")).toHaveCount(0);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
 
   // un ordine alla carta in campo, dall'arena
