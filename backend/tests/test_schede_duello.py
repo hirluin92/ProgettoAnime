@@ -44,3 +44,20 @@ def test_pulizia_della_collezione_e_dei_mazzi() -> None:
     )
     ripulisci(row)
     assert row.collezione == ["meliodas"] and row.mazzi == [{"nome": "x", "carte": ["meliodas"]}]
+
+
+def test_nessuna_forma_identica_alla_sua_base() -> None:
+    carte = load_carte_duello()
+
+    def chiave(cid: str) -> tuple[int, int, str, str]:
+        c = carte[cid]
+        return c.costo, c.potenza, c.mossa, c.passiva
+
+    uguali = [f for f, c in load_forms().items() if chiave(f) == chiave(c.base_id)]
+    assert uguali == []
+
+
+def test_i_personaggi_di_ingegno_non_valgono_per_il_voto() -> None:
+    carte = load_carte_duello()
+    for cid in ("l-lawliet", "light-yagami", "erwin-smith"):
+        assert carte[cid].rating >= 90 and carte[cid].costo == 3 and carte[cid].potenza == 5
