@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { fmt } from "@/components/duello/DuelloBoard";
 import ImpostazioniQuiz from "@/components/quiz/ImpostazioniQuiz";
 import MazziProva from "./MazziProva";
+import { SceltaBasi } from "@/components/basi/BasiStanza";
 import {
   SceltaArene,
   SceltaRisveglio,
@@ -155,6 +156,7 @@ export default function Lobby({
       {s.prova && <SceltaRisveglio room={room} isHost={isHost} socket={socket} />}
       {s.prova && <SceltaArene room={room} isHost={isHost} socket={socket} />}
       {s.prova && <SceltaStaffetta room={room} isHost={isHost} socket={socket} />}
+      {s.prova && <SceltaBasi room={room} me={me} isHost={isHost} socket={socket} />}
       {isHost && s.prova ? (
         <div className="panel grid gap-3 p-5 sm:grid-cols-3" data-testid="prova-host">
           <label className="grid gap-1 text-sm font-bold">

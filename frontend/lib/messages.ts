@@ -1,5 +1,6 @@
 import type {
   AuctionFinished,
+  BasiAggiornamento,
   BidPlaced,
   DuelloAggiornamento,
   ErrorMsg,
@@ -28,10 +29,11 @@ export type ServerMsg =
   | AuctionFinished
   | TournamentResult
   | DuelloAggiornamento
+  | BasiAggiornamento
   | QuizEsito
   | ErrorMsg;
 
-export type { DuelloAggiornamento, QuizEsito, QuizView } from "./types/server";
+export type { BasiAggiornamento, DuelloAggiornamento, QuizEsito, QuizView } from "./types/server";
 export type { RoomView, PlayerView, LotView, TournamentView, RoomSettings } from "./types/server";
 
 export type ClientMsg =
@@ -56,6 +58,9 @@ export type ClientMsg =
   | { type: "cambio_mercato"; tolta: string | null; presa: string | null }
   | { type: "mazzo_proprio"; profile_id?: string; indice: number | null; tieni?: string | null }
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }
+  | { type: "basi_prova"; attivo: boolean }
+  | { type: "mazzo_basi"; mazzo: string }
+  | ({ type: "basi_piano" } & import("./basi").PianoBasi)
   | { type: "update_settings"; settings: import("./types/server").RoomSettings };
 
 export const ROLES = ["Capitano", "Vice", "Tank", "Danno", "Supporto", "Supporto II", "Guaritore"];

@@ -624,6 +624,13 @@ export default function Home() {
               {it.prova.creaProva}
             </button>
             <span className="text-xs muted">{it.prova.creaProvaSotto}</span>
+            <Link
+              href="/duello/basi"
+              className="text-xs font-bold underline"
+              data-testid="link-basi"
+            >
+              {it.basi.link}
+            </Link>
           </div>
           {!name.trim() && <p className="text-xs font-bold muted">{it.home.scriviNome}</p>}
           <div className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] muted">

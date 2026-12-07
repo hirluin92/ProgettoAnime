@@ -50,7 +50,7 @@ export function SceltaSerie({
 }
 
 /** Lobby del Duello sperimentale: un interruttore dell'host (con il testo che lo spiega). */
-function Interruttore({
+export function Interruttore({
   nome,
   titolo,
   spiega,
