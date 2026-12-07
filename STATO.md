@@ -489,3 +489,12 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   test e2e si conferma con `confermaTurno(page)`, che chiude l'avviso.
 - Il racconto del turno (`raccontoRicco`) ha icone per tipo, il colore di chi agisce e i danni in
   grassetto.
+
+## Milestone 66 — Mazzi pronti equilibrati, da 14 carte (branch `milestone/66-mazzi-equilibrati`)
+Primo passo verso le trasformazioni nel Duello a basi: prima l'equilibrio, poi le forme (decisioni dell'utente del 2026-12-07: due campioni con trasformazione per mazzo; i personaggi storici non si tolgono; la forza segue gli anime).
+- **Mazzi da 14** (`basi.MAZZO`): i 12 di prima restano tutti, più due carte per mazzo: Ciurma + Barbanera e Katakuri; Shinobi + Itachi e Minato; Saiyan + Majin Bu e Whis; Cacciatori + Kokushibo e Inosuke. Il mazzo personale dell'album si completa a 14.
+- **Valori propri del Duello a basi** (`mazzi_basi.VALORI_BASI`, applicati da `in_basi` in `basi_api.carte_di` e nelle viste; il motore resta puro, gli altri modi non cambiano): Luffy 5/8, Naruto 5/8, Vegeta 5/9, Tanjiro 3/6, Zenitsu 3/6, Nezuko 3/6. Goku resta 6/11 (il più forte), Vegeta sopra Luffy e Naruto: l'utente non accetta un Vegeta più debole di loro.
+- `CAMPIONI_BASI`: Luffy e Zoro, Naruto e Sasuke, Goku e Vegeta, Tanjiro e Zenitsu.
+- **Misura** (`scripts/misura_mazzi_basi.py`, CPU che ragiona, 600 partite a sfida): Ciurma 49,8, Shinobi 49,9, Saiyan 50,0, Cacciatori 50,3; sfide fra 48 e 52 (prima: 63, 43, 54, 39). Con la CPU euristica (`--semplice`) lo Shinobi scende a 44: quella CPU non sfrutta stordimenti e cure; si è dato peso alla CPU che ragiona. Verdetto finale: prova con persone vere.
+- Prima, con 12 carte, l'equilibrio richiedeva di togliere Sanji, Robin, Jiraiya, Ace o Sabo: rifiutato dall'utente.
+- Prossimo passo: regole e numeri delle trasformazioni dei campioni (una forma per campione scelta col mazzo: proposta, da confermare), da mostrare prima di implementare. Domanda aperta dell'utente: «è giusto che due avversari più scarsi sconfiggano Goku?» — risposto che sì (costano di più, scambio pari), e che la contromossa arriverà con le forme.

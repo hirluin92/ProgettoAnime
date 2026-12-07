@@ -41,7 +41,7 @@ def test_inizio_partita() -> None:
     assert [len(L.mano) for L in s.lati] == [B.MANO_INIZIALE] * 2
     assert [L.energia for L in s.lati] == [2 + ("tempio" in s.poteri)] * 2
     assert len(set(s.poteri)) == 3 and all(p in B.POTERI for p in s.poteri)
-    with pytest.raises(MossaNonValida, match="12"):
+    with pytest.raises(MossaNonValida, match="14"):
         B.nuovo(1, mazzo("a")[:8], mazzo("b"))
 
 

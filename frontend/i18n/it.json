@@ -1599,7 +1599,7 @@
       "I due giocatori scelgono di nascosto, poi si rivela tutto insieme. Tutti i numeri sono di prova."
     ],
     "scegliMazzo": "Scegli il mazzo",
-    "mazzoPersonale": "Il mio mazzo: {nome} (completato a 12 con carte dell'album)",
+    "mazzoPersonale": "Il mio mazzo: {nome} (completato a 14 con carte dell'album)",
     "livello": "CPU",
     "livelli": {
       "facile": "Facile",
@@ -1700,7 +1700,7 @@
       "-": "Nessun potere"
     },
     "lobby": "Duello a basi",
-    "lobbySpiega": "Al posto delle corsie a punti: tre basi per parte, carte che combattono, 2 ordini a turno. Mazzi pronti da 12.",
+    "lobbySpiega": "Al posto delle corsie a punti: tre basi per parte, carte che combattono, 2 ordini a turno. Mazzi pronti da 14.",
     "attivo": "Duello a basi",
     "spento": "Corsie a punti",
     "statoLobby": "Si gioca: {stato}",

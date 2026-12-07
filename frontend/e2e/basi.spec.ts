@@ -58,7 +58,7 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   page,
 }) => {
   test.setTimeout(120_000);
-  await conSeme(page, 4); // in mano c'è una carta da 2 già al primo turno
+  await conSeme(page, 3); // in mano c'è una carta da 2 già al primo turno
   await page.goto("/duello/basi");
   await page.getByTestId("basi-mazzo-ciurma").check();
   await page.getByTestId("basi-inizia").click();
@@ -69,6 +69,7 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   // primo turno: una carta in campo, il piano si vede prima di confermare
   await page.locator("[data-testid^='basi-mano-']").first().click();
   await expect(page.getByTestId("basi-istruzione")).toContainText("Tocca un tuo posto libero");
+  await page.locator("[data-testid^='basi-mano-']").first().click(); // la ritocchi: si deseleziona
   expect(await schieraUna(page)).toBe(true);
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
