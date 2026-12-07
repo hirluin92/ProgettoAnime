@@ -303,3 +303,9 @@ Confermato dal committente il 2026-12-07: costi diretti 5 e 6, Gear 5 diretto a 
 - **Accettazione** (`tests/test_duello_forme.py`): tre posizioni al turno 6, una per strada, verificate anche a lati invertiti. Il Gear 5 diretto è la scelta migliore solo dove conta il posto (Arena di ghiaccio con un solo posto libero): altrove Gear 4 + una comune da 1 fa gli stessi 10 punti con due carte. Da osservare nelle partite vere.
 - Verificato nel browser in due finestre: scelta in lobby vista dall'altro, Gear 5 annunciato visto dal rivale, Gear 5 diretto a 6 energie e potenza 10 senza annuncio.
 - Non ancora online: il committente voleva tenere online il punto 1 per la partita fra amici. Dopo il merge: Manual Deploy su Render.
+
+## Milestone 47 — Mazzi salvati nel Duello di prova e riconnessione (branch `milestone/47-mazzi-salvati-prova`, sopra la 46)
+Chiude il punto 2 del piano del Duello.
+- In lobby «Usa un mio mazzo salvato» (`MazzoSalvato.tsx`): sceglie un mazzo dell'album, mostra l'anteprima (`GET /api/album/{profilo}/mazzi/{i}/prova?tieni=`) con il conflitto spiegato, la versione da tenere, le carte tolte e quelle aggiunte (comuni possedute più economiche, entro i limiti del mazzo); poi messaggio `mazzo_proprio` (indice `null` = torna al mazzo pronto). **L'album non cambia**: si usa una copia (`Room.mazzi_propri`).
+- Il server rifà sempre il controllo (possesso, limiti, una versione per famiglia); senza carte per sostituire risponde con la spiegazione.
+- Riconnessione verificata: test (`test_duello_mazzi_salvati.py`) e nel browser (ricarica a metà partita: stesso turno, stessa mano).
