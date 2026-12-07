@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { joinRoom } from "./helpers";
 
+// senza scheda video (CI) le onde animate rubano tutto il processore: si chiede meno movimento,
+// e l'arena si disegna solo quando cambia qualcosa
+test.use({ reducedMotion: "reduce" });
+
 /** Schiera la prima carta della mano che si può pagare in un posto libero; true se ci riesce. */
 async function schieraUna(page: Page): Promise<boolean> {
   const mano = page.locator("[data-testid^='basi-mano-']");
@@ -129,9 +133,13 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   expect(modelli).toEqual([]);
   await expect(page.getByTestId("segno-3d-potere-1")).toBeVisible();
 
-  // le onde si possono fermare, e la scelta resta
-  await page.getByTestId("arena-effetti").click();
-  await expect(page.getByTestId("arena-effetti")).toHaveAttribute("aria-pressed", "false");
+  // con «meno movimento» le onde partono ferme; il tasto le accende e le rispegne
+  const onde = page.getByTestId("arena-effetti");
+  await expect(onde).toHaveAttribute("aria-pressed", "false");
+  await onde.click();
+  await expect(onde).toHaveAttribute("aria-pressed", "true");
+  await onde.click();
+  await expect(onde).toHaveAttribute("aria-pressed", "false");
 
   // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
   await page.getByTestId("basi-conferma").click();
