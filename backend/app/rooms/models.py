@@ -272,7 +272,16 @@ class SerieView(Model):
 class RoomView(Model):
     code: str
     phase: Literal[
-        "lobby", "ban", "auction", "draft", "plan", "duelli", "tournament", "raid_result", "quiz"
+        "lobby",
+        "ban",
+        "auction",
+        "draft",
+        "plan",
+        "duelli",
+        "tournament",
+        "raid_result",
+        "quiz",
+        "basi",
     ]
     host_id: str
     settings: RoomSettings
@@ -304,6 +313,9 @@ class RoomView(Model):
     squadre: list[list[str]] = []  # staffetta: id dei giocatori, [[squadra 1], [squadra 2]]
     staffetta_svolte: dict[str, int] = {}  # staffetta, a fine partita: corsie girate da ognuno
     risveglio_soglia: int = 0  # prova: punti che servono (dalla scheda, per il testo in lobby)
+    basi: bool = False  # prova: Duello a basi al posto delle corsie (milestone 62)
+    mazzi_basi: dict[str, str] = {}  # giocatore -> mazzo pronto scelto
+    mazzi_basi_nomi: list[list[str]] = []  # [[id, nome]] dei mazzi pronti
     streamer_channel: str | None
     server_time: float
 

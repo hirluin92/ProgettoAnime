@@ -174,6 +174,104 @@
       "title": "AzioneFormaView",
       "type": "object"
     },
+    "BaseView": {
+      "properties": {
+        "vita": {
+          "title": "Vita",
+          "type": "integer"
+        },
+        "vita_max": {
+          "title": "Vita Max",
+          "type": "integer"
+        },
+        "caduta": {
+          "title": "Caduta",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "vita",
+        "vita_max",
+        "caduta"
+      ],
+      "title": "BaseView",
+      "type": "object"
+    },
+    "BasiAggiornamento": {
+      "description": "Il Duello a basi del giocatore (messaggio privato): plancia, eventi dell'ultimo turno.",
+      "properties": {
+        "type": {
+          "const": "basi",
+          "default": "basi",
+          "title": "Type",
+          "type": "string"
+        },
+        "vista": {
+          "$ref": "#/$defs/StatoBasiView"
+        },
+        "eventi": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Eventi",
+          "type": "array"
+        },
+        "scadenza": {
+          "title": "Scadenza",
+          "type": "number"
+        },
+        "now": {
+          "title": "Now",
+          "type": "number"
+        },
+        "inviato": {
+          "title": "Inviato",
+          "type": "boolean"
+        },
+        "avversario_pronto": {
+          "title": "Avversario Pronto",
+          "type": "boolean"
+        },
+        "avversario": {
+          "title": "Avversario",
+          "type": "string"
+        },
+        "mazzi": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mazzi",
+          "type": "array"
+        },
+        "rivincita": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Rivincita",
+          "type": "array"
+        },
+        "partita": {
+          "title": "Partita",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "vista",
+        "eventi",
+        "scadenza",
+        "now",
+        "inviato",
+        "avversario_pronto",
+        "avversario",
+        "mazzi",
+        "rivincita",
+        "partita"
+      ],
+      "title": "BasiAggiornamento",
+      "type": "object"
+    },
     "BidPlaced": {
       "properties": {
         "type": {
@@ -228,6 +326,78 @@
         "presa"
       ],
       "title": "CambioSerieView",
+      "type": "object"
+    },
+    "CartaBasiView": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "anime": {
+          "title": "Anime",
+          "type": "string"
+        },
+        "potenza": {
+          "title": "Potenza",
+          "type": "integer"
+        },
+        "costo": {
+          "title": "Costo",
+          "type": "integer"
+        },
+        "testo_mossa": {
+          "title": "Testo Mossa",
+          "type": "string"
+        },
+        "testo_passiva": {
+          "title": "Testo Passiva",
+          "type": "string"
+        },
+        "immagine_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Immagine Url"
+        },
+        "rating": {
+          "title": "Rating",
+          "type": "integer"
+        },
+        "forma": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Forma"
+        }
+      },
+      "required": [
+        "id",
+        "nome",
+        "anime",
+        "potenza",
+        "costo",
+        "testo_mossa",
+        "testo_passiva",
+        "immagine_url",
+        "rating",
+        "forma"
+      ],
+      "title": "CartaBasiView",
       "type": "object"
     },
     "CartaView": {
@@ -309,6 +479,21 @@
           ],
           "default": null,
           "title": "Dal Turno"
+        },
+        "costi": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Costi"
         }
       },
       "required": [
@@ -325,7 +510,8 @@
         "forma",
         "rating",
         "immagine_url",
-        "dal_turno"
+        "dal_turno",
+        "costi"
       ],
       "title": "CartaView",
       "type": "object"
@@ -517,6 +703,50 @@
       "title": "ChatDuelloView",
       "type": "object"
     },
+    "CorsiaView": {
+      "properties": {
+        "potere": {
+          "title": "Potere",
+          "type": "string"
+        },
+        "testo_potere": {
+          "title": "Testo Potere",
+          "type": "string"
+        },
+        "basi": {
+          "items": {
+            "$ref": "#/$defs/BaseView"
+          },
+          "title": "Basi",
+          "type": "array"
+        },
+        "posti": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/app__basi_api__IstanzaView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "title": "Posti",
+          "type": "array"
+        }
+      },
+      "required": [
+        "potere",
+        "testo_potere",
+        "basi",
+        "posti"
+      ],
+      "title": "CorsiaView",
+      "type": "object"
+    },
     "DuelliView": {
       "properties": {
         "giornata": {
@@ -693,43 +923,6 @@
         "message"
       ],
       "title": "ErrorMsg",
-      "type": "object"
-    },
-    "IstanzaView": {
-      "properties": {
-        "uid": {
-          "title": "Uid",
-          "type": "integer"
-        },
-        "carta": {
-          "$ref": "#/$defs/CartaView"
-        },
-        "lato": {
-          "title": "Lato",
-          "type": "integer"
-        },
-        "corsia": {
-          "title": "Corsia",
-          "type": "integer"
-        },
-        "potenza": {
-          "title": "Potenza",
-          "type": "integer"
-        },
-        "mod": {
-          "title": "Mod",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "uid",
-        "carta",
-        "lato",
-        "corsia",
-        "potenza",
-        "mod"
-      ],
-      "title": "IstanzaView",
       "type": "object"
     },
     "Joined": {
@@ -2034,7 +2227,8 @@
             "duelli",
             "tournament",
             "raid_result",
-            "quiz"
+            "quiz",
+            "basi"
           ],
           "title": "Phase",
           "type": "string"
@@ -2283,6 +2477,30 @@
           "title": "Risveglio Soglia",
           "type": "integer"
         },
+        "basi": {
+          "default": false,
+          "title": "Basi",
+          "type": "boolean"
+        },
+        "mazzi_basi": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Mazzi Basi",
+          "type": "object"
+        },
+        "mazzi_basi_nomi": {
+          "default": [],
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Mazzi Basi Nomi",
+          "type": "array"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -2331,6 +2549,9 @@
         "squadre",
         "staffetta_svolte",
         "risveglio_soglia",
+        "basi",
+        "mazzi_basi",
+        "mazzi_basi_nomi",
         "streamer_channel",
         "server_time"
       ],
@@ -2651,6 +2872,95 @@
       "title": "StandingRow",
       "type": "object"
     },
+    "StatoBasiView": {
+      "properties": {
+        "turno": {
+          "title": "Turno",
+          "type": "integer"
+        },
+        "turni_max": {
+          "title": "Turni Max",
+          "type": "integer"
+        },
+        "assedio_dal": {
+          "title": "Assedio Dal",
+          "type": "integer"
+        },
+        "energia": {
+          "title": "Energia",
+          "type": "integer"
+        },
+        "energia_rivale": {
+          "title": "Energia Rivale",
+          "type": "integer"
+        },
+        "riserva_max": {
+          "title": "Riserva Max",
+          "type": "integer"
+        },
+        "ordini_max": {
+          "title": "Ordini Max",
+          "type": "integer"
+        },
+        "mano": {
+          "items": {
+            "$ref": "#/$defs/CartaBasiView"
+          },
+          "title": "Mano",
+          "type": "array"
+        },
+        "mano_rivale": {
+          "title": "Mano Rivale",
+          "type": "integer"
+        },
+        "mazzo": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Mazzo",
+          "type": "array"
+        },
+        "corsie": {
+          "items": {
+            "$ref": "#/$defs/CorsiaView"
+          },
+          "title": "Corsie",
+          "type": "array"
+        },
+        "finita": {
+          "title": "Finita",
+          "type": "boolean"
+        },
+        "vincitore": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vincitore"
+        }
+      },
+      "required": [
+        "turno",
+        "turni_max",
+        "assedio_dal",
+        "energia",
+        "energia_rivale",
+        "riserva_max",
+        "ordini_max",
+        "mano",
+        "mano_rivale",
+        "mazzo",
+        "corsie",
+        "finita",
+        "vincitore"
+      ],
+      "title": "StatoBasiView",
+      "type": "object"
+    },
     "StatoView": {
       "properties": {
         "turno": {
@@ -2699,7 +3009,7 @@
           "items": {
             "items": {
               "items": {
-                "$ref": "#/$defs/IstanzaView"
+                "$ref": "#/$defs/app__duello_api__IstanzaView"
               },
               "type": "array"
             },
@@ -3000,11 +3310,81 @@
       ],
       "title": "TournamentView",
       "type": "object"
+    },
+    "app__basi_api__IstanzaView": {
+      "properties": {
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "carta": {
+          "$ref": "#/$defs/CartaBasiView"
+        },
+        "vita": {
+          "title": "Vita",
+          "type": "integer"
+        },
+        "puo_schivare": {
+          "title": "Puo Schivare",
+          "type": "boolean"
+        },
+        "entrata": {
+          "title": "Entrata",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "uid",
+        "carta",
+        "vita",
+        "puo_schivare",
+        "entrata"
+      ],
+      "title": "IstanzaView",
+      "type": "object"
+    },
+    "app__duello_api__IstanzaView": {
+      "properties": {
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "carta": {
+          "$ref": "#/$defs/CartaView"
+        },
+        "lato": {
+          "title": "Lato",
+          "type": "integer"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "potenza": {
+          "title": "Potenza",
+          "type": "integer"
+        },
+        "mod": {
+          "title": "Mod",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "uid",
+        "carta",
+        "lato",
+        "corsia",
+        "potenza",
+        "mod"
+      ],
+      "title": "IstanzaView",
+      "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
       "auction_finished": "#/$defs/AuctionFinished",
+      "basi": "#/$defs/BasiAggiornamento",
       "bid_placed": "#/$defs/BidPlaced",
       "duello": "#/$defs/DuelloAggiornamento",
       "error": "#/$defs/ErrorMsg",
@@ -3057,6 +3437,9 @@
     },
     {
       "$ref": "#/$defs/DuelloAggiornamento"
+    },
+    {
+      "$ref": "#/$defs/BasiAggiornamento"
     },
     {
       "$ref": "#/$defs/QuizEsito"

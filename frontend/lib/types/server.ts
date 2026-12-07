@@ -18,6 +18,7 @@ export type Server =
   | AuctionFinished
   | TournamentResult
   | DuelloAggiornamento
+  | BasiAggiornamento
   | QuizEsito
   | ErrorMsg;
 export type Type = "joined";
@@ -25,7 +26,8 @@ export type PlayerId = string;
 export type Token = string;
 export type Type1 = "room_state";
 export type Code = string;
-export type Phase = "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz";
+export type Phase =
+  "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz" | "basi";
 export type HostId = string;
 export type Budget = number;
 export type Timer = number;
@@ -201,6 +203,7 @@ export type Forma1 = string | null;
 export type Rating1 = number;
 export type ImmagineUrl1 = string | null;
 export type DalTurno = number | null;
+export type Costi = number[] | null;
 export type Carte = CartaView[];
 export type Versione = string;
 export type Proprio = string | null;
@@ -228,6 +231,8 @@ export type Staffetta = boolean;
 export type StaffettaCosto = number;
 export type Squadre = string[][];
 export type RisveglioSoglia = number;
+export type Basi = boolean;
+export type MazziBasiNomi = string[][];
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -341,13 +346,59 @@ export type Inviate = boolean;
 export type AvversarioPronto = boolean;
 export type Nuovo = boolean;
 export type Giornata1 = number;
-export type Type12 = "quiz_esito";
+export type Type12 = "basi";
+export type Turno5 = number;
+export type TurniMax = number;
+export type AssedioDal = number;
+export type Energia1 = number;
+export type EnergiaRivale = number;
+export type RiservaMax = number;
+export type OrdiniMax = number;
+export type Id10 = string;
+export type Nome11 = string;
+export type Anime3 = string;
+export type Potenza3 = number;
+export type Costo4 = number;
+export type TestoMossa1 = string;
+export type TestoPassiva1 = string;
+export type ImmagineUrl2 = string | null;
+export type Rating2 = number;
+export type Forma4 = string | null;
+export type Mano1 = CartaBasiView[];
+export type ManoRivale = number;
+export type Mazzo1 = number[];
+export type Potere = string;
+export type TestoPotere = string;
+export type Vita = number;
+export type VitaMax = number;
+export type Caduta = boolean;
+export type Basi1 = BaseView[];
+export type Uid3 = number;
+export type Vita1 = number;
+export type PuoSchivare = boolean;
+export type Entrata = number;
+export type Posti = (IstanzaView1 | null)[][];
+export type Corsie3 = CorsiaView[];
+export type Finita2 = boolean;
+export type Vincitore4 = number | null;
+export type Eventi1 = {
+  [k: string]: unknown;
+}[];
+export type Scadenza3 = number;
+export type Now3 = number;
+export type Inviato = boolean;
+export type AvversarioPronto1 = boolean;
+export type Avversario2 = string;
+export type Mazzi1 = string[];
+export type Rivincita1 = string[];
+export type Partita = number;
+export type Type13 = "quiz_esito";
 export type Giusto1 = boolean;
 export type Blocco = number;
 export type StessaSerie = boolean;
 export type Componente = string;
 export type Punti3 = number;
-export type Type13 = "error";
+export type Type14 = "error";
 export type Code1 = string;
 export type Message = string;
 
@@ -392,6 +443,9 @@ export interface RoomView {
   squadre: Squadre;
   staffetta_svolte: StaffettaSvolte;
   risveglio_soglia: RisveglioSoglia;
+  basi: Basi;
+  mazzi_basi: MazziBasi;
+  mazzi_basi_nomi: MazziBasiNomi;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -653,6 +707,7 @@ export interface CartaView {
   rating: Rating1;
   immagine_url: ImmagineUrl1;
   dal_turno: DalTurno;
+  costi: Costi;
 }
 /**
  * Duello sperimentale: la serie al meglio delle tre in corso (upgrade D).
@@ -686,6 +741,9 @@ export interface Mazzi {
 }
 export interface StaffettaSvolte {
   [k: string]: number;
+}
+export interface MazziBasi {
+  [k: string]: string;
 }
 /**
  * Missione segreta del giocatore (messaggio privato).
@@ -886,10 +944,71 @@ export interface StaffettaView {
   svolte: Svolte;
 }
 /**
+ * Il Duello a basi del giocatore (messaggio privato): plancia, eventi dell'ultimo turno.
+ */
+export interface BasiAggiornamento {
+  type: Type12;
+  vista: StatoBasiView;
+  eventi: Eventi1;
+  scadenza: Scadenza3;
+  now: Now3;
+  inviato: Inviato;
+  avversario_pronto: AvversarioPronto1;
+  avversario: Avversario2;
+  mazzi: Mazzi1;
+  rivincita: Rivincita1;
+  partita: Partita;
+}
+export interface StatoBasiView {
+  turno: Turno5;
+  turni_max: TurniMax;
+  assedio_dal: AssedioDal;
+  energia: Energia1;
+  energia_rivale: EnergiaRivale;
+  riserva_max: RiservaMax;
+  ordini_max: OrdiniMax;
+  mano: Mano1;
+  mano_rivale: ManoRivale;
+  mazzo: Mazzo1;
+  corsie: Corsie3;
+  finita: Finita2;
+  vincitore: Vincitore4;
+}
+export interface CartaBasiView {
+  id: Id10;
+  nome: Nome11;
+  anime: Anime3;
+  potenza: Potenza3;
+  costo: Costo4;
+  testo_mossa: TestoMossa1;
+  testo_passiva: TestoPassiva1;
+  immagine_url: ImmagineUrl2;
+  rating: Rating2;
+  forma: Forma4;
+}
+export interface CorsiaView {
+  potere: Potere;
+  testo_potere: TestoPotere;
+  basi: Basi1;
+  posti: Posti;
+}
+export interface BaseView {
+  vita: Vita;
+  vita_max: VitaMax;
+  caduta: Caduta;
+}
+export interface IstanzaView1 {
+  uid: Uid3;
+  carta: CartaBasiView;
+  vita: Vita1;
+  puo_schivare: PuoSchivare;
+  entrata: Entrata;
+}
+/**
  * Esito della risposta di un giocatore (messaggio privato).
  */
 export interface QuizEsito {
-  type: Type12;
+  type: Type13;
   giusto: Giusto1;
   blocco: Blocco;
   stessa_serie: StessaSerie;
@@ -897,7 +1016,7 @@ export interface QuizEsito {
   punti: Punti3;
 }
 export interface ErrorMsg {
-  type: Type13;
+  type: Type14;
   code: Code1;
   message: Message;
 }

@@ -61,6 +61,61 @@
       "title": "Ban",
       "type": "object"
     },
+    "BasiPiano": {
+      "description": "Duello a basi: il mio piano del turno (segreto fino alla risoluzione).",
+      "properties": {
+        "type": {
+          "const": "basi_piano",
+          "default": "basi_piano",
+          "title": "Type",
+          "type": "string"
+        },
+        "schiera": {
+          "items": {
+            "$ref": "#/$defs/SchieraIn"
+          },
+          "maxItems": 7,
+          "title": "Schiera",
+          "type": "array"
+        },
+        "ordini": {
+          "items": {
+            "$ref": "#/$defs/OrdineIn"
+          },
+          "maxItems": 2,
+          "title": "Ordini",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "schiera",
+        "ordini"
+      ],
+      "title": "BasiPiano",
+      "type": "object"
+    },
+    "BasiProva": {
+      "description": "Duello sperimentale, in lobby (host): Duello a basi al posto delle corsie (milestone 62).",
+      "properties": {
+        "type": {
+          "const": "basi_prova",
+          "default": "basi_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attivo": {
+          "title": "Attivo",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "attivo"
+      ],
+      "title": "BasiProva",
+      "type": "object"
+    },
     "Bid": {
       "properties": {
         "type": {
@@ -183,6 +238,27 @@
       "title": "Join",
       "type": "object"
     },
+    "MazzoBasi": {
+      "description": "Duello a basi, in lobby: il mio mazzo pronto.",
+      "properties": {
+        "type": {
+          "const": "mazzo_basi",
+          "default": "mazzo_basi",
+          "title": "Type",
+          "type": "string"
+        },
+        "mazzo": {
+          "title": "Mazzo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "mazzo"
+      ],
+      "title": "MazzoBasi",
+      "type": "object"
+    },
     "MazzoProprio": {
       "description": "Duello sperimentale, in lobby: gioco con un mio mazzo salvato (adattato al formato:\nuna versione per famiglia; l'originale resta com'\u00e8). `indice` None: torno al mazzo pronto.",
       "properties": {
@@ -256,6 +332,71 @@
         "opzione"
       ],
       "title": "MossaIn",
+      "type": "object"
+    },
+    "OrdineIn": {
+      "properties": {
+        "tipo": {
+          "enum": [
+            "attacca",
+            "difendi",
+            "schiva",
+            "sposta",
+            "passa",
+            "ritirata"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "bersaglio": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bersaglio"
+        },
+        "corsia": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corsia"
+        },
+        "posto": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Posto"
+        }
+      },
+      "required": [
+        "tipo",
+        "uid",
+        "bersaglio",
+        "corsia",
+        "posto"
+      ],
+      "title": "OrdineIn",
       "type": "object"
     },
     "Pass": {
@@ -637,6 +778,29 @@
       "title": "RoomSettings",
       "type": "object"
     },
+    "SchieraIn": {
+      "properties": {
+        "carta": {
+          "title": "Carta",
+          "type": "string"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "posto": {
+          "title": "Posto",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "carta",
+        "corsia",
+        "posto"
+      ],
+      "title": "SchieraIn",
+      "type": "object"
+    },
     "SerieProva": {
       "description": "Duello sperimentale, in lobby (host): partita singola o serie al meglio delle tre,\na mazzi fissi oppure con il mercato fra una partita e l'altra.",
       "properties": {
@@ -781,10 +945,13 @@
       "arene_prova": "#/$defs/AreneProva",
       "assign_role": "#/$defs/AssignRole",
       "ban": "#/$defs/Ban",
+      "basi_piano": "#/$defs/BasiPiano",
+      "basi_prova": "#/$defs/BasiProva",
       "bid": "#/$defs/Bid",
       "cambio_mercato": "#/$defs/CambioMercato",
       "duello_mosse": "#/$defs/DuelloMosse",
       "join": "#/$defs/Join",
+      "mazzo_basi": "#/$defs/MazzoBasi",
       "mazzo_proprio": "#/$defs/MazzoProprio",
       "pass": "#/$defs/Pass",
       "pick": "#/$defs/Pick",
@@ -863,6 +1030,15 @@
     },
     {
       "$ref": "#/$defs/StaffettaProva"
+    },
+    {
+      "$ref": "#/$defs/BasiProva"
+    },
+    {
+      "$ref": "#/$defs/MazzoBasi"
+    },
+    {
+      "$ref": "#/$defs/BasiPiano"
     },
     {
       "$ref": "#/$defs/CambioMercato"

@@ -2,6 +2,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
+from app.basi_api import OrdineIn, SchieraIn, StatoBasiView
 from app.duello_api import MossaIn, StatoView
 from app.engine.models import Character, Model
 from app.rooms.models import RoomSettings, RoomView, TournamentView
@@ -123,6 +124,28 @@ class StaffettaProva(Model):
     attiva: bool
 
 
+class BasiProva(Model):
+    """Duello sperimentale, in lobby (host): Duello a basi al posto delle corsie (milestone 62)."""
+
+    type: Literal["basi_prova"] = "basi_prova"
+    attivo: bool
+
+
+class MazzoBasi(Model):
+    """Duello a basi, in lobby: il mio mazzo pronto."""
+
+    type: Literal["mazzo_basi"] = "mazzo_basi"
+    mazzo: str
+
+
+class BasiPiano(Model):
+    """Duello a basi: il mio piano del turno (segreto fino alla risoluzione)."""
+
+    type: Literal["basi_piano"] = "basi_piano"
+    schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
+    ordini: list[OrdineIn] = Field(default_factory=list, max_length=2)
+
+
 class CambioMercato(Model):
     """Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
     (entrambi None). Vale anche come «pronto per la partita dopo»."""
@@ -187,6 +210,9 @@ ClientMessage = Annotated[
     | RisveglioProva
     | AreneProva
     | StaffettaProva
+    | BasiProva
+    | MazzoBasi
+    | BasiPiano
     | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),
@@ -282,6 +308,22 @@ class DuelloAggiornamento(Model):
     giornata: int
 
 
+class BasiAggiornamento(Model):
+    """Il Duello a basi del giocatore (messaggio privato): plancia, eventi dell'ultimo turno."""
+
+    type: Literal["basi"] = "basi"
+    vista: StatoBasiView
+    eventi: list[dict[str, Any]]
+    scadenza: float
+    now: float
+    inviato: bool
+    avversario_pronto: bool
+    avversario: str
+    mazzi: list[str]  # [mio, suo]
+    rivincita: list[str]  # chi ha chiesto la rivincita
+    partita: int
+
+
 class ErrorMsg(Model):
     type: Literal["error"] = "error"
     code: str
@@ -290,6 +332,7 @@ class ErrorMsg(Model):
 
 ServerMessage = Annotated[
     Joined | RoomState | Mission | LotStarted | BidPlaced | PlayerPassed | LotWon | LotAssigned
-    | LotSkipped | AuctionFinished | TournamentResult | DuelloAggiornamento | QuizEsito | ErrorMsg,
+    | LotSkipped | AuctionFinished | TournamentResult | DuelloAggiornamento | BasiAggiornamento
+    | QuizEsito | ErrorMsg,
     Field(discriminator="type"),
 ]  # fmt: skip

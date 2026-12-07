@@ -26,6 +26,9 @@ export type Client =
   | RisveglioProva
   | AreneProva
   | StaffettaProva
+  | BasiProva
+  | MazzoBasi
+  | BasiPiano
   | CambioMercato
   | UpdateSettings;
 export type Type = "join";
@@ -92,10 +95,39 @@ export type Type18 = "arene_prova";
 export type Attive1 = boolean;
 export type Type19 = "staffetta_prova";
 export type Attiva = boolean;
-export type Type20 = "cambio_mercato";
+export type Type20 = "basi_prova";
+export type Attivo1 = boolean;
+export type Type21 = "mazzo_basi";
+export type Mazzo = string;
+export type Type22 = "basi_piano";
+/**
+ * @maxItems 7
+ */
+export type Schiera =
+  | []
+  | [SchieraIn]
+  | [SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn];
+export type Carta2 = string;
+export type Corsia1 = number;
+export type Posto = number;
+/**
+ * @maxItems 2
+ */
+export type Ordini = [] | [OrdineIn] | [OrdineIn, OrdineIn];
+export type Tipo2 = "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata";
+export type Uid = number;
+export type Bersaglio = number | null;
+export type Corsia2 = number | null;
+export type Posto1 = number | null;
+export type Type23 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type21 = "update_settings";
+export type Type24 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -251,16 +283,50 @@ export interface StaffettaProva {
   attiva: Attiva;
 }
 /**
+ * Duello sperimentale, in lobby (host): Duello a basi al posto delle corsie (milestone 62).
+ */
+export interface BasiProva {
+  type: Type20;
+  attivo: Attivo1;
+}
+/**
+ * Duello a basi, in lobby: il mio mazzo pronto.
+ */
+export interface MazzoBasi {
+  type: Type21;
+  mazzo: Mazzo;
+}
+/**
+ * Duello a basi: il mio piano del turno (segreto fino alla risoluzione).
+ */
+export interface BasiPiano {
+  type: Type22;
+  schiera: Schiera;
+  ordini: Ordini;
+}
+export interface SchieraIn {
+  carta: Carta2;
+  corsia: Corsia1;
+  posto: Posto;
+}
+export interface OrdineIn {
+  tipo: Tipo2;
+  uid: Uid;
+  bersaglio: Bersaglio;
+  corsia: Corsia2;
+  posto: Posto1;
+}
+/**
  * Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type20;
+  type: Type23;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type21;
+  type: Type24;
   settings: RoomSettings;
 }
 export interface RoomSettings {
