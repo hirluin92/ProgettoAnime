@@ -71,3 +71,13 @@ Due o tre partite con le arene attive. A ogni scelta segnate la situazione.
 | 2 | | | | Ponte / Porto | |
 
 Alla fine: ci sono state situazioni in cui il ponte era chiaramente meglio, e altre in cui lo era il porto? Il rivale ha usato il ponte a suo vantaggio?
+
+## Upgrade E: Staffetta 2 contro 2 (prova dedicata con quattro giocatori)
+Una o due partite. Alla fine copiate il riepilogo «corsie girate da ognuno».
+
+| Partita | Squadra 1 | Squadra 2 | Corsie girate (per giocatore) | Passaggi fatti | Chi non ha inciso, e perché |
+| --- | --- | --- | --- | --- | --- |
+| 1 | | | | | |
+| 2 | | | | | |
+
+Alla fine: ognuno ha avuto almeno un'occasione di cambiare una corsia? Il passaggio a 1 energia è stato usato, ed è servito? Chi aspettava il turno si annoiava?

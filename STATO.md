@@ -365,3 +365,12 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - Regole in `P.ARENA` (turno 3, costo 1, energia 1); luoghi `ponte`/`porto` in `luoghi.py`, esclusi dall'estrazione iniziale. La CPU euristica sceglie porto se è avanti al centro di 3 o più, altrimenti ponte.
 - Verificato nel browser: Anna tiene il centro, sceglie il ponte al turno 4, il centro diventa «Ponte», Lee attraversa al turno 5 e torna al turno 6. Test `test_duello_arene.py` (10), racconti in Vitest.
 - Da decidere col collaudo: se il ponte debba valere già nel turno della scelta; se 1 energia è il prezzo giusto.
+
+## Milestone 54 — Upgrade E «Staffetta 2 contro 2» (branch `milestone/54-staffetta`, sopra la 53)
+- In lobby l'host accende la staffetta: servono 4 giocatori esatti. Squadre in ordine di ingresso: host e terzo contro secondo e quarto. Il mazzo della squadra lo sceglie il primo dei due (i mazzi pronti vanno ai capitani).
+- Motore (resta a due lati): ogni lato ha due mani separate (`Lato.mano` di chi è di turno, `Lato.compagno` dell'altro), 3 carte a testa. Ai turni dispari gioca il primo, ai pari il secondo (`membro_attivo`); a ogni cambio entra il compagno con la sua mano e pesca lui.
+- Passaggio: `!passa|indice` dà una carta della propria mano al compagno per 1 energia (`P.STAFFETTA`), una per turno, non all'ultimo turno, non insieme alla stessa carta giocata. Il rivale vede solo che c'è stato un passaggio.
+- Criterio del piano («ognuno deve poter cambiare l'esito di una corsia»): il motore conta le corsie girate a favore della squadra nel turno di ognuno (`Stato.svolte`, evento `svolta`). Le mostra la plancia durante la partita e il riepilogo finale per ognuno dei quattro.
+- Stanza: `Giocatore.membri`, `Duello.membro_di`; chi non è di turno riceve la plancia con la sua mano e niente azioni; le mosse fuori turno sono rifiutate («tocca al tuo compagno»). In classifica e sul podio compare il capitano di ogni squadra; il riepilogo dice chi sta con chi.
+- Verificato nel browser con quattro origini (localhost, 127.0.0.1, 127.0.0.2, 127.0.0.3; per la prova servono `next dev -H 0.0.0.0` e i quattro indirizzi in `CORS_ORIGINS`): squadre giuste in lobby, mani separate, Anna passa Nami e al turno 2 Carlo la trova in mano, partita finita con il resoconto. Test `test_duello_staffetta.py` (7), racconti in Vitest.
+- Limiti noti: la serie a mercato in staffetta usa il mazzo del capitano (solo lui fa il cambio); il testo della rivincita dice ancora «tutti e due».
