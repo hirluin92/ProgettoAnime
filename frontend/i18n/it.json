@@ -1714,6 +1714,36 @@
       "descrizione": "Arena con tre corsie: Vulcano, Ghiaccio e Nebbia. Il rivale sta in alto, tu in basso.",
       "sospendi": "Ferma le onde",
       "attiva": "Muovi le onde"
+    },
+    "ui": {
+      "effettiPiste": "Effetti delle piste",
+      "toccaPista": "Tocca per illuminare la pista sull'arena",
+      "caduta": "Caduta",
+      "basiInPiedi": "{n} basi in piedi",
+      "vitaDi": "Vita {n} di {max}",
+      "potenza": "Potenza {n}",
+      "costo": "Costa {n}",
+      "abilita": "Abilità",
+      "passiva": "Passiva",
+      "manoRivale": "{n} in mano",
+      "energiaRivale": "{n} energia",
+      "mazzo": "Mazzo {n}",
+      "breve": {
+        "attacca": "Colpisce un nemico a scelta della corsia.",
+        "difendi": "Prende i colpi diretti a un alleato.",
+        "schiva": "Evita i colpi: vanno alla base.",
+        "sposta": "Va in una corsia vicina.",
+        "passa": "Esce e dona la sua vita a un alleato.",
+        "ritirata": "Torna in mano; +1 energia dopo."
+      },
+      "motivi": {
+        "giaOrdinata": "Ha già un ordine in questo turno.",
+        "finiti": "Hai già dato i {max} ordini del turno.",
+        "nessunNemico": "Nessun nemico in questa corsia.",
+        "nessunAlleato": "Nessun alleato in questa corsia.",
+        "schivaDiFila": "Ha schivato il turno scorso.",
+        "nessunPosto": "Nessun posto libero nelle corsie vicine."
+      }
     }
   }
 }

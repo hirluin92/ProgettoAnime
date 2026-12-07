@@ -28,9 +28,12 @@ const EFFETTI = "inkiri-arena-effetti";
  */
 export default function ArenaSantuario({
   segni,
+  fuoco = null,
   onErrore,
 }: {
   segni: SegnoArena[];
+  /** corsia da illuminare (0-2), o null */
+  fuoco?: number | null;
   onErrore?: () => void;
 }) {
   const tela = useRef<HTMLCanvasElement>(null);
@@ -42,6 +45,11 @@ export default function ArenaSantuario({
   const effettiRef = useRef(true);
   const [pronta, setPronta] = useState(false);
   const [errore, setErrore] = useState(false);
+  const motore = useRef<{
+    renderer: ReturnType<typeof createArenaRenderer>;
+    tempo: () => number;
+    ridisegna: () => void;
+  } | null>(null);
 
   useEffect(() => {
     const ridotti = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -141,10 +149,12 @@ export default function ArenaSantuario({
       sporco = true;
     };
     window.addEventListener("inkiri-arena-ridisegna", ridisegna);
+    motore.current = { renderer: renderer!, tempo: () => tempo, ridisegna };
     misura();
     frame = requestAnimationFrame(passo);
     return () => {
       vivo = false;
+      motore.current = null;
       cancelAnimationFrame(frame);
       osservatore.disconnect();
       canvas.removeEventListener("webglcontextlost", perso);
@@ -153,6 +163,14 @@ export default function ArenaSantuario({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // pista illuminata: con le onde ferme il tempo non scorre, quindi la luce va accesa subito
+  useEffect(() => {
+    const m = motore.current;
+    if (!m) return;
+    m.renderer.setFocus(fuoco === null ? 300 : CENTRI[fuoco], m.tempo(), effettiRef.current);
+    m.ridisegna();
+  }, [fuoco, pronta]);
 
   // nuovi segni (carte schierate, posti diversi): ricollocali al prossimo disegno
   const chiavi = segni.map((s) => s.chiave).join(",");

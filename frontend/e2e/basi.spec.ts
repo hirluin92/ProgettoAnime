@@ -57,7 +57,7 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
-  await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23] /);
+  await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23]\b/);
 
   // primo turno: una carta in campo, il piano si vede prima di confermare
   await page.locator("[data-testid^='basi-mano-']").first().click();
