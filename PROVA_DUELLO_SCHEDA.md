@@ -41,3 +41,13 @@ In lobby l'host sceglie «Come si gioca». Giocate **prima una serie a mazzi fis
 
 Per ogni cambio: **perché quella carta** (cosa era mancato nella partita prima), e se nella partita dopo ha **davvero** cambiato una corsia. La schermata finale mostra lo storico dei cambi accanto ai risultati.
 Alla fine: la serie con mercato vi ha fatto venire più voglia di rigiocare di quella a mazzi fissi? Sì / No / Uguale
+
+## Upgrade A: Tecniche dichiarate e finte (quando sarà online)
+Due partite con gli stessi mazzi: una con le tecniche spente, una accese (in lobby).
+Per ogni segnale di tecnica: **il difensore ha cambiato mossa?** (non ha giocato lì, ha spostato, ha rischiato) — e alla fine era vera o finta?
+
+| Turno | Chi prepara | Corsia | Vera/finta | Cosa ha fatto il difensore | Ha indovinato? |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+Alla fine: qualcuno ha preparato una finta **apposta** per tenere libera una corsia? Sì / No

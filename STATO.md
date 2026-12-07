@@ -338,3 +338,9 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - Schermata di fine partita: punteggio, storico «Partita N: vince X · fuori A, dentro B», esito della serie.
 - Regole pure in `app/duello/serie.py` (`PARTITE`, `RINFORZI`, `CAMBI_PER_PAUSA`); stanza in `manager.py` (`Room.serie`, messaggi `serie_prova`, `cambio_mercato`). Interfaccia `SerieProva.tsx`.
 - Verificato nel browser: serie con mercato giocata fino a 2–1, con un cambio di Bruno nello storico. Test `test_duello_serie.py`. Scheda di prova aggiornata con il confronto fissi/mercato.
+
+## Milestone 50 — Upgrade A «Tecniche dichiarate e finte» (branch `milestone/50-tecniche-finte`, sopra la 49)
+- In lobby l'host attiva o spegne le tecniche (confronto con/senza). Regole nella scheda `P.TECNICA`: dal turno 2 al 5, su una corsia dove hai già una carta, 1 energia, al massimo 2 a partita e una alla volta.
+- Il rivale vede il segnale («Tecnica di Anna: a fine turno N −3 al tuo più forte qui… se è vera») ma non se è vera. Vera: a fine del turno dopo −3 al nemico più forte della corsia. Finta: stesso costo, nessun effetto. Contro: nebbia, schivata, e se chi attacca non ha più carte in quella corsia la tecnica svanisce.
+- Motore: azione `!tecnica|1` (vera) / `!tecnica|0` (finta), `Stato.dichiarazioni`, eventi `dichiara`, `tecnica`, `finta`, `tecnica_svanita`. Vista: `tecniche` (con `vera` solo per chi l'ha preparata) e `tecnica` (dove puoi prepararla).
+- Verificato nel browser: preparazione al turno 3, Anna vede «la tua tecnica (vera)», Bruno vede solo il segnale. L'effetto a fine turno è verificato con i test e con una stanza simulata (eventi arrivano a entrambi); il racconto con Vitest (`lib/duelloProva.test.ts`, alias `@/` aggiunto a `vitest.config.ts`).
