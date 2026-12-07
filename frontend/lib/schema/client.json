@@ -51,6 +51,44 @@
       "title": "Bid",
       "type": "object"
     },
+    "CambioMercato": {
+      "description": "Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno\n(entrambi None). Vale anche come \u00abpronto per la partita dopo\u00bb.",
+      "properties": {
+        "type": {
+          "const": "cambio_mercato",
+          "default": "cambio_mercato",
+          "title": "Type",
+          "type": "string"
+        },
+        "tolta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tolta"
+        },
+        "presa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Presa"
+        }
+      },
+      "required": ["type", "tolta", "presa"],
+      "title": "CambioMercato",
+      "type": "object"
+    },
     "DuelloMosse": {
       "description": "Le carte giocate in questo turno del duello (segrete fino alla rivelazione).",
       "properties": {
@@ -476,6 +514,25 @@
       "title": "RoomSettings",
       "type": "object"
     },
+    "SerieProva": {
+      "description": "Duello sperimentale, in lobby (host): partita singola o serie al meglio delle tre,\na mazzi fissi oppure con il mercato fra una partita e l'altra.",
+      "properties": {
+        "type": {
+          "const": "serie_prova",
+          "default": "serie_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": ["singola", "fissi", "mercato"],
+          "title": "Tipo",
+          "type": "string"
+        }
+      },
+      "required": ["type", "tipo"],
+      "title": "SerieProva",
+      "type": "object"
+    },
     "Spectate": {
       "properties": {
         "type": {
@@ -542,6 +599,7 @@
       "assign_role": "#/$defs/AssignRole",
       "ban": "#/$defs/Ban",
       "bid": "#/$defs/Bid",
+      "cambio_mercato": "#/$defs/CambioMercato",
       "duello_mosse": "#/$defs/DuelloMosse",
       "join": "#/$defs/Join",
       "mazzo_proprio": "#/$defs/MazzoProprio",
@@ -551,6 +609,7 @@
       "quiz_lobby": "#/$defs/QuizLobby",
       "quiz_risposta": "#/$defs/QuizRisposta",
       "rivincita": "#/$defs/Rivincita",
+      "serie_prova": "#/$defs/SerieProva",
       "spectate": "#/$defs/Spectate",
       "start": "#/$defs/Start",
       "update_settings": "#/$defs/UpdateSettings",
@@ -603,6 +662,12 @@
     },
     {
       "$ref": "#/$defs/MazzoProprio"
+    },
+    {
+      "$ref": "#/$defs/SerieProva"
+    },
+    {
+      "$ref": "#/$defs/CambioMercato"
     },
     {
       "$ref": "#/$defs/UpdateSettings"

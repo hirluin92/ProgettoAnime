@@ -1441,6 +1441,39 @@
     "pendSalto": "{nome} → corsia {n} (+{costo} energia)",
     "pendForma": "{nome} (+{costo} energia)",
     "pendAnnuncio": "{nome} annunciato per il turno dopo",
-    "pendScambio": "{nome} annunciato: scambio {a} ↔ {b}"
+    "pendScambio": "{nome} annunciato: scambio {a} ↔ {b}",
+    "serie": {
+      "titolo": "Come si gioca",
+      "tipi": {
+        "singola": "Partita singola",
+        "fissi": "Serie al meglio delle tre · mazzi fissi",
+        "mercato": "Serie al meglio delle tre · con mercato"
+      },
+      "spiegaTipi": {
+        "singola": "Una partita; la rivincita inverte i mazzi.",
+        "fissi": "Tre partite con gli stessi mazzi: chi ne vince due vince la serie.",
+        "mercato": "Fra una partita e l'altra compaiono tre rinforzi, uguali per entrambi: ognuno può fare un cambio (toglie una sua carta e prende un rinforzo). Le scelte restano segrete fino alla partita dopo."
+      },
+      "scelta": "Si gioca: {tipo}",
+      "intestazione": "Serie al meglio delle tre",
+      "punteggio": "{a} {va} – {vb} {b}",
+      "partita": "Partita {n}: {esito}",
+      "vince": "vince {nome}",
+      "pari": "pareggio",
+      "cambio": "{nome}: fuori {tolta}, dentro {presa}",
+      "nessunCambio": "nessun cambio",
+      "rinforzi": "Rinforzi (uguali per entrambi)",
+      "togli": "Quale tua carta esce?",
+      "prendi": "Quale rinforzo entra?",
+      "faiCambio": "Fai il cambio e gioca la prossima",
+      "senzaCambio": "Nessun cambio, gioca la prossima",
+      "prossima": "Gioca la partita {n}",
+      "pronto": "Hai scelto: aspetto {nome}…",
+      "altroPronto": "{nome} ha già scelto.",
+      "vintaDa": "Serie vinta da {nome}!",
+      "serieParI": "Serie finita in parità.",
+      "nuova": "Nuova serie (mazzi invertiti)",
+      "domanda": "Per la scheda di prova: quale cambio ha deciso davvero la partita dopo?"
+    }
   }
 }

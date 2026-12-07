@@ -144,6 +144,23 @@
       "title": "BidPlaced",
       "type": "object"
     },
+    "CambioSerieView": {
+      "properties": {
+        "giocatore": {
+          "title": "Giocatore",
+          "type": "string"
+        },
+        "tolta": {
+          "$ref": "#/$defs/CartaView"
+        },
+        "presa": {
+          "$ref": "#/$defs/CartaView"
+        }
+      },
+      "required": ["giocatore", "tolta", "presa"],
+      "title": "CambioSerieView",
+      "type": "object"
+    },
     "CartaView": {
       "properties": {
         "id": {
@@ -1033,6 +1050,36 @@
       "title": "OpzioneChat",
       "type": "object"
     },
+    "PartitaSerieView": {
+      "properties": {
+        "numero": {
+          "title": "Numero",
+          "type": "integer"
+        },
+        "vincitore": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vincitore"
+        },
+        "cambi": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CambioSerieView"
+          },
+          "title": "Cambi",
+          "type": "array"
+        }
+      },
+      "required": ["numero", "vincitore", "cambi"],
+      "title": "PartitaSerieView",
+      "type": "object"
+    },
     "Passiva": {
       "properties": {
         "nome": {
@@ -1877,6 +1924,23 @@
           "title": "Mazzi Prova",
           "type": "array"
         },
+        "serie_tipo": {
+          "default": "singola",
+          "enum": ["singola", "fissi", "mercato"],
+          "title": "Serie Tipo",
+          "type": "string"
+        },
+        "serie": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SerieView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -1914,6 +1978,8 @@
         "quiz",
         "rivincita",
         "mazzi_prova",
+        "serie_tipo",
+        "serie",
         "streamer_channel",
         "server_time"
       ],
@@ -1961,6 +2027,91 @@
       },
       "required": ["tipo", "lato", "corsia", "verso", "da", "scade", "fonte"],
       "title": "SegnaleView",
+      "type": "object"
+    },
+    "SerieView": {
+      "description": "Duello sperimentale: la serie al meglio delle tre in corso (upgrade D).",
+      "properties": {
+        "tipo": {
+          "enum": ["fissi", "mercato"],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "vittorie": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Vittorie",
+          "type": "object"
+        },
+        "partite": {
+          "items": {
+            "$ref": "#/$defs/PartitaSerieView"
+          },
+          "title": "Partite",
+          "type": "array"
+        },
+        "finita": {
+          "title": "Finita",
+          "type": "boolean"
+        },
+        "vincitore": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vincitore"
+        },
+        "mercato": {
+          "default": false,
+          "title": "Mercato",
+          "type": "boolean"
+        },
+        "rinforzi": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CartaView"
+          },
+          "title": "Rinforzi",
+          "type": "array"
+        },
+        "pronti": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Pronti",
+          "type": "array"
+        },
+        "mazzi": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/CartaView"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "title": "Mazzi",
+          "type": "object"
+        }
+      },
+      "required": [
+        "tipo",
+        "vittorie",
+        "partite",
+        "finita",
+        "vincitore",
+        "mercato",
+        "rinforzi",
+        "pronti",
+        "mazzi"
+      ],
+      "title": "SerieView",
       "type": "object"
     },
     "SpecchioCard": {

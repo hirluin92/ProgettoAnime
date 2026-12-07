@@ -207,6 +207,18 @@ export type Tolte = string[];
 export type Aggiunte = string[];
 export type Versioni = CartaView[];
 export type MazziProva = MazzoProvaView[];
+export type SerieTipo = "singola" | "fissi" | "mercato";
+export type Tipo = "fissi" | "mercato";
+export type Numero = number;
+export type Vincitore1 = string | null;
+export type Giocatore1 = string;
+export type Cambi = CambioSerieView[];
+export type Partite = PartitaSerieView[];
+export type Finita = boolean;
+export type Vincitore2 = string | null;
+export type Mercato = boolean;
+export type Rinforzi = CartaView[];
+export type Pronti = string[];
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -258,11 +270,11 @@ export type Mod = number;
 export type Corsie = IstanzaView[][][];
 export type Totali1 = number[][];
 export type CorsieVinte1 = number[];
-export type Finita = boolean;
-export type Vincitore1 = number | null;
+export type Finita1 = boolean;
+export type Vincitore3 = number | null;
 export type Prova1 = boolean;
 export type Riserva = number;
-export type Tipo = string;
+export type Tipo1 = string;
 export type Lato1 = number;
 export type Corsia1 = number;
 export type Verso = number | null;
@@ -336,6 +348,8 @@ export interface RoomView {
   quiz: QuizView | null;
   rivincita: Rivincita;
   mazzi_prova: MazziProva;
+  serie_tipo: SerieTipo;
+  serie: SerieView | null;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -597,6 +611,36 @@ export interface CartaView {
   dal_turno: DalTurno;
 }
 /**
+ * Duello sperimentale: la serie al meglio delle tre in corso (upgrade D).
+ */
+export interface SerieView {
+  tipo: Tipo;
+  vittorie: Vittorie1;
+  partite: Partite;
+  finita: Finita;
+  vincitore: Vincitore2;
+  mercato: Mercato;
+  rinforzi: Rinforzi;
+  pronti: Pronti;
+  mazzi: Mazzi;
+}
+export interface Vittorie1 {
+  [k: string]: number;
+}
+export interface PartitaSerieView {
+  numero: Numero;
+  vincitore: Vincitore1;
+  cambi: Cambi;
+}
+export interface CambioSerieView {
+  giocatore: Giocatore1;
+  tolta: CartaView;
+  presa: CartaView;
+}
+export interface Mazzi {
+  [k: string]: CartaView[];
+}
+/**
  * Missione segreta del giocatore (messaggio privato).
  */
 export interface Mission {
@@ -685,8 +729,8 @@ export interface StatoView {
   corsie: Corsie;
   totali: Totali1;
   corsie_vinte: CorsieVinte1;
-  finita: Finita;
-  vincitore: Vincitore1;
+  finita: Finita1;
+  vincitore: Vincitore3;
   prova: Prova1;
   riserva: Riserva;
   segnali: Segnali;
@@ -711,7 +755,7 @@ export interface IstanzaView {
  * Duello sperimentale: un segnale pubblico (lo vedono entrambi i giocatori).
  */
 export interface SegnaleView {
-  tipo: Tipo;
+  tipo: Tipo1;
   lato: Lato1;
   corsia: Corsia1;
   verso: Verso;

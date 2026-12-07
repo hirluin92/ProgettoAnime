@@ -21,6 +21,8 @@ export type Client =
   | Rivincita
   | VersioneProva
   | MazzoProprio
+  | SerieProva
+  | CambioMercato
   | UpdateSettings;
 export type Type = "join";
 export type Name = string;
@@ -101,7 +103,12 @@ export type Type14 = "mazzo_proprio";
 export type ProfileId = string;
 export type Indice = number | null;
 export type Tieni = string | null;
-export type Type15 = "update_settings";
+export type Type15 = "serie_prova";
+export type Tipo1 = "singola" | "fissi" | "mercato";
+export type Type16 = "cambio_mercato";
+export type Tolta = string | null;
+export type Presa = string | null;
+export type Type17 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -219,8 +226,25 @@ export interface MazzoProprio {
   indice: Indice;
   tieni: Tieni;
 }
-export interface UpdateSettings {
+/**
+ * Duello sperimentale, in lobby (host): partita singola o serie al meglio delle tre,
+ * a mazzi fissi oppure con il mercato fra una partita e l'altra.
+ */
+export interface SerieProva {
   type: Type15;
+  tipo: Tipo1;
+}
+/**
+ * Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
+ * (entrambi None). Vale anche come «pronto per la partita dopo».
+ */
+export interface CambioMercato {
+  type: Type16;
+  tolta: Tolta;
+  presa: Presa;
+}
+export interface UpdateSettings {
+  type: Type17;
   settings: RoomSettings;
 }
 export interface RoomSettings {

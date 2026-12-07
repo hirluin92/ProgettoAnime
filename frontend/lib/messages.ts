@@ -48,6 +48,8 @@ export type ClientMsg =
   | { type: "quiz_lobby" }
   | { type: "rivincita" }
   | { type: "versione_prova"; carta: string }
+  | { type: "serie_prova"; tipo: "singola" | "fissi" | "mercato" }
+  | { type: "cambio_mercato"; tolta: string | null; presa: string | null }
   | { type: "mazzo_proprio"; profile_id?: string; indice: number | null; tieni?: string | null }
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }
   | { type: "update_settings"; settings: import("./types/server").RoomSettings };
