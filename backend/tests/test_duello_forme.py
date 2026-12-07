@@ -43,7 +43,7 @@ def test_le_regole_stanno_nella_scheda_della_famiglia() -> None:
     assert P.versioni(P.LUFFY) == [P.LUFFY, P.GEAR4, P.GEAR5]
 
 
-@pytest.mark.parametrize("versione", [P.LUFFY, P.GEAR4, P.GEAR5])
+@pytest.mark.parametrize("versione", P.tutte_le_versioni())
 def test_mazzi_pronti_validi_con_ogni_versione(versione: str) -> None:
     for m in P.ORDINE_MAZZI:
         ids = P.con_versione(P.MAZZI_PRONTI[m][1], versione)
@@ -265,8 +265,8 @@ def test_ogni_giocatore_sceglie_la_sua_versione_in_lobby(tmp_path) -> None:  # t
             await mgr.connect(room, p, Sock())
         vista = room.view()
         assert [m.versione for m in vista.mazzi_prova] == [P.LUFFY, P.LUFFY]
-        assert [c.id for c in vista.mazzi_prova[0].versioni] == P.versioni(P.LUFFY)
-        assert [c.costo for c in vista.mazzi_prova[0].versioni] == [3, 5, 6]
+        assert [c.id for c in vista.mazzi_prova[0].versioni] == P.tutte_le_versioni()
+        assert [c.costo for c in vista.mazzi_prova[0].versioni][:3] == [3, 5, 6]
 
         await mgr.handle(room, ospite.id, VersioneProva(carta=P.GEAR5))
         vista = room.view()

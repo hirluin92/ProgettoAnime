@@ -44,6 +44,10 @@ EVENTI_RACCONTATI = frozenset(
         "preavviso",
         "decaduto",
         "temporale",
+        "colpo",
+        "orgoglio",
+        "condivisione",
+        "chakra",
     }
 )
 

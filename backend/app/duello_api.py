@@ -129,10 +129,14 @@ class AzioneFormaView(Model):
     """Duello sperimentale: un'azione di forma che puoi fare in questo turno."""
 
     uid: int
-    forma: str  # gear4 | gear5
+    forma: str  # azione della scheda: gear4, gear5, super_saiyan, ...
     costo: int
-    corsie: list[int] = []  # gear4: dove può stare dopo la trasformazione
-    bersagli: list[int] = []  # gear5: carte che si possono scambiare
+    nome: str = ""  # nome della forma, es. «Super Saiyan»
+    potenza: int = 0  # potenza della forma raggiunta
+    effetto: str = "-"  # salto | scambio | colpo | orgoglio | condivisione | energia | -
+    preavviso: bool = False  # si annuncia e si completa il turno dopo
+    corsie: list[int] = []  # salto: dove può stare dopo la trasformazione
+    bersagli: list[int] = []  # scambio: carte che si possono scambiare
 
 
 class StatoView(Model):
@@ -272,6 +276,8 @@ def eventi_per_lato(
             if prova:  # la forma raggiunta sul campo ha la scheda evoluta, non quella diretta
                 c = carta_evoluta(c) if e["t"] == "forma" else carta_prova(c)
             e["carta_view"] = vista_carta(c).model_dump()
+        if prova and isinstance(e.get("forma"), str) and e["forma"] in FORME:
+            e["nome_forma"] = _tutte()[e["forma"]][0].forma or ""
         if e.get("t") == "punteggi":
             e["corsie"] = [[t[lato], t[1 - lato]] for t in e["corsie"]]
         if e.get("t") == "fine":

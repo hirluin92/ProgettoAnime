@@ -189,8 +189,7 @@ class Room:
                     versioni=[]  # col mazzo salvato la versione è quella del mazzo
                     if proprio or not versione
                     else [
-                        vista_carta(P.carta_prova(_tutte()[v][0]))
-                        for v in P.versioni(P.FAMIGLIA_DI[versione])
+                        vista_carta(P.carta_prova(_tutte()[v][0])) for v in P.tutte_le_versioni()
                     ],
                     proprio=proprio[0] if proprio else None,
                     tolte=proprio[2] if proprio else [],

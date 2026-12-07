@@ -441,8 +441,12 @@ def _base_pronta(stato: Stato, lato: int, opz: list[str], forma: P.Forma) -> Ist
     i = _istanza(stato, lato, uid)
     if i is None or i.carta.id != _base_di(forma.id):
         raise MossaNonValida("serve la carta base in campo")
-    if i.turno >= stato.turno:
-        raise MossaNonValida("una forma non si attiva nel turno in cui la base entra")
+    if stato.turno - i.turno < forma.attesa:
+        raise MossaNonValida(
+            "una forma non si attiva nel turno in cui la base entra"
+            if forma.attesa == 1
+            else f"questa forma vuole la base in campo da {forma.attesa} turni"
+        )
     if any(p.uid == uid for p in stato.preavvisi):
         raise MossaNonValida("una forma è già annunciata")
     return i
@@ -467,9 +471,17 @@ def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
         if any(p.uid == i.uid for p in stato.preavvisi):
             continue
         for f in fam.forme:
-            if not _finestra(stato, f):
+            if not _finestra(stato, f) or stato.turno - i.turno < f.attesa:
                 continue
-            a: dict[str, Any] = {"uid": i.uid, "forma": f.azione, "costo": f.supplemento}
+            a: dict[str, Any] = {
+                "uid": i.uid,
+                "forma": f.azione,
+                "costo": f.supplemento,
+                "nome": stato.forme[f.id].forma or f.id,
+                "potenza": f.potenza_evoluta,
+                "effetto": f.effetto_evoluzione,
+                "preavviso": f.preavviso,
+            }
             if f.effetto_evoluzione == "salto":
                 a["corsie"] = [k for k in range(CORSIE) if abs(k - i.corsia) <= 1]
             elif f.effetto_evoluzione == "scambio":
@@ -666,10 +678,13 @@ def _movimenti(
             base = _istanza(stato, s, p.uid)
             if base is not None and base.carta.id == _base_di(p.forma):
                 _trasforma(stato, base, forme[p.forma], ev)
+                _effetto_evoluzione(stato, base, P.FORME[p.forma], base.corsia, mossi, ev)
                 if p.scambio and P.FORME[p.forma].effetto_evoluzione == "scambio":
                     a, b = (_istanza(stato, s, u) for u in p.scambio)
                     if a is None or b is None or a.corsia == b.corsia:
-                        ev.append({"t": "scambio_saltato", "lato": s, "uid": p.uid})
+                        ev.append(
+                            {"t": "scambio_saltato", "lato": s, "uid": p.uid, "forma": p.forma}
+                        )
                     else:  # lo scambio libera i due posti insieme: si fa anche su corsie piene
                         ca, cb = a.corsia, b.corsia
                         stato.corsie[ca][s].remove(a)
@@ -678,7 +693,7 @@ def _movimenti(
                         stato.corsie[cb][s].append(a)
                         stato.corsie[ca][s].append(b)
                         mossi |= {a.uid, b.uid}
-                        ev.append({"t": "scambio", "lato": s, "uid": p.uid,
+                        ev.append({"t": "scambio", "lato": s, "uid": p.uid, "forma": p.forma,
                                    "carte": [a.uid, b.uid], "corsie": [ca, cb]})  # fmt: skip
         for _, tipo, opz, corsia in sorted(azioni.get(s, []), key=lambda a: a[0]):
             if tipo == "!transito":
@@ -709,9 +724,38 @@ def _movimenti(
                     )
                     continue
                 _trasforma(stato, base, forme[f.id], ev)
-                if f.effetto_evoluzione == "salto" and base.uid not in mossi:
-                    if _sposta(stato, base, corsia, "salto", ev):
-                        mossi.add(base.uid)
+                _effetto_evoluzione(stato, base, f, corsia, mossi, ev)
+
+
+def _effetto_evoluzione(
+    stato: Stato, i: Istanza, f: P.Forma, corsia: int, mossi: set[int], ev: list[dict[str, Any]]
+) -> None:
+    """L'effetto della forma raggiunta sul campo (lo «scambio» lo gestisce il preavviso)."""
+    eff = f.effetto_evoluzione
+    if eff == "salto" and i.uid not in mossi:
+        if _sposta(stato, i, corsia, "salto", ev):
+            mossi.add(i.uid)
+    elif eff == "colpo":
+        bers: list[dict[str, Any]] = []
+        nemici = _forti(stato, _nemici(stato, i, True))
+        if nemici:
+            _riduci(stato, nemici[0], 2, i, bers)
+        ev.append({"t": "colpo", "lato": i.lato, "uid": i.uid, "corsia": i.corsia, "bers": bers})
+    elif eff == "orgoglio":
+        mia = potenza(stato, i)
+        sfida = any(potenza(stato, n) > mia for n in stato.corsie[i.corsia][altro(i.lato)])
+        if sfida:
+            i.mod += 2
+        ev.append({"t": "orgoglio", "lato": i.lato, "uid": i.uid, "attivo": sfida})
+    elif eff == "condivisione":
+        alleati = [a for a in stato.corsie[i.corsia][i.lato] if a is not i]
+        for a in alleati:
+            a.mod += 1
+        ev.append({"t": "condivisione", "lato": i.lato, "uid": i.uid,
+                   "bers": [{"uid": a.uid, "delta": 1} for a in alleati]})  # fmt: skip
+    elif eff == "energia":
+        stato.lati[i.lato].energia_prossima += 1
+        ev.append({"t": "chakra", "lato": i.lato, "uid": i.uid})
 
 
 def _temporali(stato: Stato, ev: list[dict[str, Any]]) -> None:
@@ -801,7 +845,7 @@ def gioca_turno(
                 attivi[p.lato] = p
             else:
                 stato.preavvisi.remove(p)
-                ev.append({"t": "decaduto", "lato": p.lato, "uid": p.uid})
+                ev.append({"t": "decaduto", "lato": p.lato, "uid": p.uid, "forma": p.forma})
     mosse = {0: mosse0, 1: mosse1}
     giocate: dict[int, dict[str, Carta]] = {}
     scelte: dict[int, list[tuple[str, int, list[str]]]] = {}

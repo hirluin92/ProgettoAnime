@@ -83,6 +83,12 @@ def descr_mossa(eff: str, m: int) -> str:
         "posto libero.",
         "gear5": "Forma: potenza 7. Dopo il preavviso può scambiare di corsia due tue carte in "
         "corsie diverse (anche Luffy).",
+        "evolve": "Dal turno dopo l'ingresso può trasformarsi sul campo: tocca «Forme».",
+        "super_saiyan": "Forma: trasformandosi dà −2 al nemico più forte della corsia.",
+        "ultra_istinto": "Forma annunciata il turno prima: schiva la prima riduzione.",
+        "super_saiyan_blue": "Forma: +2 se nella corsia c'è un nemico più forte.",
+        "eremita": "Forma: dopo due turni fermo si trasforma gratis e dà +1 energia al turno dopo.",
+        "kurama": "Forma: trasformandosi dà +1 a ogni altro alleato della corsia.",
         "diretta": "Forma giocata dalla mano: entra già trasformata nella corsia scelta, senza "
         "salto, preavviso né scambio.",
         "trappola": "Al rivelarsi: trappola in una corsia vicina. Nel turno dopo la prima carta "

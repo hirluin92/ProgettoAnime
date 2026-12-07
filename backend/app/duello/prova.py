@@ -27,11 +27,21 @@ class Forma:
     supplemento: int  # energia aggiuntiva
     preavviso: bool  # True: si annuncia il turno prima e il supplemento si riserva al turno dopo
     potenza_evoluta: int
-    effetto_evoluzione: str  # «salto» (corsia adiacente) | «scambio» (due alleati) | «-»
+    # effetto al trasformarsi sul campo:
+    #   «salto»: la forma può balzare in una corsia adiacente (es. Gear 4)
+    #   «scambio»: dopo il preavviso scambia di corsia due alleati (es. Gear 5)
+    #   «colpo»: −2 al nemico più forte della corsia (es. Super Saiyan)
+    #   «orgoglio»: +2 se nella corsia c'è un nemico più forte della forma (es. Super Saiyan Blue)
+    #   «condivisione»: +1 a ogni altro alleato della corsia (es. Modalità Kurama)
+    #   «energia»: +1 energia al turno dopo (es. Modalità Eremita)
+    #   «-»: nessuno
+    effetto_evoluzione: str
     # ingresso diretto dalla mano
     costo_diretto: int
     potenza_diretta: int
-    effetto_diretto: str = "-"  # nessun salto, preavviso o scambio
+    effetto_diretto: str = "-"  # per ora nessuna forma ha un effetto quando entra dalla mano
+    attesa: int = 1  # turni in campo della base prima di poter evolvere (Eremita: 2)
+    passiva: str = "-"  # passiva della forma, con entrambe le strade (es. «dodge»: schiva)
 
 
 @dataclass(frozen=True)
@@ -40,11 +50,20 @@ class Famiglia:
     costo: int  # scheda della base nel Duello sperimentale
     potenza: int
     forme: tuple[Forma, ...]
+    mossa: str = "evolve"  # testo della base (Luffy: «capitano»)
 
 
 LUFFY = "monkey-d-luffy"
 GEAR4 = "monkey-d-luffy--gear-4"
 GEAR5 = "monkey-d-luffy--gear-5"
+GOKU = "son-goku"
+SUPER_SAIYAN = "son-goku--super-saiyan"
+ULTRA_ISTINTO = "son-goku--ultra-istinto"
+VEGETA = "vegeta"
+SUPER_SAIYAN_BLUE = "vegeta--super-saiyan-blue"
+NARUTO = "naruto-uzumaki"
+EREMITA = "naruto-uzumaki--eremita"
+KURAMA = "naruto-uzumaki--modalita-kurama"
 
 FAMIGLIE: dict[str, Famiglia] = {
     LUFFY: Famiglia(
@@ -58,6 +77,48 @@ FAMIGLIE: dict[str, Famiglia] = {
             Forma(GEAR5, "gear5", dal_turno=5, supplemento=3, preavviso=True,
                   potenza_evoluta=7, effetto_evoluzione="scambio",
                   costo_diretto=6, potenza_diretta=10),  # 10: valore da collaudare
+        ),
+        mossa="capitano",
+    ),
+    # Secondo gruppo (piano del Duello, punto 3): valori di prova, da collaudare.
+    # Goku: Super Saiyan subito e colpisce; Ultra Istinto si vede arrivare ma schiva.
+    GOKU: Famiglia(
+        base=GOKU,
+        costo=3,
+        potenza=4,
+        forme=(
+            Forma(SUPER_SAIYAN, "super_saiyan", dal_turno=3, supplemento=2, preavviso=False,
+                  potenza_evoluta=7, effetto_evoluzione="colpo",
+                  costo_diretto=5, potenza_diretta=7),
+            Forma(ULTRA_ISTINTO, "ultra_istinto", dal_turno=5, supplemento=3, preavviso=True,
+                  potenza_evoluta=8, effetto_evoluzione="-",
+                  costo_diretto=6, potenza_diretta=9, passiva="dodge"),
+        ),
+    ),
+    # Vegeta: una forma sola, che rende di più contro chi è più forte.
+    VEGETA: Famiglia(
+        base=VEGETA,
+        costo=3,
+        potenza=5,
+        forme=(
+            Forma(SUPER_SAIYAN_BLUE, "super_saiyan_blue", dal_turno=4, supplemento=2,
+                  preavviso=False, potenza_evoluta=8, effetto_evoluzione="orgoglio",
+                  costo_diretto=5, potenza_diretta=8),
+        ),
+    ),
+    # Naruto: Eremita chiede pazienza (due turni fermo) invece di energia; Kurama dà forza
+    # alla corsia.
+    NARUTO: Famiglia(
+        base=NARUTO,
+        costo=2,
+        potenza=3,
+        forme=(
+            Forma(EREMITA, "eremita", dal_turno=3, supplemento=0, preavviso=False,
+                  potenza_evoluta=6, effetto_evoluzione="energia",
+                  costo_diretto=4, potenza_diretta=6, attesa=2),
+            Forma(KURAMA, "kurama", dal_turno=5, supplemento=3, preavviso=False,
+                  potenza_evoluta=8, effetto_evoluzione="condivisione",
+                  costo_diretto=5, potenza_diretta=8),
         ),
     ),
 }  # fmt: skip
@@ -136,22 +197,34 @@ def versioni(famiglia: str) -> list[str]:
 
 
 def con_versione(ids: list[str], versione: str) -> list[str]:
-    """Il mazzo pronto con la versione scelta al posto di quella della stessa famiglia."""
-    fam = FAMIGLIA_DI.get(versione)
-    if fam is None:
+    """Il mazzo pronto con la versione scelta (di qualsiasi famiglia) al posto della sua carta
+    di famiglia: nei mazzi pronti c'è un posto per una famiglia con le forme."""
+    if versione not in FAMIGLIA_DI:
         raise ValueError(f"versione sconosciuta: {versione}")
-    return [versione if FAMIGLIA_DI.get(c) == fam else c for c in ids]
+    out, messo = [], False
+    for c in ids:
+        if c in FAMIGLIA_DI and not messo:
+            out.append(versione)
+            messo = True
+        elif c != versione:
+            out.append(c)
+    return out
+
+
+def tutte_le_versioni() -> list[str]:
+    """Tutte le versioni che si possono mettere nel posto di famiglia dei mazzi pronti."""
+    return [v for fam in FAMIGLIE for v in versioni(fam)]
 
 
 def carta_prova(c: Carta) -> Carta:
     """La carta con la sua scheda dedicata (una forma: la versione da giocare dalla mano)."""
     fam = FAMIGLIE.get(c.id)
     if fam is not None:
-        return replace(c, costo=fam.costo, potenza=fam.potenza, mossa="capitano", passiva="-")
+        return replace(c, costo=fam.costo, potenza=fam.potenza, mossa=fam.mossa, passiva="-")
     f = FORME.get(c.id)
     if f is not None:
         return replace(
-            c, costo=f.costo_diretto, potenza=f.potenza_diretta, mossa="diretta", passiva="-"
+            c, costo=f.costo_diretto, potenza=f.potenza_diretta, mossa="diretta", passiva=f.passiva
         )
     s = SCHEDE.get(c.id)
     if s is None:
@@ -162,7 +235,9 @@ def carta_prova(c: Carta) -> Carta:
 def carta_evoluta(c: Carta) -> Carta:
     """La forma raggiunta evolvendo la base sul campo (il costo è il supplemento)."""
     f = FORME[c.id]
-    return replace(c, costo=f.supplemento, potenza=f.potenza_evoluta, mossa=f.azione, passiva="-")
+    return replace(
+        c, costo=f.supplemento, potenza=f.potenza_evoluta, mossa=f.azione, passiva=f.passiva
+    )
 
 
 def conflitti(ids: list[str]) -> list[str]:
