@@ -165,7 +165,7 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
 
-  // confermare senza ordini con una carta in campo: prima l'avviso, «Torna al turno» non conferma
+  // confermare senza ordini con una carta in campo: prima l'avviso, «Indietro» non conferma
   await page.getByTestId("basi-conferma").click();
   await expect(page.getByTestId("basi-avviso")).toContainText("senza effettuare azioni");
   await page.getByTestId("basi-avviso-indietro").click();

@@ -484,8 +484,8 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   intero. Gli ordini sono pulsanti con icona e spiegazione breve; se un ordine è spento, la riga dice
   perché (`motivoOrdine`). «Conferma il turno» resta fisso in fondo sopra la barra del telefono.
 - Se confermi senza aver dato ordini, ma almeno una carta in campo poteva riceverne uno, compare
-  l'avviso «Sicuro di voler passare il turno senza effettuare azioni?», con «Torna al turno» e
-  «Conferma comunque» (`AvvisoSenzaOrdini`). Al primo turno, senza carte in campo, non compare. Nei
+  l'avviso «Sicuro di voler passare il turno senza effettuare azioni?», con «Indietro» e
+  «Conferma» (`AvvisoSenzaOrdini`). Al primo turno, senza carte in campo, non compare. Nei
   test e2e si conferma con `confermaTurno(page)`, che chiude l'avviso.
 - Il racconto del turno (`raccontoRicco`) ha icone per tipo, il colore di chi agisce e i danni in
   grassetto.
