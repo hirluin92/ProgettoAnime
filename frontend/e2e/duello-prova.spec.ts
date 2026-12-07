@@ -18,7 +18,7 @@ test("Duello sperimentale: mazzi pronti, segnale visto dal rivale, mosse in due 
   browser,
 }) => {
   test.setTimeout(120_000);
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto("/");
   await page.getByLabel("Il tuo nome").fill("Anna");
@@ -77,6 +77,14 @@ test("Duello sperimentale: mazzi pronti, segnale visto dal rivale, mosse in due 
   await expect(page.getByTestId(`segnali-${segnale}`).getByTestId("segnale")).toContainText(
     / tu[ao]/,
   );
+
+  // l'arena «Santuario della marea»: le carte in campo e i luoghi con i totali
+  await page.getByTestId("mostra-arena-3d").click();
+  await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("arena-carta").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("segno-3d-luogo-0")).toBeVisible();
+  await page.getByTestId("mostra-arena-3d").click();
+  await expect(page.getByTestId("arene-3d")).toHaveCount(0);
   await ctx.close();
   await guest.ctx.close();
 });

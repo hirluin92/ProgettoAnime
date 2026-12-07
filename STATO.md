@@ -450,4 +450,14 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   che resterebbe persa: i programmi non compilano più (errore `null`).
 - I 12 ritratti incorporati nel file del committente non sono stati copiati: le immagini restano
   collegate da AniList.
-- Il Duello normale («Arena 3D») usa ancora il .glb con three.js: è da passare a questo motore.
+
+## Milestone 64 — Anche il Duello normale sull'arena «Santuario della marea» (branch `milestone/64-duello-santuario`)
+
+- Nel Duello sperimentale il pulsante «Arena 3D» apre `components/duello/ArenaDuello.tsx`. Mostra le
+  carte in campo (fino a 4 per lato, due file da due come nel file del committente) e, al centro di ogni
+  corsia, il luogo con i totali ◆ rivale e ▲ tu. L'arena è solo da guardare: si gioca dalla plancia sotto.
+  Il pulsante c'è sempre, non più solo con vulcano, ghiaccio e nebbia.
+- Tolti `Arene3D.tsx`, il modello `public/modelli/inkiri-tre-arene.glb(.gz)`, `scripts/comprimi_modello.py`
+  e la dipendenza `three`: nessuna parte del gioco li usava più.
+- Nei test e2e con l'arena si usa `reducedMotion: "reduce"`. Senza scheda video le onde animate
+  rallentano tanto che scadono i timer dei turni.
