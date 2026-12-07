@@ -74,8 +74,12 @@ export interface PreavvisoView {
 }
 export interface AzioneFormaView {
   uid: number;
-  forma: string; // gear4 | gear5
+  forma: string; // azione della scheda: gear4, gear5, super_saiyan, ...
   costo: number;
+  nome?: string;
+  potenza?: number;
+  effetto?: string; // salto | scambio | colpo | orgoglio | condivisione | energia | -
+  preavviso?: boolean;
   corsie?: number[];
   bersagli?: number[];
 }

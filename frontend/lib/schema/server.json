@@ -64,6 +64,26 @@
           "title": "Costo",
           "type": "integer"
         },
+        "nome": {
+          "default": "",
+          "title": "Nome",
+          "type": "string"
+        },
+        "potenza": {
+          "default": 0,
+          "title": "Potenza",
+          "type": "integer"
+        },
+        "effetto": {
+          "default": "-",
+          "title": "Effetto",
+          "type": "string"
+        },
+        "preavviso": {
+          "default": false,
+          "title": "Preavviso",
+          "type": "boolean"
+        },
         "corsie": {
           "default": [],
           "items": {
@@ -81,7 +101,17 @@
           "type": "array"
         }
       },
-      "required": ["uid", "forma", "costo", "corsie", "bersagli"],
+      "required": [
+        "uid",
+        "forma",
+        "costo",
+        "nome",
+        "potenza",
+        "effetto",
+        "preavviso",
+        "corsie",
+        "bersagli"
+      ],
       "title": "AzioneFormaView",
       "type": "object"
     },

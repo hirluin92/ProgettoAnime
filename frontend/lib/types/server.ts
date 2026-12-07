@@ -280,6 +280,10 @@ export type Preavvisi = PreavvisoView[];
 export type Uid2 = number;
 export type Forma3 = string;
 export type Costo2 = number;
+export type Nome10 = string;
+export type Potenza2 = number;
+export type Effetto2 = string;
+export type Preavviso = boolean;
 export type Corsie1 = number[];
 export type Bersagli = number[];
 export type Azioni = AzioneFormaView[];
@@ -733,6 +737,10 @@ export interface AzioneFormaView {
   uid: Uid2;
   forma: Forma3;
   costo: Costo2;
+  nome: Nome10;
+  potenza: Potenza2;
+  effetto: Effetto2;
+  preavviso: Preavviso;
   corsie: Corsie1;
   bersagli: Bersagli;
 }

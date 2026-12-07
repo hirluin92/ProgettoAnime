@@ -1330,10 +1330,10 @@
   "footerRegole": "Come si gioca",
   "prova": {
     "etichetta": "Sperimentale",
-    "creaProva": "Duello di prova: Luffy e le forme",
+    "creaProva": "Duello di prova: le forme",
     "creaProvaSotto": "Versione sperimentale a mazzi pronti, per provare le nuove carte con un amico.",
     "titolo": "Duello sperimentale",
-    "spiega": "Niente draft: ognuno gioca un mazzo pronto e sceglie quale Luffy metterci. Luffy base entra a 3 e si trasforma sul campo: Gear 4 per altre 2 energie (e salta), oppure annunci Gear 5 e il turno dopo paga 3 (e scambia due alleati). Oppure giochi la forma direttamente dalla mano: Gear 4 a 5 energie dal turno 4, Gear 5 a 6 energie dal turno 5 (potenza 10), senza salto, annuncio né scambio. Usopp, Finral, Nami e Charmy hanno una mossa nuova; Tadashi, Happy, Abel e Lee restano come prima, per confronto. La rivincita inverte i mazzi.",
+    "spiega": "Niente draft: ognuno gioca un mazzo pronto e sceglie quale carta con le forme metterci (Luffy, Goku, Vegeta o Naruto). La base entra a poco e si trasforma sul campo pagando un supplemento; oppure giochi la forma direttamente dalla mano, a costo pieno e dal suo turno minimo. Luffy: Gear 4 salta, Gear 5 si annuncia e scambia due alleati. Goku: Super Saiyan colpisce il nemico più forte, Ultra Istinto si annuncia e schiva. Vegeta: Super Saiyan Blue vale di più contro chi è più forte. Naruto: l'Eremita vuole due turni fermo e dà energia, Kurama rinforza la corsia. Usopp, Finral, Nami e Charmy hanno una mossa nuova; Tadashi, Happy, Abel e Lee restano come prima, per confronto. La rivincita inverte i mazzi.",
     "mazzoDi": "Lo gioca {nome}",
     "nessuno": "Libero",
     "inverti": "Inverti i mazzi",
@@ -1348,19 +1348,9 @@
     "automatica": "Se non scegli, decide il gioco.",
     "forme": "Forme",
     "formeDi": "{carta}: scegli una forma (una sola per turno)",
-    "gear4": "Gear 4 · +{costo} energia · potenza 8",
-    "gear4Resta": "Resta in corsia {n}",
-    "gear4Salta": "Salta in corsia {n}",
-    "gear5": "Annuncia Gear 5 · il turno dopo paga {costo} · potenza 7",
-    "gear5Solo": "Solo trasformazione",
-    "gear5Scambio": "Scegli due carte da scambiare",
-    "gear5Scegli": "Tocca due tue carte in corsie diverse ({n}/2)",
     "annulla": "Annulla",
     "inAttesaForma": "{testo}",
-    "pendGear4": "Gear 4 → corsia {n} (+{costo} energia)",
-    "pendGear5": "Gear 5 annunciato per il turno dopo",
-    "pendGear5Scambio": "Gear 5 annunciato: scambio {a} ↔ {b}",
-    "riservata": "{n} riservate per Gear 5",
+    "riservata": "{n} riservate per la forma annunciata",
     "seg": {
       "trappola": "Trappola {chi}: al turno {t} la prima carta {vittima} giocata qui perde 2",
       "portale": "Portale {chi} verso la corsia {verso}: al turno {t} il primo alleato da 1-3 energia giocato qui ci passa",
@@ -1376,7 +1366,7 @@
     "ev": {
       "forma": "{chi}: {carta} diventa {forma}!",
       "salto": "{chi}: {carta} balza dalla corsia {da} alla {a}",
-      "scambio": "{chi}: Gear 5 scambia {a} e {b}",
+      "scambio": "{chi}: {forma} scambia {a} e {b}",
       "portale": "{chi}: {carta} passa dal portale nella corsia {a}",
       "bloccato": "{chi}: {carta} non si sposta, la corsia {n} è piena",
       "trappola": "Trappola! {carta} perde 2",
@@ -1386,27 +1376,33 @@
       "temporaleVuoto": "Il temporale sulla corsia {n} non colpisce nessuno (servono 2 carte)",
       "segnale": "{chi}: {cosa} sulla corsia {n}",
       "segnaleNullo": "{chi}: {carta} non prepara nulla (ultimo turno o nessun alleato vicino)",
-      "preavviso": "{chi} annuncia Gear 5 per il turno {t}",
-      "decaduto": "{chi}: Gear 5 annullato, Luffy non c'è più",
-      "scambioSaltato": "{chi}: Gear 5 si trasforma, ma lo scambio salta",
+      "preavviso": "{chi} annuncia {forma} per il turno {t}",
+      "decaduto": "{chi}: {forma} annullato",
+      "scambioSaltato": "{chi}: {forma} si trasforma, ma lo scambio salta",
       "nomi": {
         "trappola": "trappola",
         "portale": "portale",
         "temporale": "temporale",
         "pozione": "porzione"
-      }
+      },
+      "colpo": "{chi}: {carta} colpisce {bers}: −2",
+      "colpoSchivato": "{chi}: {carta} colpisce {bers}, che schiva",
+      "colpoVuoto": "{chi}: {carta} non trova nemici da colpire",
+      "orgoglio": "{chi}: {carta} trova un rivale più forte: +2",
+      "orgoglioNo": "{chi}: {carta} non trova rivali più forti",
+      "condivisione": "{chi}: {carta} dà +1 a {quanti} alleati della corsia",
+      "chakra": "{chi}: {carta} raccoglie chakra: +1 energia al turno dopo"
     },
     "tu": "Tu",
     "unaCarta": "una carta",
     "tuo": "tuo",
     "tuaVittima": "tua",
     "rivali": "rivali",
-    "gear4Piena": "Salta in corsia {n} (ora è piena)",
-    "versione": "Il tuo Luffy",
-    "versioneAltro": "Luffy scelto: {nome}",
+    "versione": "La tua carta con le forme",
+    "versioneAltro": "Carta scelta: {nome}",
     "versioni": {
-      "base": "Base · evolve sul campo",
-      "diretta": "{forma} dalla mano · dal turno {t}"
+      "base": "{nome} base · evolve sul campo",
+      "diretta": "{nome} {forma} dalla mano · dal turno {t}"
     },
     "dalTurno": "Dal turno {t}",
     "salvato": {
@@ -1424,6 +1420,27 @@
       "torna": "Torna al mazzo pronto",
       "inUso": "Mazzo salvato: {nome}",
       "errore": "Questo mazzo non si può usare: {motivo}"
-    }
+    },
+    "azione": "{nome} · +{costo} energia · potenza {potenza}",
+    "azioneAnnuncio": "Annuncia {nome} · il turno dopo paga {costo} · potenza {potenza}",
+    "trasforma": "Trasforma",
+    "annuncia": "Annuncia",
+    "resta": "Resta in corsia {n}",
+    "salta": "Salta in corsia {n}",
+    "saltaPiena": "Salta in corsia {n} (ora è piena)",
+    "soloTrasformazione": "Solo trasformazione",
+    "scegliScambio": "Scegli due carte da scambiare",
+    "scegliDue": "Tocca due tue carte in corsie diverse ({n}/2)",
+    "effetti": {
+      "colpo": "−2 al nemico più forte della corsia",
+      "orgoglio": "+2 se nella corsia c'è un nemico più forte",
+      "condivisione": "+1 agli altri alleati della corsia",
+      "energia": "+1 energia al turno dopo",
+      "dodge": "schiva la prima riduzione"
+    },
+    "pendSalto": "{nome} → corsia {n} (+{costo} energia)",
+    "pendForma": "{nome} (+{costo} energia)",
+    "pendAnnuncio": "{nome} annunciato per il turno dopo",
+    "pendScambio": "{nome} annunciato: scambio {a} ↔ {b}"
   }
 }

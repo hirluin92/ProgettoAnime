@@ -97,7 +97,7 @@ export default function MazziProva({
 
 type Versione = NonNullable<RoomView["mazzi_prova"]>[number]["versioni"][number];
 
-/** La scelta della versione di Luffy: la tua si cambia, quella dell'altro si vede soltanto. */
+/** La scelta della carta con le forme (Luffy, Goku, Vegeta, Naruto): la tua si cambia, quella dell'altro si vede soltanto. */
 function Versioni({
   versioni,
   scelta,
@@ -113,8 +113,8 @@ function Versioni({
 }) {
   const testo = (v: Versione) =>
     v.dal_turno
-      ? fmt(it.prova.versioni.diretta, { forma: v.forma ?? v.nome, t: v.dal_turno })
-      : it.prova.versioni.base;
+      ? fmt(it.prova.versioni.diretta, { nome: v.nome, forma: v.forma ?? "", t: v.dal_turno })
+      : fmt(it.prova.versioni.base, { nome: v.nome });
   const attuale = versioni.find((v) => v.id === scelta) ?? versioni[0];
   if (!mio)
     return (

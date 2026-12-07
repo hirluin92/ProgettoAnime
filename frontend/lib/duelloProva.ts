@@ -71,6 +71,10 @@ const EVENTI_PROVA = new Set([
   "preavviso",
   "decaduto",
   "temporale",
+  "colpo",
+  "orgoglio",
+  "condivisione",
+  "chakra",
 ]);
 
 export const eventoProva = (e: { t: string }) => EVENTI_PROVA.has(e.t);
@@ -90,6 +94,8 @@ export function testoEvento(
   const chiE = lato === 0 ? it.prova.tu : avversario;
   const nome = (uid: unknown) => nomi[uid as number] ?? nomeUid(stato, uid as number);
   const n1 = (k: unknown) => (k as number) + 1;
+  const forma = String(e.nome_forma ?? "");
+  const bers = (e.bers as { uid: number; delta: number; schivata?: boolean }[] | undefined) ?? [];
   switch (e.t) {
     case "segnale":
       if (e.nullo) return fmt(ev.segnaleNullo, { chi: chiE, carta: nome(e.uid) });
@@ -119,14 +125,29 @@ export function testoEvento(
       return fmt(ev.bloccato, { chi: chiE, carta: nome(e.uid), n: n1(e.corsia) });
     case "scambio": {
       const [a, b] = e.carte as number[];
-      return fmt(ev.scambio, { chi: chiE, a: nome(a), b: nome(b) });
+      return fmt(ev.scambio, { chi: chiE, forma, a: nome(a), b: nome(b) });
     }
     case "scambio_saltato":
-      return fmt(ev.scambioSaltato, { chi: chiE });
+      return fmt(ev.scambioSaltato, { chi: chiE, forma });
     case "preavviso":
-      return fmt(ev.preavviso, { chi: chiE, t: e.turno as number });
+      return fmt(ev.preavviso, { chi: chiE, forma, t: e.turno as number });
     case "decaduto":
-      return fmt(ev.decaduto, { chi: chiE });
+      return fmt(ev.decaduto, { chi: chiE, forma });
+    case "colpo": {
+      const b = bers[0];
+      if (!b) return fmt(ev.colpoVuoto, { chi: chiE, carta: nome(e.uid) });
+      return fmt(b.schivata ? ev.colpoSchivato : ev.colpo, {
+        chi: chiE,
+        carta: nome(e.uid),
+        bers: nome(b.uid),
+      });
+    }
+    case "orgoglio":
+      return fmt(e.attivo ? ev.orgoglio : ev.orgoglioNo, { chi: chiE, carta: nome(e.uid) });
+    case "condivisione":
+      return fmt(ev.condivisione, { chi: chiE, carta: nome(e.uid), quanti: bers.length });
+    case "chakra":
+      return fmt(ev.chakra, { chi: chiE, carta: nome(e.uid) });
     case "temporale": {
       const quanti = ((e.bers as unknown[]) ?? []).length;
       return fmt(quanti ? ev.temporale : ev.temporaleVuoto, { n: n1(e.corsia), quanti });

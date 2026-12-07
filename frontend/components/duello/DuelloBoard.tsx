@@ -26,10 +26,13 @@ interface Mossa {
 
 /** Duello sperimentale: l'azione di forma scelta per questo turno (una sola). */
 interface Forma {
-  tipo: "gear4" | "gear5";
+  tipo: string; // azione della scheda (gear4, super_saiyan, ...)
+  nome: string; // nome della forma
+  effetto: string;
+  preavviso: boolean;
   uid: number;
-  corsia: number; // gear4: dove resta o salta; gear5: la corsia di Luffy
-  costo: number; // energia pagata in questo turno (gear5: 0, paga il turno dopo)
+  corsia: number; // salto: dove resta o salta; altrimenti la corsia della base
+  costo: number; // energia pagata in questo turno (con il preavviso: 0, paga il turno dopo)
   scambio?: [number, number];
 }
 
@@ -171,13 +174,18 @@ export default function DuelloBoard({
     if (nuovo.length === 2 && pannello !== null) {
       const [a, b] = nuovo;
       if (corsiaUid(stato, a) === corsiaUid(stato, b)) return true; // corsie diverse
-      setForma({
-        tipo: "gear5",
-        uid: pannello,
-        corsia: corsiaUid(stato, pannello) ?? 0,
-        costo: 0,
-        scambio: [a, b],
-      });
+      const az = azioniDi(pannello).find((x) => x.effetto === "scambio");
+      if (az)
+        setForma({
+          tipo: az.forma,
+          nome: az.nome ?? az.forma,
+          effetto: az.effetto ?? "-",
+          preavviso: true,
+          uid: pannello,
+          corsia: corsiaUid(stato, pannello) ?? 0,
+          costo: 0,
+          scambio: [a, b],
+        });
       setScambio(null);
       setPannello(null);
     } else setScambio(nuovo);
@@ -191,7 +199,7 @@ export default function DuelloBoard({
     }));
     if (forma)
       mosse.push({
-        carta: forma.tipo === "gear4" ? "!gear4" : "!gear5",
+        carta: `!${forma.tipo}`,
         corsia: forma.corsia,
         opzione: [forma.uid, ...(forma.scambio ?? [])],
       });
@@ -548,73 +556,97 @@ export default function DuelloBoard({
               <p className="text-xs font-bold text-[#ffd21f]">
                 {fmt(it.prova.formeDi, { carta: nomeUid(stato, pannello) })}
               </p>
-              {azioniDi(pannello).map((a) =>
-                a.forma === "gear4" ? (
-                  <div key="g4" className="flex flex-wrap items-center gap-1.5">
+              {azioniDi(pannello).map((a) => {
+                const nome = a.nome ?? a.forma;
+                const scegli = (corsia: number, costo: number) => {
+                  setForma({
+                    tipo: a.forma,
+                    nome,
+                    effetto: a.effetto ?? "-",
+                    preavviso: !!a.preavviso,
+                    uid: a.uid,
+                    corsia,
+                    costo,
+                  });
+                  setPannello(null);
+                };
+                const troppo = speso - (forma?.costo ?? 0) + a.costo > stato.energia;
+                const effetto = (it.prova.effetti as Record<string, string>)[a.effetto ?? "-"];
+                const etichetta = fmt(a.preavviso ? it.prova.azioneAnnuncio : it.prova.azione, {
+                  nome,
+                  costo: a.costo,
+                  potenza: a.potenza ?? 0,
+                });
+                return (
+                  <div
+                    key={a.forma}
+                    className="flex flex-wrap items-center gap-1.5"
+                    data-testid={`azione-${a.forma}`}
+                  >
                     <span className="text-xs font-black">
-                      {fmt(it.prova.gear4, { costo: a.costo })}
+                      {etichetta}
+                      {effetto ? ` · ${effetto}` : ""}
                     </span>
-                    {(a.corsie ?? []).map((k) => {
-                      const qui = k === corsiaUid(stato, pannello);
-                      return (
+                    {a.effetto === "salto" ? (
+                      (a.corsie ?? []).map((k) => {
+                        const qui = k === corsiaUid(stato, pannello);
+                        return (
+                          <button
+                            key={k}
+                            className="btn min-h-9 px-2 text-xs"
+                            disabled={troppo}
+                            onClick={() => scegli(k, a.costo)}
+                            data-testid={`${a.forma}-${k}`}
+                          >
+                            {fmt(
+                              qui
+                                ? it.prova.resta
+                                : posti(k) <= 0
+                                  ? it.prova.saltaPiena
+                                  : it.prova.salta,
+                              { n: k + 1 },
+                            )}
+                          </button>
+                        );
+                      })
+                    ) : a.effetto === "scambio" ? (
+                      <>
                         <button
-                          key={k}
                           className="btn min-h-9 px-2 text-xs"
-                          disabled={speso - (forma?.costo ?? 0) + a.costo > stato.energia}
-                          onClick={() => {
-                            setForma({ tipo: "gear4", uid: a.uid, corsia: k, costo: a.costo });
-                            setPannello(null);
-                          }}
-                          data-testid={`gear4-${k}`}
+                          onClick={() => scegli(corsiaUid(stato, a.uid) ?? 0, 0)}
+                          data-testid={`${a.forma}-solo`}
                         >
-                          {fmt(
-                            qui
-                              ? it.prova.gear4Resta
-                              : posti(k) <= 0
-                                ? it.prova.gear4Piena
-                                : it.prova.gear4Salta,
-                            { n: k + 1 },
-                          )}
+                          {it.prova.soloTrasformazione}
                         </button>
-                      );
-                    })}
+                        <button
+                          className="btn min-h-9 px-2 text-xs"
+                          onClick={() => setScambio([])}
+                          data-testid={`${a.forma}-scambio`}
+                        >
+                          {it.prova.scegliScambio}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="btn min-h-9 px-2 text-xs"
+                        disabled={!a.preavviso && troppo}
+                        onClick={() =>
+                          scegli(corsiaUid(stato, a.uid) ?? 0, a.preavviso ? 0 : a.costo)
+                        }
+                        data-testid={`${a.forma}-vai`}
+                      >
+                        {a.preavviso ? it.prova.annuncia : it.prova.trasforma}
+                      </button>
+                    )}
                   </div>
-                ) : (
-                  <div key="g5" className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-black">
-                      {fmt(it.prova.gear5, { costo: a.costo })}
-                    </span>
-                    <button
-                      className="btn min-h-9 px-2 text-xs"
-                      onClick={() => {
-                        setForma({
-                          tipo: "gear5",
-                          uid: a.uid,
-                          corsia: corsiaUid(stato, a.uid) ?? 0,
-                          costo: 0,
-                        });
-                        setPannello(null);
-                      }}
-                      data-testid="gear5-solo"
-                    >
-                      {it.prova.gear5Solo}
-                    </button>
-                    <button
-                      className="btn min-h-9 px-2 text-xs"
-                      onClick={() => setScambio([])}
-                      data-testid="gear5-scambio"
-                    >
-                      {it.prova.gear5Scambio}
-                    </button>
-                  </div>
-                ),
-              )}
+                );
+              })}
             </div>
           )}
           {scambio && (
             <div className="flex items-center justify-between gap-2" data-testid="scegli-scambio">
               <p className="text-xs font-bold text-[#ffd21f]">
-                {fmt(it.prova.gear5Scegli, { n: scambio.length })}
+                {fmt(it.prova.scegliDue, { n: scambio.length })}
               </p>
               <button
                 className="btn min-h-9 px-2 text-xs"
@@ -630,14 +662,21 @@ export default function DuelloBoard({
           {forma && (
             <div className="flex items-center justify-between gap-2" data-testid="forma-scelta">
               <p className="text-xs font-black text-[#ffd21f]">
-                {forma.tipo === "gear4"
-                  ? fmt(it.prova.pendGear4, { n: forma.corsia + 1, costo: forma.costo })
-                  : forma.scambio
-                    ? fmt(it.prova.pendGear5Scambio, {
-                        a: nomeUid(stato, forma.scambio[0]),
-                        b: nomeUid(stato, forma.scambio[1]),
-                      })
-                    : it.prova.pendGear5}
+                {forma.scambio
+                  ? fmt(it.prova.pendScambio, {
+                      nome: forma.nome,
+                      a: nomeUid(stato, forma.scambio[0]),
+                      b: nomeUid(stato, forma.scambio[1]),
+                    })
+                  : forma.preavviso
+                    ? fmt(it.prova.pendAnnuncio, { nome: forma.nome })
+                    : forma.effetto === "salto"
+                      ? fmt(it.prova.pendSalto, {
+                          nome: forma.nome,
+                          n: forma.corsia + 1,
+                          costo: forma.costo,
+                        })
+                      : fmt(it.prova.pendForma, { nome: forma.nome, costo: forma.costo })}
               </p>
               <button className="btn min-h-9 px-2 text-xs" onClick={() => setForma(null)}>
                 {it.prova.annulla}
