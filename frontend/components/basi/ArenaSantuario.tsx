@@ -41,6 +41,7 @@ export default function ArenaSantuario({
   const [effetti, setEffetti] = useState(true);
   const effettiRef = useRef(true);
   const [pronta, setPronta] = useState(false);
+  const [errore, setErrore] = useState(false);
 
   useEffect(() => {
     const ridotti = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -59,6 +60,7 @@ export default function ArenaSantuario({
       if (!gl) throw new Error("WebGL non disponibile");
       renderer = createArenaRenderer(canvas, gl);
     } catch {
+      setErrore(true);
       onErrore?.();
       return;
     }
@@ -130,6 +132,7 @@ export default function ArenaSantuario({
     osservatore.observe(canvas);
     const perso = (e: Event) => {
       e.preventDefault();
+      setErrore(true);
       onErrore?.();
     };
     canvas.addEventListener("webglcontextlost", perso);
@@ -177,7 +180,7 @@ export default function ArenaSantuario({
       />
       {!pronta && (
         <p className="absolute inset-0 grid place-items-center text-sm text-white/70">
-          {it.prova.arena3d.carico}
+          {errore ? it.prova.arena3d.errore : it.prova.arena3d.carico}
         </p>
       )}
       {segni.map((s) => (

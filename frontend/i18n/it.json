@@ -1531,8 +1531,7 @@
       "mostra": "Arena 3D",
       "nascondi": "Nascondi l'arena 3D",
       "carico": "Carico l'arena…",
-      "errore": "L'arena 3D non si è caricata.",
-      "senzaModello": "Alcuni luoghi di questa partita non hanno ancora un modello 3D: le loro corsie restano vuote."
+      "errore": "L'arena 3D non si è caricata."
     },
     "risveglio": {
       "lobby": "Risveglio conquistato",
