@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Carta from "@/components/carta/Carta";
 import type { SegnoArena } from "@/components/basi/ArenaSantuario";
 import it from "@/i18n/it.json";
+import { Z_BASI_3D, costruisciBasi } from "@/lib/arena/basi3d";
 import {
   Gettoni,
   PANNELLO,
@@ -126,7 +127,6 @@ function Posto3D({
 /** dove stanno i posti sull'arena: in fondo i 3 del rivale, davanti i 3 tuoi */
 const X_POSTO = [-1.38, 0, 1.38];
 const Z_POSTI = [3.3, -3.3];
-const Z_BASI = [6.4, -6.4];
 
 export const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -322,11 +322,12 @@ export default function BasiBoard({
   };
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
   const danni = danniBasi(eventi, stato.corsie.length);
+  const cadute = stato.corsie.map((c) => [c.basi[0].caduta, c.basi[1].caduta]);
   const segni: SegnoArena[] = stato.corsie.flatMap((c, k) => [
     ...[1, 0].map((lato) => ({
       chiave: `base-${lato}-${k}`,
       corsia: k,
-      z: Z_BASI[lato],
+      z: Z_BASI_3D[lato] + 1.05,
       contenuto: (
         <StemmaBase
           {...c.basi[lato]}
@@ -334,6 +335,7 @@ export default function BasiBoard({
           mia={lato === 0}
           danno={danni[k]?.[lato] ?? 0}
           testId={`basi-base-${lato}-${k}`}
+          soloBarra
         />
       ),
     })),
@@ -400,7 +402,13 @@ export default function BasiBoard({
 
       {vista === "3d" ? (
         <div data-testid="basi-plancia-3d">
-          <ArenaSantuario segni={segni} fuoco={fuoco} onErrore={() => setVista("piatta")} />
+          <ArenaSantuario
+            segni={segni}
+            fuoco={fuoco}
+            mondo={(g) => costruisciBasi(g, cadute)}
+            chiaveMondo={cadute.flat().map(Number).join("")}
+            onErrore={() => setVista("piatta")}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-1.5 md:gap-3">

@@ -161,6 +161,7 @@ export function StemmaBase({
   mia,
   danno,
   testId,
+  soloBarra = false,
 }: {
   vita: number;
   max: number;
@@ -168,21 +169,25 @@ export function StemmaBase({
   mia: boolean;
   danno: number;
   testId: string;
+  /** sull'arena 3D la base è già disegnata: qui solo la barra */
+  soloBarra?: boolean;
 }) {
   const colore = mia ? TU : RIVALE;
   const quota = Math.max(0, Math.min(1, vita / max));
   const bassa = !caduta && quota < 0.34;
   return (
     <div
-      className="relative flex w-[calc(var(--u,30px)*3.1)] min-w-16 max-w-36 flex-col items-center"
+      className={`relative flex flex-col items-center ${soloBarra ? "w-[calc(var(--u,30px)*2.3)] min-w-12 max-w-28" : "w-[calc(var(--u,30px)*3.1)] min-w-16 max-w-36"}`}
       data-testid={testId}
       aria-label={
         caduta ? B.baseCaduta : `${B.base} ${mia ? B.tu : B.lui}: ${fmt(B.vita, { n: vita })}`
       }
     >
-      <div className={`w-[74%] ${caduta ? "opacity-80 grayscale-[.4]" : ""}`}>
-        <Pagoda colore={colore} caduta={caduta} />
-      </div>
+      {!soloBarra && (
+        <div className={`w-[74%] ${caduta ? "opacity-80 grayscale-[.4]" : ""}`}>
+          <Pagoda colore={colore} caduta={caduta} />
+        </div>
+      )}
       {caduta ? (
         <span className="-mt-1 rounded-[4px] border-2 border-[#0b1418] bg-[#8c1a10] px-1.5 text-[0.6rem] font-black uppercase leading-[1.35] tracking-wide text-white shadow-[0_2px_4px_#000c] md:text-xs">
           {U.caduta}
@@ -210,7 +215,7 @@ export function StemmaBase({
       )}
       {danno > 0 && (
         <span
-          className="basi-danno num absolute -right-3 top-[22%] text-sm text-[#ff5a45] [text-shadow:0_1px_0_#000,0_0_4px_#000] md:text-lg"
+          className={`basi-danno num absolute -right-3 ${soloBarra ? "-top-5" : "top-[22%]"} text-sm text-[#ff5a45] [text-shadow:0_1px_0_#000,0_0_4px_#000] md:text-lg`}
           data-testid="basi-danno"
         >
           −{danno}

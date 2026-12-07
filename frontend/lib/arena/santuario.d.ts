@@ -20,4 +20,6 @@ export interface RendererArena {
 export function createArenaRenderer(
   canvas: HTMLCanvasElement,
   gl: WebGLRenderingContext,
+  /** aggiunge oggetti al mondo prima che venga cotto (ombre e riflessi compresi) */
+  extra?: (g: import("./basi3d").Geometria) => void,
 ): RendererArena;

@@ -6,6 +6,8 @@
  * geometria procedurale, ombre, acqua con riflessi, foschia e lanterne, in WebGL 1 senza librerie.
  * Non modificare a mano: se la scena cambia, sostituire il blocco qui sotto con quello del file
  * nuovo (dalla riga `const V3=` fino alla fine di `createArenaRenderer`).
+ * Unica aggiunta nostra: il terzo argomento `extra(g)` di `createArenaRenderer`, chiamato dopo
+ * `buildFestival(g)`, per aggiungere oggetti del gioco (vedi `basi3d.ts`). Va rimessa se si sostituisce.
  *
  * Le corsie stanno a x = −5, 0, 5; il campo va da z ≈ −8 (rivale, lato del torii) a z ≈ +8.
  */
@@ -2217,10 +2219,11 @@ float broken=.56+.44*sin(1.67*k-.48*uTime+sin(vWorld.z));
 float a=ribbon*(1.-smoothstep(.68,1.,abs(vEdge)))*(.20+.49*broken);
 gl_FragColor=vec4(.71,.92,.88,a);}`;
 
-function createArenaRenderer(canvas,gl){
+function createArenaRenderer(canvas,gl,extra){
   const g=new ArenaGeometry();
   buildVolcanicBridge(g);buildIceShelf(g);buildMistCauseway(g);
   buildArchitecture(g);buildWorld(g);buildFestival(g);
+  if(extra)extra(g); // Inkiri: oggetti del gioco (le basi), con la stessa luce del resto
   const world=new Float32Array(g.data);g.data=[];
   const prog=(vs,fs)=>{
     const sh=(t,s)=>{const h=gl.createShader(t); gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));return h};

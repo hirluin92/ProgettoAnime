@@ -468,9 +468,16 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
   testo color carta, tu in verde acqua (▲) e il rivale in corallo (◆).
 - Gli effetti delle piste stanno sopra l'arena, in tre schede con icona. Toccandone una la pista si
   illumina sull'arena (`ArenaSantuario` ha la prop `fuoco`, che usa `setFocus` del motore).
-- Le basi sono pagode (tetto nel colore della squadra) con una barra della vita grossa e il danno
-  dell'ultimo turno che vola su (`danniBasi`, animazione `.basi-danno` in globals.css); quando cadono
-  mostrano «Caduta». Sulle piste c'è solo una targa col nome.
+- Sull'arena 3D le basi sono costruite dentro la scena (`lib/arena/basi3d.ts`), con la luce, le ombre
+  e i riflessi delle piste. Ce n'è una per pista: bastione di basalto con braciere di magma, guglia di
+  ghiaccio, lanterna di pietra con la carta accesa. Ognuna ha lo stendardo della squadra e una versione
+  in macerie quando cade. Il motore le riceve con il terzo argomento `extra(g)` di
+  `createArenaRenderer`, unica modifica al file del committente. Quando una base cade il mondo si
+  ricostruisce (`chiaveMondo`). Attenzione ai colori: il motore riconosce magma, carta e ghiaccio dal
+  colore dei vertici.
+- Sopra le basi 3D restano solo la barra della vita e il danno dell'ultimo turno, che sale e sfuma
+  (`danniBasi`, `.basi-danno` in globals.css). Nella plancia piatta la base è una pagoda disegnata.
+  Sulle piste c'è solo una targa col nome.
 - Ci sono due righe di squadra: Rivale (energia, mano, basi in piedi) e Tu (energia a gettoni, ordini,
   mazzo, basi).
 - Il pannello della carta scelta mostra ritratto, vita o potenza e costo, con abilità e passiva per
