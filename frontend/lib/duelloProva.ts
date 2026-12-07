@@ -80,6 +80,9 @@ const EVENTI_PROVA = new Set([
   "finta",
   "tecnica_svanita",
   "risveglio",
+  "arena_pronta",
+  "arena",
+  "porto",
 ]);
 
 export const eventoProva = (e: { t: string }) => EVENTI_PROVA.has(e.t);
@@ -120,7 +123,7 @@ export function testoEvento(
       return fmt(ev.forma, { chi: chiE, carta: c?.nome ?? nome(e.uid), forma: c?.forma ?? "" });
     }
     case "sposta":
-      return fmt(e.motivo === "portale" ? ev.portale : ev.salto, {
+      return fmt(e.motivo === "portale" ? ev.portale : e.motivo === "ponte" ? ev.ponte : ev.salto, {
         chi: chiE,
         carta: nome(e.uid),
         da: n1(e.da),
@@ -162,6 +165,17 @@ export function testoEvento(
       return fmt(ev.finta, { chi: chiE, n: n1(e.corsia) });
     case "tecnica_svanita":
       return fmt(ev.tecnicaSvanita, { chi: chiE, n: n1(e.corsia) });
+    case "arena_pronta":
+      return e.lato === null || e.lato === undefined
+        ? ev.arenaPari
+        : fmt(ev.arenaPronta, { chi: chiE });
+    case "arena":
+      return fmt(ev.arena, {
+        chi: chiE,
+        luogo: e.luogo === "ponte" ? it.prova.arene.ponte : it.prova.arene.porto,
+      });
+    case "porto":
+      return fmt(ev.porto, { chi: chiE, energia: e.energia as number });
     case "risveglio":
       if (e.pronto) return fmt(ev.risveglioPronto, { chi: chiE });
       return fmt(ev.risveglio, {

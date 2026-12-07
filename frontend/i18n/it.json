@@ -1399,7 +1399,12 @@
       "finta": "{chi}: la tecnica sulla corsia {n} era una finta!",
       "tecnicaSvanita": "{chi}: la tecnica svanisce, nella corsia {n} non c'è più nessuno",
       "risveglio": "{chi}: +{perse} al risveglio ({punti}/{soglia})",
-      "risveglioPronto": "{chi}: risveglio pronto! Le forme annunciate ora si attivano subito"
+      "risveglioPronto": "{chi}: risveglio pronto! Le forme annunciate ora si attivano subito",
+      "arenaPronta": "{chi} tiene il centro: sceglierà ponte o porto",
+      "arenaPari": "Centro in parità: l'arena resta com'è",
+      "arena": "{chi} trasforma il centro: ora è {luogo}",
+      "porto": "Porto: {chi} riceve +{energia} energia al turno dopo",
+      "ponte": "{chi}: {carta} attraversa il ponte dalla corsia {da} alla {a}"
     },
     "tu": "Tu",
     "unaCarta": "una carta",
@@ -1516,6 +1521,26 @@
       "contatore": "Risveglio: tu {mio}/{soglia} · {nome} {suo}/{soglia}",
       "pronto": "Risveglio pronto"
     },
-    "pendScambioSubito": "{nome} subito: scambio {a} ↔ {b} (+{costo} energia)"
+    "pendScambioSubito": "{nome} subito: scambio {a} ↔ {b} (+{costo} energia)",
+    "arene": {
+      "lobby": "Arene trasformabili",
+      "lobbySpiega": "A fine turno {turno} chi è in vantaggio al centro sceglie la nuova arena centrale, che vale per tutti e due dal turno dopo. Ponte: ogni turno si può spostare una propria carta tra il centro e una corsia laterale (+{costo} energia). Porto: a fine turno chi è in vantaggio al centro riceve +{energia} energia al turno dopo.",
+      "attive": "Attive",
+      "spente": "Spente",
+      "statoLobby": "Arene trasformabili: {stato}",
+      "attesa": "Arena centrale: a fine turno {turno} chi la tiene sceglie ponte o porto",
+      "sceglieRivale": "{nome} tiene il centro: in questo turno sceglie ponte o porto",
+      "scegli": "Tieni il centro: scegli la nuova arena (vale dal tuo prossimo turno per tutti e due)",
+      "ponte": "Ponte",
+      "porto": "Porto",
+      "spiegaPonte": "Ogni turno una carta tra centro e lato (+{costo} energia)",
+      "spiegaPorto": "Chi vince il centro a fine turno: +{energia} energia",
+      "pendArena": "Arena scelta: {tipo}",
+      "attraversa": "Attraversa il ponte (+{costo} energia)",
+      "attraversaScegli": "Quale carta attraversa il ponte, e dove?",
+      "verso": "{nome} → corsia {n}",
+      "pendPonte": "Ponte: {nome} → corsia {n} (+{costo} energia)",
+      "resta": "L'arena centrale resta com'è: nessuno l'ha trasformata"
+    }
   }
 }

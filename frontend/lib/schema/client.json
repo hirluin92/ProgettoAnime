@@ -1,5 +1,23 @@
 {
   "$defs": {
+    "AreneProva": {
+      "description": "Duello sperimentale, in lobby (host): arene trasformabili (upgrade C).",
+      "properties": {
+        "type": {
+          "const": "arene_prova",
+          "default": "arene_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attive": {
+          "title": "Attive",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attive"],
+      "title": "AreneProva",
+      "type": "object"
+    },
     "AssignRole": {
       "properties": {
         "type": {
@@ -632,6 +650,7 @@
   },
   "discriminator": {
     "mapping": {
+      "arene_prova": "#/$defs/AreneProva",
       "assign_role": "#/$defs/AssignRole",
       "ban": "#/$defs/Ban",
       "bid": "#/$defs/Bid",
@@ -709,6 +728,9 @@
     },
     {
       "$ref": "#/$defs/RisveglioProva"
+    },
+    {
+      "$ref": "#/$defs/AreneProva"
     },
     {
       "$ref": "#/$defs/CambioMercato"

@@ -42,3 +42,14 @@ describe("racconto del risveglio conquistato", () => {
     );
   });
 });
+
+describe("racconto delle arene trasformabili", () => {
+  it("racconta scelta, parità e porto", () => {
+    for (const t of ["arena_pronta", "arena", "porto"]) expect(eventoProva({ t })).toBe(true);
+    expect(testoEvento({ t: "arena_pronta", lato: null }, stato, "Bruno")).toContain("parità");
+    expect(testoEvento({ t: "arena", lato: 1, luogo: "ponte" }, stato, "Bruno")).toBe(
+      "Bruno trasforma il centro: ora è Ponte",
+    );
+    expect(testoEvento({ t: "porto", lato: 0, energia: 1 }, stato, "Bruno")).toContain("+1");
+  });
+});

@@ -13,6 +13,9 @@ export const TEMI_LUOGO: Record<string, TemaLuogo> = {
   luna: { da: "#3d0a1f", a: "#14060e", accento: "#ff4d7e", simbolo: "moon" },
   torneo: { da: "#3a2a07", a: "#150f04", accento: "#ffd21f", simbolo: "trophy" },
   nebbia: { da: "#1b2a2e", a: "#0a1113", accento: "#9fd8d0", simbolo: "fog" },
+  // upgrade C: le forme dell'arena centrale trasformata
+  ponte: { da: "#2e2415", a: "#110c06", accento: "#e0a96d", simbolo: "bridge" },
+  porto: { da: "#0d2433", a: "#060f17", accento: "#5fc4c4", simbolo: "anchor" },
 };
 
 export const temaLuogo = (id: string): TemaLuogo =>

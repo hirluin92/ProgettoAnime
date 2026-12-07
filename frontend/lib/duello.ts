@@ -56,6 +56,7 @@ export interface StatoView {
   azioni?: AzioneFormaView[];
   tecniche?: TecnicaView[]; // upgrade A: tecniche preparate in attesa
   risveglio?: { soglia: number; punti: number[] } | null; // upgrade B: [tuoi, del rivale]
+  arena?: ArenaView | null; // upgrade C: arene trasformabili
   tecnica?: { corsie: number[]; costo: number; danno: number; restanti: number } | null;
 }
 export interface SegnaleView {
@@ -76,6 +77,15 @@ export interface PreavvisoView {
   nome_forma?: string; // es. «Gear 5»
 }
 /** Upgrade A: una tecnica preparata; il rivale non sa se è vera (vera = null). */
+export interface ArenaView {
+  turno_scelta: number;
+  sceglie?: number | null; // 0 = tu, 1 = il rivale
+  da_scegliere?: boolean;
+  ponte?: number[]; // le tue carte che possono attraversare il ponte
+  costo_ponte: number;
+  energia_porto: number;
+}
+
 export interface TecnicaView {
   lato: number; // 0 = tua, 1 = del rivale
   corsia: number;

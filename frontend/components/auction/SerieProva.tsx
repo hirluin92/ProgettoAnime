@@ -150,6 +150,33 @@ export function SceltaRisveglio({
   );
 }
 
+/** Upgrade C: arene trasformabili, accese o spente dall'host. */
+export function SceltaArene({
+  room,
+  isHost,
+  socket,
+}: {
+  room: RoomView;
+  isHost: boolean;
+  socket: RoomSocket;
+}) {
+  const A = it.prova.arene;
+  const [turno, costo, energia] = room.arene_regole ?? [3, 1, 1];
+  return (
+    <Interruttore
+      nome="arene"
+      titolo={A.lobby}
+      spiega={fmt(A.lobbySpiega, { turno, costo, energia })}
+      si={A.attive}
+      no={A.spente}
+      stato={A.statoLobby}
+      attivo={!!room.arene}
+      isHost={isHost}
+      onCambia={(attive) => socket.send({ type: "arene_prova", attive })}
+    />
+  );
+}
+
 /** Fine partita in una serie: punteggio, storico dei cambi e, col mercato, la scelta segreta. */
 export function PannelloSerie({
   room,

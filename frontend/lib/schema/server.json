@@ -1,5 +1,57 @@
 {
   "$defs": {
+    "ArenaView": {
+      "description": "Upgrade C: chi sceglie la forma dell'arena centrale e cosa puoi fare ora.",
+      "properties": {
+        "turno_scelta": {
+          "title": "Turno Scelta",
+          "type": "integer"
+        },
+        "sceglie": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sceglie"
+        },
+        "da_scegliere": {
+          "default": false,
+          "title": "Da Scegliere",
+          "type": "boolean"
+        },
+        "ponte": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ponte",
+          "type": "array"
+        },
+        "costo_ponte": {
+          "title": "Costo Ponte",
+          "type": "integer"
+        },
+        "energia_porto": {
+          "title": "Energia Porto",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turno_scelta",
+        "sceglie",
+        "da_scegliere",
+        "ponte",
+        "costo_ponte",
+        "energia_porto"
+      ],
+      "title": "ArenaView",
+      "type": "object"
+    },
     "AuctionFinished": {
       "properties": {
         "type": {
@@ -1970,6 +2022,19 @@
           "title": "Risveglio",
           "type": "boolean"
         },
+        "arene": {
+          "default": false,
+          "title": "Arene",
+          "type": "boolean"
+        },
+        "arene_regole": {
+          "default": [],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Arene Regole",
+          "type": "array"
+        },
         "risveglio_soglia": {
           "default": 0,
           "title": "Risveglio Soglia",
@@ -2016,6 +2081,8 @@
         "serie",
         "tecniche",
         "risveglio",
+        "arene",
+        "arene_regole",
         "risveglio_soglia",
         "streamer_channel",
         "server_time"
@@ -2403,6 +2470,17 @@
             }
           ],
           "default": null
+        },
+        "arena": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArenaView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2427,7 +2505,8 @@
         "azioni",
         "tecniche",
         "tecnica",
-        "risveglio"
+        "risveglio",
+        "arena"
       ],
       "title": "StatoView",
       "type": "object"

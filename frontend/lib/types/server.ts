@@ -221,6 +221,8 @@ export type Rinforzi = CartaView[];
 export type Pronti = string[];
 export type Tecniche = boolean;
 export type Risveglio = boolean;
+export type Arene = boolean;
+export type AreneRegole = number[];
 export type RisveglioSoglia = number;
 export type StreamerChannel = string | null;
 export type ServerTime = number;
@@ -313,6 +315,12 @@ export type Danno = number;
 export type Restanti = number;
 export type Soglia = number;
 export type Punti2 = number[];
+export type TurnoScelta = number;
+export type Sceglie = number | null;
+export type DaScegliere = boolean;
+export type Ponte = number[];
+export type CostoPonte = number;
+export type EnergiaPorto = number;
 export type Eventi = {
   [k: string]: unknown;
 }[];
@@ -366,6 +374,8 @@ export interface RoomView {
   serie: SerieView | null;
   tecniche: Tecniche;
   risveglio: Risveglio;
+  arene: Arene;
+  arene_regole: AreneRegole;
   risveglio_soglia: RisveglioSoglia;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
@@ -756,6 +766,7 @@ export interface StatoView {
   tecniche: Tecniche1;
   tecnica: TecnicaPossibileView | null;
   risveglio: RisveglioView | null;
+  arena: ArenaView | null;
 }
 export interface LuogoView {
   id: Id9;
@@ -829,6 +840,17 @@ export interface TecnicaPossibileView {
 export interface RisveglioView {
   soglia: Soglia;
   punti: Punti2;
+}
+/**
+ * Upgrade C: chi sceglie la forma dell'arena centrale e cosa puoi fare ora.
+ */
+export interface ArenaView {
+  turno_scelta: TurnoScelta;
+  sceglie: Sceglie;
+  da_scegliere: DaScegliere;
+  ponte: Ponte;
+  costo_ponte: CostoPonte;
+  energia_porto: EnergiaPorto;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

@@ -127,7 +127,13 @@ export default function DuelloBoard({
   const [scambio, setScambio] = useState<number[] | null>(null); // scelta delle carte per Gear 5
   const [tecnica, setTecnica] = useState<{ corsia: number; vera: boolean } | null>(null);
   const [apriTecnica, setApriTecnica] = useState(false);
+  const [arena, setArena] = useState<0 | 1 | null>(null); // upgrade C: ponte (0) o porto (1)
+  const [ponte, setPonte] = useState<{ uid: number; corsia: number } | null>(null);
+  const [apriPonte, setApriPonte] = useState(false);
   useEffect(() => {
+    setArena(null);
+    setPonte(null);
+    setApriPonte(false);
     setTecnica(null);
     setApriTecnica(false);
     setPending([]);
@@ -141,7 +147,8 @@ export default function DuelloBoard({
   const speso =
     pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) +
     (forma?.costo ?? 0) +
-    (tecnica && stato.tecnica ? stato.tecnica.costo : 0);
+    (tecnica && stato.tecnica ? stato.tecnica.costo : 0) +
+    (ponte && stato.arena ? stato.arena.costo_ponte : 0);
   const azioni = stato.azioni ?? [];
   const azioniDi = (uid: number) => azioni.filter((a) => a.uid === uid);
   const nomeLuogo = (k: number) =>
@@ -211,6 +218,8 @@ export default function DuelloBoard({
       });
     if (tecnica)
       mosse.push({ carta: "!tecnica", corsia: tecnica.corsia, opzione: [tecnica.vera ? 1 : 0] });
+    if (arena !== null) mosse.push({ carta: "!arena", corsia: 1, opzione: [arena] });
+    if (ponte) mosse.push({ carta: "!ponte", corsia: ponte.corsia, opzione: [ponte.uid] });
     onConferma(mosse);
   };
 
@@ -689,6 +698,19 @@ export default function DuelloBoard({
               </button>
             </div>
           )}
+          {stato.arena && !stato.finita && (
+            <PannelloArena
+              stato={stato}
+              avversario={avversario}
+              arena={arena}
+              setArena={setArena}
+              ponte={ponte}
+              setPonte={setPonte}
+              apriPonte={apriPonte}
+              setApriPonte={setApriPonte}
+              libera={stato.energia - speso}
+            />
+          )}
           {stato.tecnica && !tecnica && !apriTecnica && !stato.finita && (
             <button
               className="btn min-h-9 self-start px-2 text-xs"
@@ -815,7 +837,9 @@ export default function DuelloBoard({
                 onClick={conferma}
                 data-testid="duello-conferma"
               >
-                {pending.length || forma || tecnica ? it.duello.conferma : it.duello.passa}
+                {pending.length || forma || tecnica || arena !== null || ponte
+                  ? it.duello.conferma
+                  : it.duello.passa}
               </button>
             </div>
           </div>
@@ -849,6 +873,132 @@ export default function DuelloBoard({
               {it.duello.chiudi}
             </button>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Upgrade C: stato dell'arena centrale, scelta di chi tiene il centro e passaggio sul ponte. */
+function PannelloArena({
+  stato,
+  avversario,
+  arena,
+  setArena,
+  ponte,
+  setPonte,
+  apriPonte,
+  setApriPonte,
+  libera,
+}: {
+  stato: StatoView;
+  avversario: string;
+  arena: 0 | 1 | null;
+  setArena: (v: 0 | 1 | null) => void;
+  ponte: { uid: number; corsia: number } | null;
+  setPonte: (v: { uid: number; corsia: number } | null) => void;
+  apriPonte: boolean;
+  setApriPonte: (v: boolean) => void;
+  libera: number;
+}) {
+  const A = it.prova.arene;
+  const a = stato.arena!;
+  const trasformato = ["ponte", "porto"].includes(stato.luoghi[1]?.id ?? "");
+  const nome = (uid: number) => nomeUid(stato, uid);
+  const mobili = a.ponte ?? [];
+  return (
+    <div className="space-y-1.5" data-testid="arena">
+      {!trasformato && stato.turno <= a.turno_scelta && (
+        <p className="text-xs muted" data-testid="arena-attesa">
+          {fmt(A.attesa, { turno: a.turno_scelta })}
+        </p>
+      )}
+      {!trasformato && stato.turno > a.turno_scelta && a.sceglie == null && (
+        <p className="text-xs muted" data-testid="arena-resta">
+          {A.resta}
+        </p>
+      )}
+      {a.sceglie === 1 && (
+        <p className="text-xs font-bold" data-testid="arena-rivale">
+          {fmt(A.sceglieRivale, { nome: avversario })}
+        </p>
+      )}
+      {a.da_scegliere && arena === null && (
+        <div className="space-y-1.5" data-testid="arena-scelta">
+          <p className="text-xs font-bold text-[#ffd21f]">{A.scegli}</p>
+          <div className="grid grid-cols-2 gap-1.5">
+            {([0, 1] as const).map((k) => (
+              <button
+                key={k}
+                className="btn min-h-11 flex-col px-2 text-xs"
+                onClick={() => setArena(k)}
+                data-testid={`arena-${k ? "porto" : "ponte"}`}
+              >
+                <span className="font-black">{k ? A.porto : A.ponte}</span>
+                <span className="muted">
+                  {k
+                    ? fmt(A.spiegaPorto, { energia: a.energia_porto })
+                    : fmt(A.spiegaPonte, { costo: a.costo_ponte })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {arena !== null && (
+        <div className="flex items-center justify-between gap-2" data-testid="arena-pend">
+          <p className="text-xs font-black text-[#ffd21f]">
+            {fmt(A.pendArena, { tipo: arena ? A.porto : A.ponte })}
+          </p>
+          <button className="btn min-h-9 px-2 text-xs" onClick={() => setArena(null)}>
+            {it.prova.annulla}
+          </button>
+        </div>
+      )}
+      {mobili.length > 0 && !ponte && !apriPonte && (
+        <button
+          className="btn min-h-9 self-start px-2 text-xs"
+          disabled={libera < a.costo_ponte}
+          onClick={() => setApriPonte(true)}
+          data-testid="apri-ponte"
+        >
+          {fmt(A.attraversa, { costo: a.costo_ponte })}
+        </button>
+      )}
+      {apriPonte && (
+        <div className="space-y-1.5" data-testid="pannello-ponte">
+          <p className="text-xs font-bold text-[#ffd21f]">{A.attraversaScegli}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {mobili.flatMap((uid) => {
+              const da = corsiaUid(stato, uid) ?? 1;
+              return (da === 1 ? [0, 2] : [1]).map((k) => (
+                <button
+                  key={`${uid}-${k}`}
+                  className="btn min-h-9 px-2 text-xs"
+                  onClick={() => {
+                    setPonte({ uid, corsia: k });
+                    setApriPonte(false);
+                  }}
+                  data-testid={`ponte-${uid}-${k}`}
+                >
+                  {fmt(A.verso, { nome: nome(uid), n: k + 1 })}
+                </button>
+              ));
+            })}
+            <button className="btn min-h-9 px-2 text-xs" onClick={() => setApriPonte(false)}>
+              {it.prova.annulla}
+            </button>
+          </div>
+        </div>
+      )}
+      {ponte && (
+        <div className="flex items-center justify-between gap-2" data-testid="ponte-pend">
+          <p className="text-xs font-black text-[#ffd21f]">
+            {fmt(A.pendPonte, { nome: nome(ponte.uid), n: ponte.corsia + 1, costo: a.costo_ponte })}
+          </p>
+          <button className="btn min-h-9 px-2 text-xs" onClick={() => setPonte(null)}>
+            {it.prova.annulla}
+          </button>
         </div>
       )}
     </div>
