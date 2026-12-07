@@ -23,7 +23,7 @@ async function giocaTurno(page: Page, ordine: string | null) {
   if (await page.getByTestId("basi-esito").isVisible()) return;
   await schieraUna(page);
   if (ordine) {
-    const mie = page.locator("[data-testid^='basi-posto-0-'] .carta");
+    const mie = page.locator("[data-testid^='basi-posto-0-'][data-carta]");
     if ((await mie.count()) > 0) {
       await mie.first().click();
       const bottone = page.getByTestId(`basi-ordine-${ordine}`);
@@ -36,10 +36,18 @@ async function giocaTurno(page: Page, ordine: string | null) {
   await page.getByTestId("basi-conferma").click();
 }
 
+/** Fissa il seme della partita contro la CPU, così i poteri di corsia sono noti. */
+async function conSeme(page: Page, seed: number) {
+  await page.route("**/api/basi/start", (route) =>
+    route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), seed }) }),
+  );
+}
+
 test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  await conSeme(page, 4); // in mano c'è una carta da 2 già al primo turno
   await page.goto("/duello/basi");
   await page.getByTestId("basi-mazzo-ciurma").check();
   await page.getByTestId("basi-inizia").click();
@@ -50,13 +58,13 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   // primo turno: una carta in campo, il piano si vede prima di confermare
   await page.locator("[data-testid^='basi-mano-']").first().click();
   await expect(page.getByTestId("basi-istruzione")).toContainText("Tocca un tuo posto libero");
-  expect(await schieraUna(page)).toBe(true); // la Ciurma ha carte da 2
+  expect(await schieraUna(page)).toBe(true);
   await page.getByTestId("basi-conferma").click();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
   await expect(page.getByTestId("basi-racconto")).toContainText("schiera");
 
   // secondo turno: un ordine (ritirata) compare come etichetta sulla carta
-  const mia = page.locator("[data-testid^='basi-posto-0-'] .carta").first();
+  const mia = page.locator("[data-testid^='basi-posto-0-'][data-carta]").first();
   await mia.click();
   await expect(page.getByTestId("basi-menu-ordini")).toBeVisible();
   await page.getByTestId("basi-ordine-schiva").click();
@@ -105,36 +113,53 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
   }
 });
 
-/** Fissa il seme della partita contro la CPU, così i poteri di corsia sono noti. */
-async function conSeme(page: Page, seed: number) {
-  await page.route("**/api/basi/start", (route) =>
-    route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), seed }) }),
-  );
-}
-
-test("Duello a basi: arena 3D con basi e carte sulle corsie che hanno un'arena", async ({
+test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come alternativa", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
   await page.goto("/duello/basi");
   await page.getByTestId("basi-inizia").click();
-  await expect(page.getByTestId("basi-gioco")).toBeVisible();
-  await schieraUna(page);
+  await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
+  await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/30/); // fortezza: +6
+
+  // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
   await page.getByTestId("basi-conferma").click();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
 
-  await page.getByTestId("basi-arena3d").click();
-  await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("segno-3d-base-1-0")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("segno-3d-base-0-2")).toContainText(/Tu \d+\/30/); // fortezza: +6
-  await expect(page.getByTestId("arene-3d")).not.toContainText("non si è caricata");
+  // schierare toccando un posto sull'arena
+  const posto = page.getByTestId("basi-posto-0-1-1");
+  const mano = page.locator("[data-testid^='basi-mano-']");
+  for (let k = 0; k < (await mano.count()); k++) {
+    await mano.nth(k).click(); // la prima carta che si può pagare accende i posti liberi
+    if (/ring-\[#ffd21f\]/.test((await posto.getAttribute("class")) ?? "")) break;
+  }
+  await expect(posto).toHaveClass(/ring-\[#ffd21f\]/);
+  await page.getByTestId("basi-posto-0-1-1").click();
+  await expect(page.getByTestId("basi-posto-0-1-1")).toHaveAttribute("data-carta", "");
+  await page.getByTestId("basi-conferma").click();
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
+
+  // un ordine alla carta in campo, dall'arena
+  await page.getByTestId("basi-posto-0-1-1").click();
+  await page.getByTestId("basi-ordine-ritirata").click();
+  await expect(page.getByTestId("basi-etichetta")).toContainText("Ritirata");
+
+  // plancia piatta e ritorno: la scelta resta anche dopo aver ricaricato
+  await page.getByTestId("basi-vista").click();
+  await expect(page.getByTestId("basi-plancia-3d")).toHaveCount(0);
+  await expect(page.getByTestId("basi-posto-0-1-1")).toHaveAttribute("data-carta", "");
+  await page.getByTestId("basi-vista").click();
+  await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
 });
 
-test("Duello a basi: senza poteri con un'arena il pulsante 3D non c'è", async ({ page }) => {
-  await conSeme(page, 7); // tempio, dojo, santuario
+test("Duello a basi: le corsie senza arena sono piattaforme su cui si gioca", async ({ page }) => {
+  test.setTimeout(120_000);
+  await conSeme(page, 7); // tempio, dojo, santuario: nessuna arena nel modello
   await page.goto("/duello/basi");
   await page.getByTestId("basi-inizia").click();
-  await expect(page.getByTestId("basi-gioco")).toBeVisible();
-  await expect(page.getByTestId("basi-arena3d")).toHaveCount(0);
+  await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("basi-corsia-0")).toContainText("Tempio");
+  expect(await schieraUna(page)).toBe(true);
 });

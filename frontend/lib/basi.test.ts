@@ -123,4 +123,10 @@ describe("Duello a basi: piano del turno", () => {
     expect(righe[1]).toContain("MIA");
     expect(righe[2]).toContain("3");
   });
+
+  test("una carta che ha lasciato il campo si nomina con i nomi visti prima", () => {
+    const s = stato();
+    expect(racconto(s, [{ t: "ritirata", uid: 42 }])[0]).toContain("?");
+    expect(racconto(s, [{ t: "ritirata", uid: 42 }], { 42: "Brook" })[0]).toContain("Brook");
+  });
 });

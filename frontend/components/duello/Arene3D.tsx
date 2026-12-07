@@ -25,6 +25,8 @@ export interface Segno3D {
   chiave: string;
   corsia: number;
   z: number;
+  /** spostamento laterale dal centro della corsia (la corsia è larga circa 5) */
+  x?: number;
   contenuto: ReactNode;
 }
 
@@ -39,6 +41,8 @@ export default function Arene3D({
   proporzione = 0.5,
   altezzaMax = 380,
   inquadratura = "modello",
+  tinte,
+  onErrore,
 }: {
   luoghi: string[];
   segni?: Segno3D[];
@@ -47,20 +51,31 @@ export default function Arene3D({
   altezzaMax?: number;
   /** «modello»: la visuale di gioco del modello; «campo»: dall'alto e di fronte, solo le corsie */
   inquadratura?: "modello" | "campo";
+  /** colore della piattaforma semplice per le corsie che non hanno un modello */
+  tinte?: string[];
+  onErrore?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const etichette = useRef<Record<string, HTMLDivElement | null>>({});
   const posti = useRef<Segno3D[]>(segni);
   posti.current = segni;
   const [stato, setStato] = useState<"carico" | "pronto" | "errore">("carico");
-  const chiave = luoghi.join(",");
+  const chiave = `${luoghi.join(",")}|${tinte?.join(",") ?? ""}`;
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     let vivo = true;
     let frame = 0;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      // niente WebGL su questo dispositivo
+      setStato("errore");
+      onErrore?.();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -72,6 +87,8 @@ export default function Arene3D({
     let base = new THREE.Vector3(11, 17, 26);
     const centro = new THREE.Vector3(0, 0, 0);
 
+    // con la visuale ferma («campo») si ridisegna solo quando cambia la misura
+    let ridisegna = () => {};
     const misura = () => {
       const w = el.clientWidth;
       const h = Math.min(Math.round(w * proporzione), altezzaMax); // non spinge troppo in basso la plancia
@@ -85,6 +102,7 @@ export default function Arene3D({
             180) /
           Math.PI;
       camera.updateProjectionMatrix();
+      if (inquadratura === "campo") ridisegna();
     };
 
     new GLTFLoader().load(
@@ -104,6 +122,18 @@ export default function Arene3D({
           if (o) {
             o.visible = true;
             o.position.x = (k - 1) * PASSO;
+          } else if (tinte?.[k]) {
+            // nessun modello per questa corsia: una piattaforma di pietra nel colore del potere
+            const lastra = new THREE.Mesh(
+              new THREE.BoxGeometry(4.6, 1.4, 15.4),
+              new THREE.MeshStandardMaterial({
+                color: tinte[k],
+                roughness: 0.85,
+                flatShading: true,
+              }),
+            );
+            lastra.position.set((k - 1) * PASSO, 0.2, 0);
+            scena.add(lastra);
           }
         });
         const cam = gltf.cameras[0];
@@ -122,7 +152,8 @@ export default function Arene3D({
           if (!vivo) return;
           // un'oscillazione lenta della visuale, per dare profondità senza confondere le corsie
           const t = (performance.now() - t0) / 1000;
-          const a = Math.sin(t * 0.25) * (inquadratura === "campo" ? 0.04 : 0.12);
+          // sul campo la visuale resta ferma: i posti si toccano
+          const a = inquadratura === "campo" ? 0 : Math.sin(t * 0.25) * 0.12;
           const r = Math.hypot(base.x, base.z);
           const ang = Math.atan2(base.x, base.z) + a;
           camera.position.set(Math.sin(ang) * r, base.y, Math.cos(ang) * r);
@@ -134,16 +165,23 @@ export default function Arene3D({
           for (const s of posti.current) {
             const div = etichette.current[s.chiave];
             if (!div) continue;
-            const v = new THREE.Vector3((s.corsia - 1) * PASSO, 1.2, s.z).project(camera);
+            const v = new THREE.Vector3((s.corsia - 1) * PASSO + (s.x ?? 0), 1.2, s.z).project(
+              camera,
+            );
             div.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`;
             div.style.visibility = "visible";
           }
-          frame = requestAnimationFrame(giro);
+          if (inquadratura !== "campo") frame = requestAnimationFrame(giro);
         };
+        ridisegna = giro;
         giro();
       },
       undefined,
-      () => vivo && setStato("errore"),
+      () => {
+        if (!vivo) return;
+        setStato("errore");
+        onErrore?.();
+      },
     );
     misura();
     window.addEventListener("resize", misura);
@@ -164,7 +202,7 @@ export default function Arene3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chiave]);
 
-  const senza = luoghi.filter((l) => !LUOGHI_3D.has(l));
+  const senza = tinte ? [] : luoghi.filter((l) => !LUOGHI_3D.has(l));
   return (
     <div className="space-y-1" data-testid="arene-3d">
       <div ref={box} className="relative w-full overflow-hidden rounded border border-white/10">

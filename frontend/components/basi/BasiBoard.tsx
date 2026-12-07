@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Carta from "@/components/carta/Carta";
 import type { Segno3D } from "@/components/duello/Arene3D";
 import it from "@/i18n/it.json";
@@ -12,6 +12,7 @@ import {
   bersaglioValido,
   energiaRimasta,
   manoRimasta,
+  nomiCarte,
   ordinePossibile,
   puoSchierare,
   racconto,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/basi";
 
 const B = it.basi;
+const VISTA = "inkiri-basi-vista";
 
 // la vista 3D (three.js + modello) si scarica solo quando qualcuno la apre
 const Arene3D = dynamic(() => import("@/components/duello/Arene3D"), { ssr: false });
@@ -40,14 +42,20 @@ function SegnoBase({
   max,
   caduta,
   mia,
+  testId,
 }: {
   vita: number;
   max: number;
   caduta: boolean;
   mia: boolean;
+  testId: string;
 }) {
   return (
     <span
+      data-testid={testId}
+      aria-label={
+        caduta ? B.baseCaduta : `${B.base} ${mia ? B.tu : B.lui}: ${fmt(B.vita, { n: vita })}`
+      }
       className={`whitespace-nowrap rounded-[3px] border-2 border-black px-1 text-[0.6rem] font-black uppercase leading-tight shadow-[2px_2px_0_#000] md:text-xs ${
         caduta
           ? "bg-[#3a1414] text-white"
@@ -68,35 +76,100 @@ function SegnoBase({
   );
 }
 
-function SegnoCarte({ carte, mia }: { carte: (IstanzaBasi | null)[]; mia: boolean }) {
-  const qui = carte.filter((x): x is IstanzaBasi => !!x);
-  if (!qui.length) return null;
+/** colore della piattaforma delle corsie senza arena nel modello */
+const TINTA_POTERE: Record<string, string> = {
+  vulcano: "#8a3a2a",
+  tempio: "#b89a4a",
+  torre: "#5d6b7d",
+  sorgente: "#3f8a80",
+  fortezza: "#7fa6c4",
+  accademia: "#6a5294",
+  dojo: "#9a5a36",
+  santuario: "#a585b8",
+};
+
+interface PostoProps {
+  ist: IstanzaBasi | null;
+  nuova?: CartaBasi;
+  arriva?: string;
+  etichetta?: string | null;
+  scelto?: boolean;
+  attenuato?: boolean;
+  bersaglio?: boolean;
+  rivale?: boolean;
+  testId: string;
+  onClick: () => void;
+}
+
+/** Un posto sull'arena 3D: cerchio con la faccia del personaggio e la vita, oppure vuoto. */
+function Posto3D({
+  ist,
+  nuova,
+  arriva,
+  etichetta,
+  scelto,
+  attenuato,
+  bersaglio,
+  rivale,
+  testId,
+  onClick,
+}: PostoProps) {
+  const carta = ist?.carta ?? nuova;
+  const anello = bersaglio
+    ? "ring-2 ring-[#ffd21f] ring-offset-1 ring-offset-black animate-pulse"
+    : scelto
+      ? "ring-2 ring-white ring-offset-1 ring-offset-black"
+      : "";
+  const bordo = rivale ? "border-[#ffd21f]" : "border-[#3fa7ff]";
   return (
-    <span className="flex gap-0.5">
-      {qui.map((x) => (
-        <span
-          key={x.uid}
-          className={`relative grid size-7 place-items-center overflow-hidden rounded-full border-2 bg-black md:size-9 ${
-            mia ? "border-[#3fa7ff]" : "border-[#ffd21f]"
-          }`}
-          title={x.carta.nome}
-        >
-          {x.carta.immagine_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={x.carta.immagine_url}
-              alt=""
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
-          <span className="relative bg-black/70 px-0.5 text-[0.6rem] font-black leading-none text-white">
-            {x.vita}
-          </span>
+    <button
+      type="button"
+      className={`pointer-events-auto relative grid size-8 place-items-center rounded-full md:size-12 ${anello} ${
+        carta
+          ? `overflow-visible border-2 bg-black shadow-[2px_2px_0_#000] ${bordo}`
+          : "border-2 border-dashed border-white/50 bg-black/25"
+      } ${attenuato || nuova ? "opacity-60" : ""}`}
+      data-testid={testId}
+      data-carta={carta ? "" : undefined}
+      aria-label={
+        carta
+          ? `${carta.nome}, ${fmt(B.vita, { n: ist ? ist.vita : carta.potenza })}`
+          : B.postoLibero
+      }
+      title={carta?.nome}
+      onClick={onClick}
+    >
+      {carta?.immagine_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={carta.immagine_url}
+          alt=""
+          className="absolute inset-0 size-full rounded-full object-cover"
+        />
+      )}
+      {carta && (
+        <span className="absolute -bottom-1 -right-1 rounded-[3px] border border-black bg-white px-0.5 text-[0.6rem] font-black leading-none text-black md:text-xs">
+          {ist ? ist.vita : carta.potenza}
         </span>
-      ))}
-    </span>
+      )}
+      {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
+      {etichetta && (
+        <span
+          className="absolute -top-3 left-1/2 max-w-20 -translate-x-1/2 truncate whitespace-nowrap bg-[#ffd21f] px-0.5 text-[0.5rem] font-black uppercase text-black md:text-[0.6rem]"
+          data-testid="basi-etichetta"
+        >
+          {etichetta}
+        </span>
+      )}
+    </button>
   );
 }
+
+/** dove stanno i posti sull'arena: in fondo i 3 del rivale, davanti i 3 tuoi */
+const X_POSTO = [-1.55, 0, 1.55];
+const Z_POSTI = [2.8, -3.4];
+const Z_BASI = [6.8, -7.2];
+
 export const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
@@ -166,7 +239,15 @@ export default function BasiBoard({
 }: Props) {
   const [piano, setPiano] = useState<PianoBasi>(PIANO_VUOTO);
   const [sel, setSel] = useState<Sel>(null);
-  const [arena3d, setArena3d] = useState(false);
+  // la plancia 3D è la vista principale; quella piatta resta come alternativa (e se manca WebGL)
+  const [vista, setVista] = useState<"3d" | "piatta">("3d");
+  useEffect(() => {
+    if (localStorage.getItem(VISTA) === "piatta") setVista("piatta");
+  }, []);
+  const cambiaVista = (v: "3d" | "piatta") => {
+    setVista(v);
+    localStorage.setItem(VISTA, v);
+  };
   useEffect(() => {
     setPiano(PIANO_VUOTO);
     setSel(null);
@@ -174,7 +255,14 @@ export default function BasiBoard({
 
   const mano = manoRimasta(stato, piano);
   const energia = energiaRimasta(stato, piano);
-  const righe = useMemo(() => racconto(stato, eventi), [stato, eventi]);
+  // nomi delle carte viste nei turni prima: chi si ritira o cade non è più in campo
+  const noti = useRef<Record<number, string>>({});
+  const righe = useMemo(() => {
+    if (stato.turno === 1) noti.current = {}; // partita nuova
+    const r = racconto(stato, eventi, noti.current);
+    noti.current = { ...noti.current, ...nomiCarte(stato, eventi) };
+    return r;
+  }, [stato, eventi]);
   const bloccato = inviato || occupato || stato.finita;
   const ordineDi = (uid: number) => piano.ordini.find((o) => o.uid === uid);
   const nuovaIn = (c: number, p: number) =>
@@ -264,27 +352,83 @@ export default function BasiBoard({
         : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
   const assedio = stato.turno >= stato.assedio_dal;
-  const luoghi3d = stato.corsie.map((c) => ARENA_DEL_POTERE[c.potere] ?? "");
-  const conArena = luoghi3d.some(Boolean);
+  /** proprietà del posto (lato 0 = mio), uguali per la plancia piatta e per quella 3D */
+  const infoPosto = (lato: number, c: number, p: number): PostoProps => {
+    const ist = stato.corsie[c].posti[lato][p];
+    const testId = `basi-posto-${lato}-${c}-${p}`;
+    if (lato === 1)
+      return {
+        ist,
+        testId,
+        rivale: true,
+        bersaglio:
+          sel?.k === "ordine" &&
+          !!ist &&
+          bersaglioValido(stato, piano, sel.uid, sel.tipo, {
+            uid: ist.uid,
+            corsia: c,
+            posto: p,
+            lato: 1,
+          }),
+        onClick: () => toccaSuo(c, p, ist),
+      };
+    const nuova = nuovaIn(c, p);
+    const arriva = arrivaIn(c, p);
+    const via = ist && ["sposta", "passa", "ritirata"].includes(ordineDi(ist.uid)?.tipo ?? "");
+    const valido =
+      (sel?.k === "mano" && puoSchierare(stato, piano, sel.carta, c, p)) ||
+      (sel?.k === "ordine" &&
+        bersaglioValido(stato, piano, sel.uid, sel.tipo, {
+          uid: ist?.uid,
+          corsia: c,
+          posto: p,
+          lato: 0,
+        }));
+    return {
+      ist,
+      testId,
+      nuova: nuova ? cartaDi(nuova.carta) : undefined,
+      arriva: arriva ? trovaIstanza(stato, arriva.uid)?.carta.nome : undefined,
+      etichetta: ist ? etichettaOrdine(ist.uid) : null,
+      scelto: sel?.k !== "mano" && !!ist && sel?.uid === ist.uid,
+      attenuato: !!via,
+      bersaglio: !!valido,
+      onClick: () => toccaMio(c, p, ist),
+    };
+  };
+  const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
   const segni: Segno3D[] = stato.corsie.flatMap((c, k) => [
-    {
-      chiave: `base-1-${k}`,
+    ...[1, 0].map((lato) => ({
+      chiave: `base-${lato}-${k}`,
       corsia: k,
-      z: -7,
-      contenuto: <SegnoBase {...c.basi[1]} max={c.basi[1].vita_max} mia={false} />,
-    },
+      z: Z_BASI[lato],
+      contenuto: (
+        <SegnoBase
+          {...c.basi[lato]}
+          max={c.basi[lato].vita_max}
+          mia={lato === 0}
+          testId={`basi-base-${lato}-${k}`}
+        />
+      ),
+    })),
+    ...[1, 0].flatMap((lato) =>
+      X_POSTO.map((x, p) => ({
+        chiave: `posto-${lato}-${k}-${p}`,
+        corsia: k,
+        z: Z_POSTI[lato],
+        x,
+        contenuto: <Posto3D {...infoPosto(lato, k, p)} />,
+      })),
+    ),
     {
-      chiave: `carte-1-${k}`,
+      chiave: `potere-${k}`,
       corsia: k,
-      z: -3.2,
-      contenuto: <SegnoCarte carte={c.posti[1]} mia={false} />,
-    },
-    { chiave: `carte-0-${k}`, corsia: k, z: 2.6, contenuto: <SegnoCarte carte={c.posti[0]} mia /> },
-    {
-      chiave: `base-0-${k}`,
-      corsia: k,
-      z: 6.6,
-      contenuto: <SegnoBase {...c.basi[0]} max={c.basi[0].vita_max} mia />,
+      z: -0.4,
+      contenuto: (
+        <span className="whitespace-nowrap rounded-[3px] bg-black/75 px-1 text-[0.55rem] font-black uppercase text-white md:text-xs">
+          {nomePotere(c.potere)}
+        </span>
+      ),
     },
   ]);
 
@@ -313,115 +457,78 @@ export default function BasiBoard({
         </div>
       </header>
 
-      {conArena && (
-        <div className="space-y-2">
-          <button
-            type="button"
-            className="btn px-2 py-1 text-xs"
-            data-testid="basi-arena3d"
-            aria-pressed={arena3d}
-            onClick={() => setArena3d(!arena3d)}
-          >
-            {arena3d ? it.prova.arena3d.nascondi : it.prova.arena3d.mostra}
-          </button>
-          {arena3d && (
-            <>
-              <Arene3D
-                luoghi={luoghi3d}
-                segni={segni}
-                proporzione={0.75}
-                altezzaMax={540}
-                inquadratura="campo"
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className="btn px-2 py-1 text-xs"
+          data-testid="basi-vista"
+          onClick={() => cambiaVista(vista === "3d" ? "piatta" : "3d")}
+        >
+          {vista === "3d" ? B.vistaPiatta : B.vista3d}
+        </button>
+      </div>
+
+      {vista === "3d" ? (
+        <div className="space-y-2" data-testid="basi-plancia-3d">
+          <Arene3D
+            luoghi={stato.corsie.map((c) => ARENA_DEL_POTERE[c.potere] ?? "")}
+            tinte={stato.corsie.map((c) => TINTA_POTERE[c.potere] ?? "#555")}
+            segni={segni}
+            proporzione={0.85}
+            altezzaMax={600}
+            inquadratura="campo"
+            onErrore={() => setVista("piatta")}
+          />
+          <div className="grid grid-cols-3 gap-1.5 md:gap-3">
+            {stato.corsie.map((c, k) => (
+              <div key={k} className="min-w-0 text-center" data-testid={`basi-corsia-${k}`}>
+                <div className="display text-sm md:text-lg">{nomePotere(c.potere)}</div>
+                <p className="text-[0.6rem] leading-tight muted md:text-xs">{c.testo_potere}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-1.5 md:gap-3">
+          {stato.corsie.map((corsia, c) => (
+            <section
+              key={c}
+              className="min-w-0 space-y-1.5 rounded-[5px] border-2 border-[var(--line-forte)] p-1.5 md:p-2"
+              data-testid={`basi-corsia-${c}`}
+            >
+              <div className="text-center">
+                <div className="display text-sm md:text-xl">{nomePotere(corsia.potere)}</div>
+                <p className="line-clamp-3 text-[0.6rem] leading-tight muted md:text-xs">
+                  {corsia.testo_potere}
+                </p>
+              </div>
+              <BarraBase
+                {...corsia.basi[1]}
+                max={corsia.basi[1].vita_max}
+                mia={false}
+                testId={`basi-base-1-${c}`}
               />
-              <p className="text-xs muted">{B.arena3d}</p>
-            </>
-          )}
+              <div className="grid grid-cols-3 gap-1">
+                {corsia.posti[1].map((_, p) => (
+                  <Posto key={p} {...infoPosto(1, c, p)} />
+                ))}
+              </div>
+              <div className="h-px bg-[var(--line-forte)]" />
+              <div className="grid grid-cols-3 gap-1">
+                {corsia.posti[0].map((_, p) => (
+                  <Posto key={p} {...infoPosto(0, c, p)} />
+                ))}
+              </div>
+              <BarraBase
+                {...corsia.basi[0]}
+                max={corsia.basi[0].vita_max}
+                mia
+                testId={`basi-base-0-${c}`}
+              />
+            </section>
+          ))}
         </div>
       )}
-
-      <div className="grid grid-cols-3 gap-1.5 md:gap-3">
-        {stato.corsie.map((corsia, c) => (
-          <section
-            key={c}
-            className="min-w-0 space-y-1.5 rounded-[5px] border-2 border-[var(--line-forte)] p-1.5 md:p-2"
-            data-testid={`basi-corsia-${c}`}
-          >
-            <div className="text-center">
-              <div className="display text-sm md:text-xl">
-                {(B.poteri as Record<string, string>)[corsia.potere] ?? corsia.potere}
-              </div>
-              <p className="line-clamp-3 text-[0.6rem] leading-tight muted md:text-xs">
-                {corsia.testo_potere}
-              </p>
-            </div>
-            <BarraBase
-              {...corsia.basi[1]}
-              max={corsia.basi[1].vita_max}
-              mia={false}
-              testId={`basi-base-1-${c}`}
-            />
-            <div className="grid grid-cols-3 gap-1">
-              {corsia.posti[1].map((ist, p) => (
-                <Posto
-                  key={p}
-                  ist={ist}
-                  testId={`basi-posto-1-${c}-${p}`}
-                  bersaglio={
-                    sel?.k === "ordine" &&
-                    !!ist &&
-                    bersaglioValido(stato, piano, sel.uid, sel.tipo, {
-                      uid: ist.uid,
-                      corsia: c,
-                      posto: p,
-                      lato: 1,
-                    })
-                  }
-                  onClick={() => toccaSuo(c, p, ist)}
-                  rivale
-                />
-              ))}
-            </div>
-            <div className="h-px bg-[var(--line-forte)]" />
-            <div className="grid grid-cols-3 gap-1">
-              {corsia.posti[0].map((ist, p) => {
-                const nuova = nuovaIn(c, p);
-                const arriva = arrivaIn(c, p);
-                const via =
-                  ist && ["sposta", "passa", "ritirata"].includes(ordineDi(ist.uid)?.tipo ?? "");
-                const valido =
-                  (sel?.k === "mano" && puoSchierare(stato, piano, sel.carta, c, p)) ||
-                  (sel?.k === "ordine" &&
-                    bersaglioValido(stato, piano, sel.uid, sel.tipo, {
-                      uid: ist?.uid,
-                      corsia: c,
-                      posto: p,
-                      lato: 0,
-                    }));
-                return (
-                  <Posto
-                    key={p}
-                    ist={ist}
-                    nuova={nuova ? cartaDi(nuova.carta) : undefined}
-                    arriva={arriva ? trovaIstanza(stato, arriva.uid)?.carta.nome : undefined}
-                    etichetta={ist ? etichettaOrdine(ist.uid) : null}
-                    scelto={sel?.k !== "mano" && !!ist && sel?.uid === ist.uid}
-                    attenuato={!!via}
-                    bersaglio={!!valido}
-                    testId={`basi-posto-0-${c}-${p}`}
-                    onClick={() => toccaMio(c, p, ist)}
-                  />
-                );
-              })}
-            </div>
-            <BarraBase
-              {...corsia.basi[0]}
-              max={corsia.basi[0].vita_max}
-              mia
-              testId={`basi-base-0-${c}`}
-            />
-          </section>
-        ))}
-      </div>
 
       {!stato.finita && (
         <div className="panel space-y-2 p-3">
@@ -535,18 +642,7 @@ function Posto({
   rivale,
   testId,
   onClick,
-}: {
-  ist: IstanzaBasi | null;
-  nuova?: CartaBasi;
-  arriva?: string;
-  etichetta?: string | null;
-  scelto?: boolean;
-  attenuato?: boolean;
-  bersaglio?: boolean;
-  rivale?: boolean;
-  testId: string;
-  onClick: () => void;
-}) {
+}: PostoProps) {
   const cornice = bersaglio ? "outline outline-2 outline-[#ffd21f]" : "";
   if (!ist && !nuova)
     return (
@@ -565,6 +661,7 @@ function Posto({
     <div
       className={`relative ${cornice} ${attenuato || nuova ? "opacity-60" : ""}`}
       data-testid={testId}
+      data-carta=""
     >
       {etichetta && (
         <span

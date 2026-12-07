@@ -1709,6 +1709,7 @@
     "mazzoDi": "Mazzo di {nome}: {mazzo}",
     "contro": "Contro {nome}",
     "link": "Prova il Duello a basi",
-    "arena3d": "Arena 3D in prova: Vulcano sul ponte di basalto, Fortezza sul ghiacciaio, Sorgente sul guado nella nebbia. In fondo la base del rivale, davanti la tua; i cerchi sono le carte con la loro vita. Si gioca sempre dalla plancia qui sotto."
+    "vista3d": "Plancia 3D",
+    "vistaPiatta": "Plancia piatta"
   }
 }

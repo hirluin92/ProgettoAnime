@@ -246,10 +246,15 @@ export function nomiCarte(stato: StatoBasi, eventi: EventoBasi[]): Record<number
 const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
-/** Il racconto del turno in italiano: una riga per evento che conta. */
-export function racconto(stato: StatoBasi, eventi: EventoBasi[]): string[] {
+/** Il racconto del turno in italiano: una riga per evento che conta. `noti`: nomi visti nei turni
+ * prima (una carta ritirata o caduta non è più in campo). */
+export function racconto(
+  stato: StatoBasi,
+  eventi: EventoBasi[],
+  noti: Record<number, string> = {},
+): string[] {
   const E = it.basi.ev;
-  const nomi = nomiCarte(stato, eventi);
+  const nomi = { ...noti, ...nomiCarte(stato, eventi) };
   const nome = (uid: unknown) => nomi[uid as number] ?? "?";
   const di = (lato: unknown) => (lato === 0 ? it.basi.di.tu : it.basi.di.lui);
   const chi = (lato: unknown) => (lato === 0 ? it.basi.tu : it.basi.lui);
