@@ -390,3 +390,8 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 ## Milestone 57 — Effetti che non contavano (branch `milestone/57-effetti`, sopra la 56)
 - Nuove regole nel Duello (motore e testi): critico +m sempre e +2m da solo; schivata +m finché è pronta; ultima difesa +m dal turno 5; spine: chi entra nella corsia perde 1; rianimazione: senza carte distrutte dà +1 energia; esecuzione: se il bersaglio è troppo forte gli toglie m+1. Ultra Istinto (sperimentale) usa la passiva «schivata», cioè la sola schivata senza bonus.
 - `scripts/misura_effetti.py`: valore di ogni effetto in mazzi veri (dalla cartella backend, ~2 minuti). Tabella prima/dopo in `CENSIMENTO_CATALOGO.md`. Da decidere: furto di vita fuori scala (74 a costo 2).
+
+## Milestone 58 — Amicizie e rivalità (branch `milestone/58-amicizie-rivalita`, sopra la 57)
+- Amicizie (`motore.py`, costanti in testa): chi entra quando il suo amico è già in campo prende +1 ovunque; stessa corsia +2 a testa; il secondo amico costa 1 energia in meno nella corsia del primo (`costo_in(..., lato)`; la vista manda alla mano `costi` per corsia, il frontend li usa). Valore della coppia 57 su 100 (prima 51), massimo 61.
+- Rivalità: +3 solo a chi arriva dopo nella corsia del rivale (lo sfidante). Ora la CPU cerca lo scontro: faccia a faccia molto più spesso che senza rivalità (prima identico).
+- Regole del Duello (it.json `duello.regoleLista`) spiegano amicizie e rivalità. `scripts/misura_legami.py` (con `--valori` per provare altre combinazioni). Correzione della 56: asta e Specchio mostrano costo e potenza dalla scheda (`Character.duello_costo/duello_potenza`).

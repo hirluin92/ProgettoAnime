@@ -168,3 +168,113 @@ schivata (passiva «schivata», senza bonus): la sua scheda era già tarata.
 di tutto il catalogo. Non dipende dal costo (−1 e +1 a ogni fine turno), quindi conviene
 soprattutto sulle carte economiche. Proposta: farlo scattare solo se la corsia sta perdendo, o
 limitarlo a m volte. Lo stesso, più leggero, per la barriera a costo 2 (65).
+
+## Milestone 58: amicizie e rivalità
+
+Misure: `scripts/misura_legami.py` (stessi mazzi di prova del censimento, 600 partite per
+misura). «Valore» = punti su 100 del mazzo con la coppia contro lo stesso mazzo con una copia
+senza legame (50 = il legame non conta; sopra ~60 la coppia diventa quasi obbligatoria).
+
+**Amicizie: il mix tra combo e sostegno a distanza.**
+
+| Regola | Valore medio | Massimo | Unirli apposta |
+| --- | --- | --- | --- |
+| prima: +2 a testa nella stessa corsia | 51 | 54 | −6 |
+| +2 stessa corsia, +1 altrove a tutti e due | 58 | 63 | −10 |
+| +2 stessa corsia, +1 altrove, sconto 1 | 60 | 67 | −10 |
+| solo combo: +2 stessa corsia e sconto 1 | 54 | 60 | −6 |
+| **scelta: +2 stessa corsia, sconto 1, +1 altrove solo a chi arriva dopo** | **57** | **61** | **−8** |
+
+Regola scelta: chi entra quando il suo amico è già in campo prende +1, ovunque; nella stessa
+corsia +2 a testa, e il secondo costa 1 energia in meno. La coppia ora conta (57 invece di 51)
+senza diventare obbligatoria (massimo 61). Unirli apposta resta in media peggio che giocarli dove
+servono (−8): con le carte grosse svuotare due corsie costa più del bonus. È la decisione che il
+piano chiedeva, per esempio Luffy e Zoro: separati il bonus è piccolo ma sicuro, insieme è più
+grande e costa meno, ma lascia scoperte le altre corsie.
+
+**Rivalità: vantaggio allo sfidante.** Come si vince: dopo il turno 6 ogni corsia va a chi ha
+più potenza, e chi ne prende 2 su 3 vince la partita. Il bonus della rivalità è potenza in più
+nella corsia, quindi aiuta a prenderla. Prima andava a tutti e due i rivali e si annullava. Ora
+va solo a chi arriva dopo nella corsia dove il rivale è già in campo: +3, cioè chi lo sfida.
+Chi gioca per primo il proprio rivale rischia di regalare il bonus all'altro; chi aspetta può
+sfidarlo.
+
+Effetto misurato: la CPU mette i rivali faccia a faccia nel 50% delle partite
+contro il 38% senza rivalità (prima: identico con e senza). Esempi: Tanjiro e
+Muzan 70% contro 44%, Light e L 64% contro 36%, Itadori e Mahito 72% contro 46%.
+
+| Rivali eterni | 54 | -15 |
+| Monkey D. Luffy + Roronoa Zoro | Capitano e vice | 56 | -11 |
+| Son Goku + Vegeta | Rivali saiyan | 56 | -7 |
+| Tanjiro Kamado + Zenitsu Agatsuma | Compagni di lama | 60 | -18 |
+| Satoru Gojo + Megumi Fushiguro | Maestro e allievo | 57 | -4 |
+| Son Goku + Son Gohan | Padre e figlio | 52 | -12 |
+| Itachi Uchiha + Sasuke Uchiha | Fratelli Uchiha | 53 | -9 |
+| Minato Namikaze + Naruto Uzumaki | Padre e figlio | 53 | -2 |
+| Monkey D. Luffy + Portgas D. Ace | Fratelli di mare | 60 | -5 |
+| Roronoa Zoro + Sanji | Rivali della ciurma | 59 | -6 |
+| Vegeta + Trunks | Padre e figlio saiyan | 59 | -15 |
+| Kyojuro Rengoku + Tanjiro Kamado | Maestro e allievo | 58 | -12 |
+| Nezuko Kamado + Tanjiro Kamado | Fratello e sorella | 57 | -17 |
+| Satoru Gojo + Yuji Itadori | Maestro e allievo | 57 | -6 |
+| Kento Nanami + Yuji Itadori | Compagni di missione | 57 | -17 |
+| Hinata Hyuga + Naruto Uzumaki | Sguardo e promessa | 60 | -8 |
+| Monkey D. Luffy + Sabo | Fratelli di mare | 57 | -11 |
+| Toji Fushiguro + Megumi Fushiguro | Padre e figlio | 60 | -5 |
+| Killua Zoldyck + Gon Freecss | Migliori amici | 55 | -16 |
+| Edward Elric + Alphonse Elric | Fratelli Elric | 61 | -1 |
+| Natsu Dragneel + Gray Fullbuster | Litigano ma si fidano | 54 | -15 |
+| Asta + Yuno | Amici e rivali | 54 | -8 |
+| Izuku Midoriya + All Might | Maestro e allievo | 54 | -20 |
+| Levi Ackerman + Erwin Smith | Comandante e braccio destro | 61 | -1 |
+| Denji + Power | Compagni di caccia | 52 | +0 |
+| Meliodas + Elizabeth Liones | Amore eterno | 59 | -8 |
+| Ban + King | Amici e compagni | 60 | -3 |
+| Shinra Kusakabe + Arthur Boyle | Compagni di squadra | 59 | -3 |
+| Mash Burnedead + Finn Ames | Fratelli di cuore | 58 | -2 |
+| Sung Jinwoo + Igris | Maestro e soldato | 59 | +1 |
+| Shoyo Hinata + Tobio Kageyama | Il duo bizzarro | 61 | +2 |
+| Yoichi Isagi + Meguru Bachira | Compagni di gol | 53 | +3 |
+
+Media A 57.0, massimo 61, unirli in media -7.8
+
+| Rivali | Faccia a faccia | Senza rivalità | Cercare lo scontro |
+| --- | --- | --- | --- |
+| Naruto Uzumaki – Sasuke Uchiha | 49% | 39% | 52 |
+| Son Goku – Vegeta | 31% | 26% | 39 |
+| Son Goku – Freezer | 48% | 43% | 44 |
+| Monkey D. Luffy – Kaido | 49% | 32% | 46 |
+| Roronoa Zoro – Dracule Mihawk | 45% | 35% | 55 |
+| Itachi Uchiha – Sasuke Uchiha | 46% | 39% | 53 |
+| Tanjiro Kamado – Muzan Kibutsuji | 70% | 44% | 51 |
+| Kyojuro Rengoku – Akaza | 61% | 48% | 53 |
+| Satoru Gojo – Ryomen Sukuna | 47% | 37% | 50 |
+| Satoru Gojo – Toji Fushiguro | 49% | 40% | 55 |
+| Naruto Uzumaki – Pain | 50% | 40% | 58 |
+| Kakashi Hatake – Obito Uchiha | 32% | 26% | 46 |
+| Son Gohan – Cell | 50% | 35% | 56 |
+| Trunks – Freezer | 65% | 47% | 58 |
+| Monkey D. Luffy – Marshall D. Teach | 50% | 32% | 55 |
+| Giyu Tomioka – Kokushibo | 46% | 42% | 32 |
+| Yuji Itadori – Mahito | 72% | 46% | 60 |
+| Minato Namikaze – Obito Uchiha | 45% | 44% | 52 |
+| Shanks – Barbabianca | 48% | 41% | 75 |
+| Sanji – Portgas D. Ace | 37% | 27% | 50 |
+| Vegeta – Broly | 49% | 45% | 35 |
+| Megumi Fushiguro – Ryomen Sukuna | 55% | 43% | 43 |
+| Rock Lee – Gaara | 69% | 44% | 56 |
+| Zenitsu Agatsuma – Kokushibo | 41% | 29% | 32 |
+| Light Yagami – L Lawliet | 64% | 36% | 36 |
+| Ichigo Kurosaki – Sousuke Aizen | 46% | 34% | 50 |
+| Izuku Midoriya – Katsuki Bakugo | 45% | 29% | 49 |
+| Saitama – Garou | 47% | 44% | 50 |
+| Eren Yeager – Reiner Braun | 52% | 39% | 62 |
+| Hisoka Morow – Chrollo Lucilfer | 53% | 36% | 47 |
+| Natsu Dragneel – Zeref | 47% | 38% | 48 |
+| Meliodas – Zeldris | 47% | 39% | 51 |
+| Shinra Kusakabe – Joker | 50% | 44% | 60 |
+| Mash Burnedead – Innocent Zero | 54% | 37% | 27 |
+| Yoichi Isagi – Rin Itoshi | 44% | 32% | 38 |
+| Rin Itoshi – Sae Itoshi | 41% | 32% | 55 |
+| Shoyo Hinata – Kei Tsukishima | 48% | 36% | 64 |
+| Tooru Oikawa – Tobio Kageyama | 61% | 38% | 62 |
