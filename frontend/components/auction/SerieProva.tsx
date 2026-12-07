@@ -177,6 +177,71 @@ export function SceltaArene({
   );
 }
 
+/** Upgrade E: staffetta due contro due, accesa o spenta dall'host; mostra le squadre. */
+export function SceltaStaffetta({
+  room,
+  isHost,
+  socket,
+}: {
+  room: RoomView;
+  isHost: boolean;
+  socket: RoomSocket;
+}) {
+  const S = it.prova.staffetta;
+  const nomi = (ids: string[] = []) =>
+    ids.map((id) => room.players.find((p) => p.id === id)?.name ?? "?").join(" e ") || "…";
+  const sq = room.squadre ?? [];
+  return (
+    <div className="space-y-1">
+      <Interruttore
+        nome="staffetta"
+        titolo={S.lobby}
+        spiega={fmt(S.lobbySpiega, { costo: room.staffetta_costo ?? 1 })}
+        si={S.attiva}
+        no={S.spenta}
+        stato={S.statoLobby}
+        attivo={!!room.staffetta}
+        isHost={isHost}
+        onCambia={(attiva) => socket.send({ type: "staffetta_prova", attiva })}
+      />
+      {room.staffetta && (
+        <p className="px-1 text-sm font-bold" data-testid="staffetta-squadre">
+          {fmt(S.squadre, { a: nomi(sq[0]), b: nomi(sq[1]) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Staffetta finita: quante corsie ha girato ognuno (il criterio della prova). */
+export function EsitoStaffetta({ room }: { room: RoomView }) {
+  const S = it.prova.staffetta;
+  const sv = room.staffetta_svolte ?? {};
+  const ids = (room.squadre ?? []).flat().filter((id) => id in sv);
+  if (!ids.length) return null;
+  const nome = (id: string) => room.players.find((p) => p.id === id)?.name ?? "?";
+  return (
+    <div className="panel mx-auto max-w-3xl space-y-1 p-4" data-testid="staffetta-esito">
+      <p className="font-bold">{S.esito}</p>
+      <p className="text-xs muted" data-testid="staffetta-podio">
+        {fmt(S.podio, {
+          a: (room.squadre?.[0] ?? []).map(nome).join(" e "),
+          b: (room.squadre?.[1] ?? []).map(nome).join(" e "),
+        })}
+      </p>
+      <ul className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-4">
+        {ids.map((id) => (
+          <li key={id} className={sv[id] ? "" : "text-red-400"}>
+            {sv[id]
+              ? fmt(S.voce, { nome: nome(id), n: sv[id] })
+              : fmt(S.nessunaSvolta, { nome: nome(id) })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Fine partita in una serie: punteggio, storico dei cambi e, col mercato, la scelta segreta. */
 export function PannelloSerie({
   room,

@@ -53,3 +53,31 @@ describe("racconto delle arene trasformabili", () => {
     expect(testoEvento({ t: "porto", lato: 0, energia: 1 }, stato, "Bruno")).toContain("+1");
   });
 });
+
+describe("racconto della staffetta", () => {
+  const conSquadre = {
+    ...stato,
+    staffetta: {
+      membro: 0,
+      attivo: 0,
+      tocca_a_te: true,
+      carte_compagno: 3,
+      costo_passaggio: 1,
+      nomi: [
+        ["Anna", "Carlo"],
+        ["Bruno", "Dario"],
+      ],
+      svolte: [
+        [0, 0],
+        [0, 0],
+      ],
+    },
+  } as StatoView;
+  it("racconta passaggio e corsie girate col nome di chi giocava", () => {
+    expect(eventoProva({ t: "passaggio" })).toBe(true);
+    expect(testoEvento({ t: "passaggio", lato: 1 }, conSquadre, "Bruno")).toContain("compagno");
+    expect(
+      testoEvento({ t: "svolta", lato: 1, membro: 1, corsie: [0, 2] }, conSquadre, "Bruno"),
+    ).toContain("Dario porta dalla sua parte corsia 1, 3");
+  });
+});

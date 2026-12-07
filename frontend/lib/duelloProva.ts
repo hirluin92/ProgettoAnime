@@ -81,6 +81,8 @@ const EVENTI_PROVA = new Set([
   "tecnica_svanita",
   "risveglio",
   "arena_pronta",
+  "passaggio",
+  "svolta",
   "arena",
   "porto",
 ]);
@@ -165,6 +167,16 @@ export function testoEvento(
       return fmt(ev.finta, { chi: chiE, n: n1(e.corsia) });
     case "tecnica_svanita":
       return fmt(ev.tecnicaSvanita, { chi: chiE, n: n1(e.corsia) });
+    case "passaggio":
+      return fmt(ev.passaggio, { chi: chiE });
+    case "svolta": {
+      const nomi = stato.staffetta?.nomi?.[e.lato === 0 ? 0 : 1];
+      return fmt(ev.svolta, {
+        chi: chiE,
+        nome: nomi?.[e.membro as number] ?? "",
+        corsie: (e.corsie as number[]).map((c) => c + 1).join(", "),
+      });
+    }
     case "arena_pronta":
       return e.lato === null || e.lato === undefined
         ? ev.arenaPari

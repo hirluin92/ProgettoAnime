@@ -5,7 +5,7 @@ import Icon from "@/components/Icon";
 import Link from "next/link";
 import { useEffect } from "react";
 import MissionCard from "@/components/MissionCard";
-import { PannelloSerie } from "./SerieProva";
+import { EsitoStaffetta, PannelloSerie } from "./SerieProva";
 import it from "@/i18n/it.json";
 import { ROLES, type RoomView, type TournamentView } from "@/lib/messages";
 import type { RoomSocket } from "@/lib/ws";
@@ -55,6 +55,7 @@ export default function Tournament({
         <h2 className="striscia text-5xl leading-none sm:text-6xl">{it.stanza.classifica}</h2>
       </div>
 
+      {room.staffetta && <EsitoStaffetta room={room} />}
       {room.serie && <PannelloSerie room={room} me={me} socket={socket} />}
 
       {unoVsUno && gioco && socket && !room.serie && (

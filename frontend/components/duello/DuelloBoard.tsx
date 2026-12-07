@@ -130,7 +130,11 @@ export default function DuelloBoard({
   const [arena, setArena] = useState<0 | 1 | null>(null); // upgrade C: ponte (0) o porto (1)
   const [ponte, setPonte] = useState<{ uid: number; corsia: number } | null>(null);
   const [apriPonte, setApriPonte] = useState(false);
+  const [passa, setPassa] = useState<string | null>(null); // upgrade E: carta per il compagno
+  const [apriPassa, setApriPassa] = useState(false);
   useEffect(() => {
+    setPassa(null);
+    setApriPassa(false);
     setArena(null);
     setPonte(null);
     setApriPonte(false);
@@ -148,12 +152,15 @@ export default function DuelloBoard({
     pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) +
     (forma?.costo ?? 0) +
     (tecnica && stato.tecnica ? stato.tecnica.costo : 0) +
-    (ponte && stato.arena ? stato.arena.costo_ponte : 0);
+    (ponte && stato.arena ? stato.arena.costo_ponte : 0) +
+    (passa && stato.staffetta ? stato.staffetta.costo_passaggio : 0);
   const azioni = stato.azioni ?? [];
   const azioniDi = (uid: number) => azioni.filter((a) => a.uid === uid);
   const nomeLuogo = (k: number) =>
     `${fmt(it.prova.corsia, { n: k + 1 })} · ${stato.luoghi[k].nome}`;
-  const inMano = stato.mano.filter((c) => !pending.some((m) => m.carta.id === c.id));
+  const inMano = stato.mano.filter(
+    (c) => c.id !== passa && !pending.some((m) => m.carta.id === c.id),
+  );
   const selCarta = inMano.find((c) => c.id === sel) ?? null;
   const posti = (k: number) =>
     postiMax(stato.luoghi[k]) -
@@ -220,6 +227,12 @@ export default function DuelloBoard({
       mosse.push({ carta: "!tecnica", corsia: tecnica.corsia, opzione: [tecnica.vera ? 1 : 0] });
     if (arena !== null) mosse.push({ carta: "!arena", corsia: 1, opzione: [arena] });
     if (ponte) mosse.push({ carta: "!ponte", corsia: ponte.corsia, opzione: [ponte.uid] });
+    if (passa)
+      mosse.push({
+        carta: "!passa",
+        corsia: 0,
+        opzione: [stato.mano.findIndex((c) => c.id === passa)],
+      });
     onConferma(mosse);
   };
 
@@ -698,6 +711,18 @@ export default function DuelloBoard({
               </button>
             </div>
           )}
+          {stato.staffetta && !stato.finita && (
+            <PannelloStaffetta
+              stato={stato}
+              occupato={occupato}
+              inMano={inMano}
+              passa={passa}
+              setPassa={setPassa}
+              apriPassa={apriPassa}
+              setApriPassa={setApriPassa}
+              libera={stato.energia - speso}
+            />
+          )}
           {stato.arena && !stato.finita && (
             <PannelloArena
               stato={stato}
@@ -837,7 +862,7 @@ export default function DuelloBoard({
                 onClick={conferma}
                 data-testid="duello-conferma"
               >
-                {pending.length || forma || tecnica || arena !== null || ponte
+                {pending.length || forma || tecnica || arena !== null || ponte || passa
                   ? it.duello.conferma
                   : it.duello.passa}
               </button>
@@ -997,6 +1022,94 @@ function PannelloArena({
             {fmt(A.pendPonte, { nome: nome(ponte.uid), n: ponte.corsia + 1, costo: a.costo_ponte })}
           </p>
           <button className="btn min-h-9 px-2 text-xs" onClick={() => setPonte(null)}>
+            {it.prova.annulla}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Upgrade E: di chi è il turno nella squadra, la mano del compagno e il passaggio di una carta. */
+function PannelloStaffetta({
+  stato,
+  occupato,
+  inMano,
+  passa,
+  setPassa,
+  apriPassa,
+  setApriPassa,
+  libera,
+}: {
+  stato: StatoView;
+  occupato: boolean;
+  inMano: CartaView[];
+  passa: string | null;
+  setPassa: (v: string | null) => void;
+  apriPassa: boolean;
+  setApriPassa: (v: boolean) => void;
+  libera: number;
+}) {
+  const S = it.prova.staffetta;
+  const sf = stato.staffetta!;
+  const compagno = sf.nomi?.[0]?.[1 - sf.membro] ?? "?";
+  const svolte = (sf.nomi ?? [])
+    .flatMap((sq, i) => sq.map((n, k) => fmt(S.voce, { nome: n, n: sf.svolte[i]?.[k] ?? 0 })))
+    .join(" · ");
+  const nomeCarta = (id: string) => stato.mano.find((c) => c.id === id)?.nome ?? id;
+  return (
+    <div className="space-y-1.5" data-testid="staffetta">
+      <p
+        className={`text-xs font-black ${sf.tocca_a_te ? "text-[#ffd21f]" : ""}`}
+        data-testid="staffetta-turno"
+      >
+        {sf.tocca_a_te
+          ? fmt(S.toccaATe, { compagno })
+          : fmt(S.toccaA, { compagno, t: stato.turno + 1 })}
+      </p>
+      <p className="text-xs muted">
+        {fmt(S.carteCompagno, { compagno, n: sf.carte_compagno })}
+        {svolte && <> · {fmt(S.svolte, { elenco: svolte })}</>}
+      </p>
+      {sf.tocca_a_te && stato.turno < 6 && !passa && !apriPassa && !occupato && (
+        <button
+          className="btn min-h-9 self-start px-2 text-xs"
+          disabled={libera < sf.costo_passaggio || inMano.length === 0}
+          onClick={() => setApriPassa(true)}
+          data-testid="apri-passa"
+        >
+          {fmt(S.passa, { compagno, costo: sf.costo_passaggio })}
+        </button>
+      )}
+      {apriPassa && (
+        <div className="space-y-1.5" data-testid="pannello-passa">
+          <p className="text-xs font-bold text-[#ffd21f]">{fmt(S.passaScegli, { compagno })}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {inMano.map((c) => (
+              <button
+                key={c.id}
+                className="btn min-h-9 px-2 text-xs"
+                onClick={() => {
+                  setPassa(c.id);
+                  setApriPassa(false);
+                }}
+                data-testid={`passa-${c.id}`}
+              >
+                {c.nome}
+              </button>
+            ))}
+            <button className="btn min-h-9 px-2 text-xs" onClick={() => setApriPassa(false)}>
+              {it.prova.annulla}
+            </button>
+          </div>
+        </div>
+      )}
+      {passa && (
+        <div className="flex items-center justify-between gap-2" data-testid="passa-pend">
+          <p className="text-xs font-black text-[#ffd21f]">
+            {fmt(S.pendPassa, { carta: nomeCarta(passa), compagno, costo: sf.costo_passaggio })}
+          </p>
+          <button className="btn min-h-9 px-2 text-xs" onClick={() => setPassa(null)}>
             {it.prova.annulla}
           </button>
         </div>

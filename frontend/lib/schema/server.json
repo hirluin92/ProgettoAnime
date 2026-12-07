@@ -2035,6 +2035,35 @@
           "title": "Arene Regole",
           "type": "array"
         },
+        "staffetta": {
+          "default": false,
+          "title": "Staffetta",
+          "type": "boolean"
+        },
+        "staffetta_costo": {
+          "default": 0,
+          "title": "Staffetta Costo",
+          "type": "integer"
+        },
+        "squadre": {
+          "default": [],
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Squadre",
+          "type": "array"
+        },
+        "staffetta_svolte": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Staffetta Svolte",
+          "type": "object"
+        },
         "risveglio_soglia": {
           "default": 0,
           "title": "Risveglio Soglia",
@@ -2083,6 +2112,10 @@
         "risveglio",
         "arene",
         "arene_regole",
+        "staffetta",
+        "staffetta_costo",
+        "squadre",
+        "staffetta_svolte",
         "risveglio_soglia",
         "streamer_channel",
         "server_time"
@@ -2287,6 +2320,63 @@
       "title": "SpecchioView",
       "type": "object"
     },
+    "StaffettaView": {
+      "description": "Upgrade E: la squadra di chi guarda. Membri: 0 = chi gioca i turni dispari, 1 i pari.",
+      "properties": {
+        "membro": {
+          "title": "Membro",
+          "type": "integer"
+        },
+        "attivo": {
+          "title": "Attivo",
+          "type": "integer"
+        },
+        "tocca_a_te": {
+          "title": "Tocca A Te",
+          "type": "boolean"
+        },
+        "carte_compagno": {
+          "title": "Carte Compagno",
+          "type": "integer"
+        },
+        "costo_passaggio": {
+          "title": "Costo Passaggio",
+          "type": "integer"
+        },
+        "nomi": {
+          "default": [],
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Nomi",
+          "type": "array"
+        },
+        "svolte": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Svolte",
+          "type": "array"
+        }
+      },
+      "required": [
+        "membro",
+        "attivo",
+        "tocca_a_te",
+        "carte_compagno",
+        "costo_passaggio",
+        "nomi",
+        "svolte"
+      ],
+      "title": "StaffettaView",
+      "type": "object"
+    },
     "StandingRow": {
       "properties": {
         "player_id": {
@@ -2481,6 +2571,17 @@
             }
           ],
           "default": null
+        },
+        "staffetta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StaffettaView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2506,7 +2607,8 @@
         "tecniche",
         "tecnica",
         "risveglio",
-        "arena"
+        "arena",
+        "staffetta"
       ],
       "title": "StatoView",
       "type": "object"

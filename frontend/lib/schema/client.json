@@ -582,6 +582,24 @@
       "title": "Spectate",
       "type": "object"
     },
+    "StaffettaProva": {
+      "description": "Duello sperimentale, in lobby (host): staffetta due contro due (upgrade E).",
+      "properties": {
+        "type": {
+          "const": "staffetta_prova",
+          "default": "staffetta_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attiva": {
+          "title": "Attiva",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attiva"],
+      "title": "StaffettaProva",
+      "type": "object"
+    },
     "Start": {
       "properties": {
         "type": {
@@ -667,6 +685,7 @@
       "rivincita": "#/$defs/Rivincita",
       "serie_prova": "#/$defs/SerieProva",
       "spectate": "#/$defs/Spectate",
+      "staffetta_prova": "#/$defs/StaffettaProva",
       "start": "#/$defs/Start",
       "tecniche_prova": "#/$defs/TecnicheProva",
       "update_settings": "#/$defs/UpdateSettings",
@@ -731,6 +750,9 @@
     },
     {
       "$ref": "#/$defs/AreneProva"
+    },
+    {
+      "$ref": "#/$defs/StaffettaProva"
     },
     {
       "$ref": "#/$defs/CambioMercato"

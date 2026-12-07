@@ -1404,7 +1404,9 @@
       "arenaPari": "Centro in parità: l'arena resta com'è",
       "arena": "{chi} trasforma il centro: ora è {luogo}",
       "porto": "Porto: {chi} riceve +{energia} energia al turno dopo",
-      "ponte": "{chi}: {carta} attraversa il ponte dalla corsia {da} alla {a}"
+      "ponte": "{chi}: {carta} attraversa il ponte dalla corsia {da} alla {a}",
+      "passaggio": "{chi}: una carta passa al compagno",
+      "svolta": "{chi}: {nome} porta dalla sua parte corsia {corsie}"
     },
     "tu": "Tu",
     "unaCarta": "una carta",
@@ -1541,6 +1543,26 @@
       "verso": "{nome} → corsia {n}",
       "pendPonte": "Ponte: {nome} → corsia {n} (+{costo} energia)",
       "resta": "L'arena centrale resta com'è: nessuno l'ha trasformata"
+    },
+    "staffetta": {
+      "lobby": "Staffetta 2 contro 2",
+      "lobbySpiega": "Quattro giocatori, due squadre: host e terzo arrivato contro secondo e quarto. Ognuno ha la sua mano; ai turni dispari gioca il primo di ogni squadra, ai pari il secondo, sulle stesse corsie. Chi è di turno può passare una carta al compagno per {costo} energia. Il mazzo della squadra lo sceglie il primo dei due.",
+      "attiva": "Attiva",
+      "spenta": "Spenta",
+      "statoLobby": "Staffetta: {stato}",
+      "squadre": "Squadra 1: {a} · Squadra 2: {b}",
+      "quattroEsatti": "La staffetta è per 4 giocatori esatti: ora siete {n}.",
+      "toccaATe": "Staffetta: tocca a te. {compagno} gioca il turno dopo",
+      "toccaA": "Staffetta: è il turno di {compagno}. La tua mano aspetta il turno {t}",
+      "passa": "Passa una carta al compagno, {compagno} (+{costo} energia)",
+      "passaScegli": "Quale carta passi al compagno, {compagno}?",
+      "pendPassa": "Passi {carta} al compagno, {compagno} (+{costo} energia)",
+      "carteCompagno": "{compagno} ha {n} carte in mano",
+      "svolte": "Corsie girate: {elenco}",
+      "esito": "Staffetta: corsie girate da ognuno",
+      "nessunaSvolta": "{nome} non ha girato nessuna corsia",
+      "voce": "{nome} {n}",
+      "podio": "{a} contro {b}: sul podio compare il primo di ogni squadra"
     }
   }
 }

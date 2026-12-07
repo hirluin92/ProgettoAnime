@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import { fmt } from "@/components/duello/DuelloBoard";
 import ImpostazioniQuiz from "@/components/quiz/ImpostazioniQuiz";
 import MazziProva from "./MazziProva";
-import { SceltaArene, SceltaRisveglio, SceltaSerie, SceltaTecniche } from "./SerieProva";
+import {
+  SceltaArene,
+  SceltaRisveglio,
+  SceltaSerie,
+  SceltaStaffetta,
+  SceltaTecniche,
+} from "./SerieProva";
 import it from "@/i18n/it.json";
 import { BOSSES } from "@/lib/raid";
 import type { RoomSettings, RoomView } from "@/lib/messages";
@@ -148,6 +154,7 @@ export default function Lobby({
       {s.prova && <SceltaTecniche room={room} isHost={isHost} socket={socket} />}
       {s.prova && <SceltaRisveglio room={room} isHost={isHost} socket={socket} />}
       {s.prova && <SceltaArene room={room} isHost={isHost} socket={socket} />}
+      {s.prova && <SceltaStaffetta room={room} isHost={isHost} socket={socket} />}
       {isHost && s.prova ? (
         <div className="panel grid gap-3 p-5 sm:grid-cols-3" data-testid="prova-host">
           <label className="grid gap-1 text-sm font-bold">
@@ -164,15 +171,17 @@ export default function Lobby({
           </label>
           <button
             className="btn btn-primary text-lg sm:col-span-3"
-            disabled={room.players.length !== 2}
+            disabled={room.players.length !== (room.staffetta ? 4 : 2)}
             data-testid="avvia"
             onClick={() => socket.send({ type: "start" })}
           >
             {it.stanza.avviaDuello}
           </button>
-          {room.players.length !== 2 && (
+          {room.players.length !== (room.staffetta ? 4 : 2) && (
             <p className="text-center text-sm muted sm:col-span-3" data-testid="lobby-attesa">
-              {fmt(it.stanza.dueEsatti, { n: room.players.length })}
+              {fmt(room.staffetta ? it.prova.staffetta.quattroEsatti : it.stanza.dueEsatti, {
+                n: room.players.length,
+              })}
             </p>
           )}
         </div>

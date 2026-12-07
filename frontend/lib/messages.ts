@@ -52,6 +52,7 @@ export type ClientMsg =
   | { type: "tecniche_prova"; attive: boolean }
   | { type: "risveglio_prova"; attivo: boolean }
   | { type: "arene_prova"; attive: boolean }
+  | { type: "staffetta_prova"; attiva: boolean }
   | { type: "cambio_mercato"; tolta: string | null; presa: string | null }
   | { type: "mazzo_proprio"; profile_id?: string; indice: number | null; tieni?: string | null }
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }

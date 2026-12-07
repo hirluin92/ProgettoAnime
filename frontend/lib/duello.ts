@@ -57,6 +57,7 @@ export interface StatoView {
   tecniche?: TecnicaView[]; // upgrade A: tecniche preparate in attesa
   risveglio?: { soglia: number; punti: number[] } | null; // upgrade B: [tuoi, del rivale]
   arena?: ArenaView | null; // upgrade C: arene trasformabili
+  staffetta?: StaffettaView | null; // upgrade E: staffetta due contro due
   tecnica?: { corsie: number[]; costo: number; danno: number; restanti: number } | null;
 }
 export interface SegnaleView {
@@ -77,6 +78,16 @@ export interface PreavvisoView {
   nome_forma?: string; // es. «Gear 5»
 }
 /** Upgrade A: una tecnica preparata; il rivale non sa se è vera (vera = null). */
+export interface StaffettaView {
+  membro: number;
+  attivo: number;
+  tocca_a_te: boolean;
+  carte_compagno: number;
+  costo_passaggio: number;
+  nomi?: string[][]; // [[tua squadra], [squadra rivale]]
+  svolte: number[][]; // [[tua squadra per membro], [rivale per membro]]
+}
+
 export interface ArenaView {
   turno_scelta: number;
   sceglie?: number | null; // 0 = tu, 1 = il rivale

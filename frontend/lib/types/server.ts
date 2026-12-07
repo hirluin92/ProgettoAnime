@@ -223,6 +223,9 @@ export type Tecniche = boolean;
 export type Risveglio = boolean;
 export type Arene = boolean;
 export type AreneRegole = number[];
+export type Staffetta = boolean;
+export type StaffettaCosto = number;
+export type Squadre = string[][];
 export type RisveglioSoglia = number;
 export type StreamerChannel = string | null;
 export type ServerTime = number;
@@ -321,6 +324,13 @@ export type DaScegliere = boolean;
 export type Ponte = number[];
 export type CostoPonte = number;
 export type EnergiaPorto = number;
+export type Membro = number;
+export type Attivo = number;
+export type ToccaATe = boolean;
+export type CarteCompagno = number;
+export type CostoPassaggio = number;
+export type Nomi = string[][];
+export type Svolte = number[][];
 export type Eventi = {
   [k: string]: unknown;
 }[];
@@ -376,6 +386,10 @@ export interface RoomView {
   risveglio: Risveglio;
   arene: Arene;
   arene_regole: AreneRegole;
+  staffetta: Staffetta;
+  staffetta_costo: StaffettaCosto;
+  squadre: Squadre;
+  staffetta_svolte: StaffettaSvolte;
   risveglio_soglia: RisveglioSoglia;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
@@ -667,6 +681,9 @@ export interface CambioSerieView {
 export interface Mazzi {
   [k: string]: CartaView[];
 }
+export interface StaffettaSvolte {
+  [k: string]: number;
+}
 /**
  * Missione segreta del giocatore (messaggio privato).
  */
@@ -767,6 +784,7 @@ export interface StatoView {
   tecnica: TecnicaPossibileView | null;
   risveglio: RisveglioView | null;
   arena: ArenaView | null;
+  staffetta: StaffettaView | null;
 }
 export interface LuogoView {
   id: Id9;
@@ -851,6 +869,18 @@ export interface ArenaView {
   ponte: Ponte;
   costo_ponte: CostoPonte;
   energia_porto: EnergiaPorto;
+}
+/**
+ * Upgrade E: la squadra di chi guarda. Membri: 0 = chi gioca i turni dispari, 1 i pari.
+ */
+export interface StaffettaView {
+  membro: Membro;
+  attivo: Attivo;
+  tocca_a_te: ToccaATe;
+  carte_compagno: CarteCompagno;
+  costo_passaggio: CostoPassaggio;
+  nomi: Nomi;
+  svolte: Svolte;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

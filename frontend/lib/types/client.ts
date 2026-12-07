@@ -25,6 +25,7 @@ export type Client =
   | TecnicheProva
   | RisveglioProva
   | AreneProva
+  | StaffettaProva
   | CambioMercato
   | UpdateSettings;
 export type Type = "join";
@@ -114,10 +115,12 @@ export type Type17 = "risveglio_prova";
 export type Attivo = boolean;
 export type Type18 = "arene_prova";
 export type Attive1 = boolean;
-export type Type19 = "cambio_mercato";
+export type Type19 = "staffetta_prova";
+export type Attiva = boolean;
+export type Type20 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type20 = "update_settings";
+export type Type21 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -266,16 +269,23 @@ export interface AreneProva {
   attive: Attive1;
 }
 /**
+ * Duello sperimentale, in lobby (host): staffetta due contro due (upgrade E).
+ */
+export interface StaffettaProva {
+  type: Type19;
+  attiva: Attiva;
+}
+/**
  * Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type19;
+  type: Type20;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type20;
+  type: Type21;
   settings: RoomSettings;
 }
 export interface RoomSettings {

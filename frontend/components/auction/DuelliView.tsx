@@ -91,6 +91,10 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
 
   const finito = !!vista?.finita;
   const mio = duello && vista;
+  // staffetta: il rivale è una squadra, e chi aspetta il suo turno guarda soltanto
+  const sf = vista?.staffetta;
+  const rivale = sf?.nomi?.[1]?.join(" e ") || nome(duello?.avversario ?? null);
+  const aspettaCompagno = !!sf && !sf.tocca_a_te;
   return (
     <section className="space-y-4 pt-4" data-testid="duelli">
       <header className="space-y-1">
@@ -104,9 +108,7 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
 
       {mio ? (
         <>
-          <p className="text-sm muted">
-            {fmt(it.stanza.scontroContro, { nome: nome(duello.avversario) })}
-          </p>
+          <p className="text-sm muted">{fmt(it.stanza.scontroContro, { nome: rivale })}</p>
           {vista.prova && vista.luoghi.some((l) => LUOGHI_3D.has(l.id)) && (
             <div className="space-y-2">
               <button
@@ -122,17 +124,17 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
           )}
           <DuelloBoard
             stato={vista}
-            avversario={nome(duello.avversario)}
-            occupato={animando || duello.inviate || finito}
+            avversario={rivale}
+            occupato={animando || duello.inviate || finito || aspettaCompagno}
             caption={caption}
             onConferma={(mosse) => socket.send({ type: "duello_mosse", mosse })}
             attesa={
               !finito && (
                 <p className="text-center text-sm font-bold" data-testid="duello-stato">
                   {duello.inviate
-                    ? fmt(it.duello.inAttesaAvv, { nome: nome(duello.avversario) })
+                    ? fmt(it.duello.inAttesaAvv, { nome: rivale })
                     : duello.avversario_pronto
-                      ? fmt(it.duello.avvPronto, { nome: nome(duello.avversario) })
+                      ? fmt(it.duello.avvPronto, { nome: rivale })
                       : ""}{" "}
                   <span className="muted">{fmt(it.duello.tempo, { s: resto })}</span>
                 </p>
