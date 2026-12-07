@@ -68,12 +68,13 @@ class Segnale:
 
 @dataclass
 class Preavviso:
-    """Duello sperimentale: Gear 5 annunciato; si trasforma nel turno `turno`."""
+    """Duello sperimentale: una forma annunciata (es. Gear 5); si trasforma nel turno `turno`."""
 
     lato: int
-    uid: int  # Luffy
+    uid: int  # la base che si trasforma
     turno: int
     scambio: tuple[int, int] | None = None  # due alleati da scambiare di corsia
+    forma: str = P.GEAR5  # id della forma annunciata
 
 
 @dataclass
@@ -92,7 +93,7 @@ class Stato:
     prova: bool = False  # Duello sperimentale (schede dedicate, forme, segnali)
     segnali: list[Segnale] = field(default_factory=list)
     preavvisi: list[Preavviso] = field(default_factory=list)
-    forme: dict[str, Carta] = field(default_factory=dict)  # Gear 4 e Gear 5 (sperimentale)
+    forme: dict[str, Carta] = field(default_factory=dict)  # forme evolute (sperimentale)
 
     def copia(self) -> "Stato":
         return Stato(
@@ -140,10 +141,13 @@ def nuovo(
     forme: dict[str, Carta] | None = None,
 ) -> Stato:
     if prova:
-        mazzo0, mazzo1 = P.mazzo_prova(mazzo0), P.mazzo_prova(mazzo1)
-        if forme is None or any(f not in forme for f in P.FORME_LUFFY):
-            raise MossaNonValida("servono le carte delle forme di Luffy")
-        forme = {k: P.carta_prova(v) for k, v in forme.items()}
+        try:
+            mazzo0, mazzo1 = P.mazzo_prova(mazzo0), P.mazzo_prova(mazzo1)
+        except ValueError as e:
+            raise MossaNonValida(str(e)) from None
+        if forme is None or any(f not in forme for f in P.FORME):
+            raise MossaNonValida("servono le carte delle forme")
+        forme = {k: P.carta_evoluta(v) for k, v in forme.items() if k in P.FORME}
     if not (1 <= len(mazzo0) <= MAX_MAZZO and 1 <= len(mazzo1) <= MAX_MAZZO):
         raise MossaNonValida("mazzo non valido")
     lg = luoghi or random.Random(f"luoghi:{seed}").sample(list(ORDINE), CORSIE)
@@ -380,21 +384,28 @@ def _istanza(stato: Stato, lato: int, uid: int) -> Istanza | None:
 
 
 def _preavviso_attivo(stato: Stato, lato: int) -> Preavviso | None:
-    """Il Gear 5 annunciato che si trasforma in questo turno, se Luffy c'è ancora (base)."""
+    """La forma annunciata che si trasforma in questo turno, se la base c'è ancora."""
     for p in stato.preavvisi:
         if p.lato == lato and p.turno == stato.turno:
             i = _istanza(stato, lato, p.uid)
-            if i is not None and i.carta.id == P.LUFFY:
+            if i is not None and i.carta.id == _base_di(p.forma):
                 return p
     return None
 
 
+def _base_di(forma: str) -> str:
+    """L'id della carta base da cui si evolve la forma."""
+    return P.FAMIGLIA_DI[forma]
+
+
 def riserva(stato: Stato, lato: int) -> int:
-    """Energia già impegnata a inizio turno (Gear 5 annunciato al turno prima)."""
-    if not stato.prova or _preavviso_attivo(stato, lato) is None:
+    """Energia già impegnata a inizio turno (forma annunciata al turno prima)."""
+    p = _preavviso_attivo(stato, lato) if stato.prova else None
+    if p is None:
         return 0
     lorda = stato.turno + stato.lati[lato].energia_extra
-    return P.COSTO_GEAR5 if lorda >= P.COSTO_GEAR5 else 0
+    costo = P.FORME[p.forma].supplemento
+    return costo if lorda >= costo else 0
 
 
 def energia(stato: Stato, lato: int) -> int:
@@ -410,50 +421,49 @@ def limite(stato: Stato, corsia: int) -> int:
     return 3 if stato.luoghi[corsia] == "ghiaccio" else POSTI
 
 
-def _luffy_pronto(stato: Stato, lato: int, opz: list[str]) -> Istanza:
-    """Il Luffy base del lato indicato dall'azione, già in campo da almeno un turno."""
+def _base_pronta(stato: Stato, lato: int, opz: list[str], forma: P.Forma) -> Istanza:
+    """La base della forma indicata dall'azione, già in campo da almeno un turno."""
     try:
         uid = int(opz[0])
     except (IndexError, ValueError):
-        raise MossaNonValida("Luffy non indicato") from None
+        raise MossaNonValida("carta da trasformare non indicata") from None
     i = _istanza(stato, lato, uid)
-    if i is None or i.carta.id != P.LUFFY:
-        raise MossaNonValida("serve Luffy in campo")
+    if i is None or i.carta.id != _base_di(forma.id):
+        raise MossaNonValida("serve la carta base in campo")
     if i.turno >= stato.turno:
-        raise MossaNonValida("una forma non si attiva nel turno in cui Luffy entra")
+        raise MossaNonValida("una forma non si attiva nel turno in cui la base entra")
     if any(p.uid == uid for p in stato.preavvisi):
-        raise MossaNonValida("Gear 5 è già annunciato")
+        raise MossaNonValida("una forma è già annunciata")
     return i
 
 
+def _finestra(stato: Stato, f: P.Forma) -> bool:
+    """La forma si può attivare (o annunciare) in questo turno."""
+    if f.preavviso:  # si annuncia il turno prima e si trasforma dal turno `dal_turno`
+        return f.dal_turno - 1 <= stato.turno < TURNI
+    return stato.turno >= f.dal_turno
+
+
 def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
-    """Le azioni di forma possibili ora (per l'interfaccia): Gear 4 e preavviso di Gear 5."""
+    """Le azioni di forma possibili ora (per l'interfaccia), lette dalle schede delle famiglie."""
     out: list[dict[str, Any]] = []
     if not stato.prova or stato.finita:
         return out
     for i in _tutte(stato, lato):
-        if i.carta.id != P.LUFFY or i.turno >= stato.turno:
+        fam = P.FAMIGLIE.get(i.carta.id)
+        if fam is None or i.turno >= stato.turno:
             continue
         if any(p.uid == i.uid for p in stato.preavvisi):
             continue
-        if stato.turno >= P.TURNO_GEAR4:
-            out.append(
-                {
-                    "uid": i.uid,
-                    "forma": "gear4",
-                    "costo": P.COSTO_GEAR4,
-                    "corsie": [k for k in range(CORSIE) if abs(k - i.corsia) <= 1],
-                }
-            )
-        if P.TURNO_GEAR5 - 1 <= stato.turno < TURNI:
-            out.append(
-                {
-                    "uid": i.uid,
-                    "forma": "gear5",
-                    "costo": P.COSTO_GEAR5,
-                    "bersagli": [x.uid for x in _tutte(stato, lato)],
-                }
-            )
+        for f in fam.forme:
+            if not _finestra(stato, f):
+                continue
+            a: dict[str, Any] = {"uid": i.uid, "forma": f.azione, "costo": f.supplemento}
+            if f.effetto_evoluzione == "salto":
+                a["corsie"] = [k for k in range(CORSIE) if abs(k - i.corsia) <= 1]
+            elif f.effetto_evoluzione == "scambio":
+                a["bersagli"] = [x.uid for x in _tutte(stato, lato)]
+            out.append(a)
     return out
 
 
@@ -461,16 +471,22 @@ def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: 
     """Controlla un'azione di forma e restituisce l'energia che costa in questo turno."""
     if not stato.prova:
         raise MossaNonValida("le forme ci sono solo nel Duello sperimentale")
-    luffy = _luffy_pronto(stato, lato, opz)
-    if azione == "!gear4":
-        if stato.turno < P.TURNO_GEAR4:
-            raise MossaNonValida(f"Gear 4 si usa dal turno {P.TURNO_GEAR4}")
-        if abs(corsia - luffy.corsia) > 1:
-            raise MossaNonValida("Gear 4 salta solo in una corsia adiacente")
-        return P.COSTO_GEAR4
-    if azione == "!gear5":
-        if not P.TURNO_GEAR5 - 1 <= stato.turno < TURNI:
-            raise MossaNonValida("Gear 5 si annuncia al turno 4 o 5")
+    f = P.AZIONI.get(azione[1:])
+    if f is None:
+        raise MossaNonValida("azione sconosciuta")
+    base = _base_pronta(stato, lato, opz, f)
+    if not _finestra(stato, f):
+        quando = (
+            f"al turno {f.dal_turno - 1} o {f.dal_turno}"
+            if f.preavviso
+            else f"dal turno {f.dal_turno}"
+        )
+        raise MossaNonValida(f"questa forma si usa {quando}")
+    if f.effetto_evoluzione != "scambio" and len(opz) != 1:
+        raise MossaNonValida("opzione non valida")
+    if f.effetto_evoluzione == "salto" and abs(corsia - base.corsia) > 1:
+        raise MossaNonValida("il salto va solo in una corsia adiacente")
+    if f.effetto_evoluzione == "scambio":
         if len(opz) not in (1, 3):
             raise MossaNonValida("lo scambio vuole due carte")
         if len(opz) == 3:
@@ -482,8 +498,8 @@ def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: 
                 raise MossaNonValida("lo scambio vuole due tue carte in campo")
             if a.corsia == b.corsia:
                 raise MossaNonValida("le due carte devono stare in corsie diverse")
-        return 0
-    raise MossaNonValida("azione sconosciuta")
+    # con il preavviso il supplemento si paga (riservato) il turno dopo
+    return 0 if f.preavviso else f.supplemento
 
 
 def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
@@ -513,6 +529,11 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
             k = int(opz[0])
             if not 0 <= k < CORSIE or (tipo == "vicina" and abs(k - corsia) != 1):
                 raise MossaNonValida("corsia del segnale non valida")
+        if stato.prova and carta.id in P.FORME and stato.turno < P.FORME[carta.id].dal_turno:
+            raise MossaNonValida(
+                f"{carta.forma or carta.nome} si gioca dalla mano dal turno "
+                f"{P.FORME[carta.id].dal_turno}"
+            )
         speso += costo_in(stato, carta, corsia)
         nuove[corsia] += 1
     if speso > energia(stato, lato):
@@ -624,17 +645,17 @@ def _movimenti(
     attivi: dict[int, Preavviso],
     ev: list[dict[str, Any]],
 ) -> None:
-    """Dopo gli ingressi: Gear 5 annunciato, poi le mosse del proprietario nell'ordine dato."""
+    """Dopo gli ingressi: la forma annunciata, poi le mosse del proprietario nell'ordine dato."""
     forme = stato.forme
     mossi: set[int] = set()
     for s in ordine:
         p = attivi.get(s)
         if p is not None:
             stato.preavvisi.remove(p)
-            luffy = _istanza(stato, s, p.uid)
-            if luffy is not None and luffy.carta.id == P.LUFFY:
-                _trasforma(stato, luffy, forme[P.GEAR5], ev)
-                if p.scambio:
+            base = _istanza(stato, s, p.uid)
+            if base is not None and base.carta.id == _base_di(p.forma):
+                _trasforma(stato, base, forme[p.forma], ev)
+                if p.scambio and P.FORME[p.forma].effetto_evoluzione == "scambio":
                     a, b = (_istanza(stato, s, u) for u in p.scambio)
                     if a is None or b is None or a.corsia == b.corsia:
                         ev.append({"t": "scambio_saltato", "lato": s, "uid": p.uid})
@@ -655,30 +676,31 @@ def _movimenti(
                 if ist.uid not in mossi and seg.verso is not None and presente:
                     if _sposta(stato, ist, seg.verso, "portale", ev):
                         mossi.add(ist.uid)
-            elif tipo == "!gear4":
-                luffy = _istanza(stato, s, int(opz[0]))
-                if luffy is None or luffy.carta.id != P.LUFFY:
+            else:  # evoluzione: subito (es. Gear 4, con salto) oppure annunciata (es. Gear 5)
+                f = P.AZIONI[tipo[1:]]
+                base = _istanza(stato, s, int(opz[0]))
+                if base is None or base.carta.id != _base_di(f.id):
                     ev.append({"t": "forma_saltata", "lato": s, "uid": int(opz[0])})
                     continue
-                _trasforma(stato, luffy, forme[P.GEAR4], ev)
-                if luffy.uid not in mossi and _sposta(stato, luffy, corsia, "salto", ev):
-                    mossi.add(luffy.uid)
-            elif tipo == "!gear5":
-                luffy = _istanza(stato, s, int(opz[0]))
-                if luffy is None or luffy.carta.id != P.LUFFY:
+                if f.preavviso:
+                    scambio = (int(opz[1]), int(opz[2])) if len(opz) == 3 else None
+                    pv = Preavviso(s, base.uid, stato.turno + 1, scambio, f.id)
+                    stato.preavvisi.append(pv)
+                    ev.append(
+                        {
+                            "t": "preavviso",
+                            "lato": s,
+                            "uid": base.uid,
+                            "turno": pv.turno,
+                            "forma": f.id,
+                            "scambio": list(scambio) if scambio else None,
+                        }
+                    )
                     continue
-                scambio = (int(opz[1]), int(opz[2])) if len(opz) == 3 else None
-                pv = Preavviso(s, luffy.uid, stato.turno + 1, scambio)
-                stato.preavvisi.append(pv)
-                ev.append(
-                    {
-                        "t": "preavviso",
-                        "lato": s,
-                        "uid": luffy.uid,
-                        "turno": pv.turno,
-                        "scambio": list(scambio) if scambio else None,
-                    }
-                )
+                _trasforma(stato, base, forme[f.id], ev)
+                if f.effetto_evoluzione == "salto" and base.uid not in mossi:
+                    if _sposta(stato, base, corsia, "salto", ev):
+                        mossi.add(base.uid)
 
 
 def _temporali(stato: Stato, ev: list[dict[str, Any]]) -> None:

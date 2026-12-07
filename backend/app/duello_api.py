@@ -34,7 +34,7 @@ from app.duello.motore import (
     riserva,
     totali,
 )
-from app.duello.prova import carta_prova
+from app.duello.prova import FORME, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -83,6 +83,7 @@ class CartaView(Model):
     forma: str | None
     rating: int
     immagine_url: str | None
+    dal_turno: int | None = None  # Duello sperimentale: forma giocabile dalla mano da questo turno
 
 
 class LuogoView(Model):
@@ -114,12 +115,14 @@ class SegnaleView(Model):
 
 
 class PreavvisoView(Model):
-    """Duello sperimentale: Gear 5 annunciato (pubblico)."""
+    """Duello sperimentale: una forma annunciata, es. Gear 5 (pubblico)."""
 
     lato: int
     uid: int
     turno: int
     scambio: list[int] | None
+    forma: str = ""  # id della forma annunciata
+    nome_forma: str = ""  # es. «Gear 5»
 
 
 class AzioneFormaView(Model):
@@ -169,6 +172,7 @@ def vista_carta(c: Carta) -> CartaView:
         forma=c.forma,
         rating=c.rating,
         immagine_url=(_tutte().get(c.id) or (None, None))[1],
+        dal_turno=FORME[c.id].dal_turno if c.mossa == "diretta" and c.id in FORME else None,
     )
 
 
@@ -243,6 +247,8 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
                 uid=p.uid,
                 turno=p.turno,
                 scambio=list(p.scambio) if p.scambio else None,
+                forma=p.forma,
+                nome_forma=_tutte()[p.forma][0].forma or "" if p.forma in _tutte() else "",
             )
             for p in stato.preavvisi
         ],
@@ -263,7 +269,9 @@ def eventi_per_lato(
             e["primo"] = _flip(lato, e["primo"])
         if e.get("t") in ("rivela", "forma"):
             c = _tutte()[e["carta"]][0]
-            e["carta_view"] = vista_carta(carta_prova(c) if prova else c).model_dump()
+            if prova:  # la forma raggiunta sul campo ha la scheda evoluta, non quella diretta
+                c = carta_evoluta(c) if e["t"] == "forma" else carta_prova(c)
+            e["carta_view"] = vista_carta(c).model_dump()
         if e.get("t") == "punteggi":
             e["corsie"] = [[t[lato], t[1 - lato]] for t in e["corsie"]]
         if e.get("t") == "fine":

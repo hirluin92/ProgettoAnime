@@ -83,6 +83,8 @@ def descr_mossa(eff: str, m: int) -> str:
         "posto libero.",
         "gear5": "Forma: potenza 7. Dopo il preavviso può scambiare di corsia due tue carte in "
         "corsie diverse (anche Luffy).",
+        "diretta": "Forma giocata dalla mano: entra già trasformata nella corsia scelta, senza "
+        "salto, preavviso né scambio.",
         "trappola": "Al rivelarsi: trappola in una corsia vicina. Nel turno dopo la prima carta "
         "rivale giocata lì perde 2.",
         "portale": "Al rivelarsi: portale verso una corsia vicina con un tuo alleato. Nel turno "

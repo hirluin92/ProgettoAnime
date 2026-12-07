@@ -29,7 +29,7 @@ def carta(cid: str):  # type: ignore[no-untyped-def]
 
 
 def forme() -> dict:  # type: ignore[type-arg]
-    return {f: carta(f) for f in P.FORME_LUFFY}
+    return {f: carta(f) for f in P.FORME}
 
 
 def partita(turno: int = 1) -> Stato:
@@ -60,8 +60,11 @@ def tipi(ev: list[dict]) -> list[str]:  # type: ignore[type-arg]
 def test_schede_dedicate_solo_dove_servono() -> None:
     luffy = P.carta_prova(carta(P.LUFFY))
     assert (luffy.id, luffy.costo, luffy.potenza) == (P.LUFFY, 3, 4)
+    # dalla mano: ingresso diretto; sul campo: evoluzione (il costo è il supplemento)
     g4, g5 = P.carta_prova(carta(P.GEAR4)), P.carta_prova(carta(P.GEAR5))
-    assert (g4.costo, g4.potenza, g5.costo, g5.potenza) == (2, 8, 3, 7)
+    assert (g4.costo, g4.potenza, g5.costo, g5.potenza) == (5, 8, 6, 10)
+    e4, e5 = P.carta_evoluta(carta(P.GEAR4)), P.carta_evoluta(carta(P.GEAR5))
+    assert (e4.costo, e4.potenza, e5.costo, e5.potenza) == (2, 8, 3, 7)
     # una carta cambiata per coppia, l'altra identica al catalogo
     for cambiata, confronto in P.COPPIE:
         nuova, vecchia = P.carta_prova(carta(cambiata)), carta(cambiata)
@@ -85,9 +88,13 @@ def test_mazzi_pronti_validi_e_con_le_coppie_incrociate() -> None:
         assert (cambiata in a) == (confronto in b) != (cambiata in b)
 
 
-def test_le_forme_non_si_pescano() -> None:
-    mazzo = [carta(P.GEAR4), carta(P.LUFFY), carta("bulma")]
-    assert [c.id for c in P.mazzo_prova(mazzo)] == [P.LUFFY, "bulma"]
+def test_una_sola_versione_per_famiglia() -> None:
+    assert [c.id for c in P.mazzo_prova([carta(P.GEAR5), carta("bulma")])] == [P.GEAR5, "bulma"]
+    with pytest.raises(ValueError, match="stessa famiglia"):
+        P.mazzo_prova([carta(P.GEAR4), carta(P.LUFFY), carta("bulma")])
+    riempi = [carta("bulma")] * 3
+    with pytest.raises(MossaNonValida, match="stessa famiglia"):
+        nuovo(1, [carta(P.LUFFY), carta(P.GEAR5), *riempi], riempi, prova=True, forme=forme())
 
 
 def test_senza_prova_opzioni_e_forme_rifiutate() -> None:
