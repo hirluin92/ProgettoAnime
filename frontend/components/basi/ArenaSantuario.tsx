@@ -33,7 +33,10 @@ export default function ArenaSantuario({
   mondo,
   chiaveMondo = "",
   onErrore,
+  className = "h-[clamp(420px,128vw,560px)] md:h-[clamp(480px,62vw,640px)]",
 }: {
+  /** altezza del riquadro (a schermo intero: «h-full») */
+  className?: string;
   /** oggetti da aggiungere al mondo; il mondo si ricostruisce quando cambia `chiaveMondo` */
   mondo?: (g: Geometria) => void;
   chiaveMondo?: string;
@@ -195,7 +198,7 @@ export default function ArenaSantuario({
   return (
     <div
       ref={strato}
-      className="relative h-[clamp(420px,128vw,560px)] w-full overflow-hidden rounded-[6px] border border-black/60 bg-[#12282b] md:h-[clamp(480px,62vw,640px)]"
+      className={`relative w-full overflow-hidden rounded-[6px] border border-black/60 bg-[#12282b] ${className}`}
       data-testid="arene-3d"
     >
       <canvas

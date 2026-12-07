@@ -1,0 +1,232 @@
+"use client";
+
+/**
+ * Comandi della partita a tutto schermo (milestone 69): le icone degli ordini ai lati
+ * dell'arena, l'icona dorata della forma, la mano coperta del rivale e i pannelli richiudibili.
+ */
+import type { ReactNode } from "react";
+import it from "@/i18n/it.json";
+import type { FormaBasi, MotivoOrdine, TipoOrdine } from "@/lib/basi";
+import { Icona, ORO, PANNELLO, RIVALE } from "./BasiHud";
+
+const B = it.basi;
+const U = it.basi.ui;
+const S = it.basi.ui.schermo;
+const fmt = (s: string, v: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
+
+/** perché un ordine non si può dare, o cosa fa */
+export function spiegazione(tipo: TipoOrdine, motivo: MotivoOrdine | null, max: number) {
+  return motivo !== null
+    ? fmt((U.motivi as Record<string, string>)[motivo], { max })
+    : (B.spiegaOrdini as Record<string, string>)[tipo];
+}
+
+const ICONA =
+  "pointer-events-auto flex w-[3.7rem] flex-col items-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-center text-[0.6rem] font-black leading-tight shadow-[0_3px_8px_#000b] backdrop-blur transition active:translate-y-px md:w-20 md:text-xs";
+
+/**
+ * Un ordine come icona da toccare. Se non si può dare resta spenta ma toccabile: dice il perché
+ * (sul telefono non c'è il passaggio del mouse).
+ */
+export function IconaOrdine({
+  tipo,
+  motivo,
+  max,
+  onClick,
+  onSpiega,
+}: {
+  tipo: TipoOrdine;
+  motivo: MotivoOrdine | null;
+  max: number;
+  onClick: () => void;
+  onSpiega: (testo: string) => void;
+}) {
+  const spenta = motivo !== null;
+  const testo = spiegazione(tipo, motivo, max);
+  return (
+    <button
+      type="button"
+      className={`${ICONA} ${
+        spenta
+          ? "border-[#ffffff1f] bg-[#0b151be0] text-[#8b9792] opacity-70"
+          : "border-[#e6d6a980] bg-[#101d26ee] text-[#fff3d4] hover:border-[#fff3d4]"
+      }`}
+      aria-disabled={spenta}
+      aria-label={`${B.ordini[tipo]}. ${testo}`}
+      title={testo}
+      data-testid={`basi-ordine-${tipo}`}
+      onClick={() => (spenta ? onSpiega(testo) : onClick())}
+    >
+      <span className={spenta ? "" : "text-[#ffd21f]"}>
+        <Icona nome={tipo} className="size-6 md:size-7" />
+      </span>
+      {B.ordini[tipo]}
+    </button>
+  );
+}
+
+/** L'icona dorata della forma: ritratto, nome della forma e supplemento d'energia. */
+export function IconaForma({
+  forma,
+  tipo,
+  motivo,
+  max,
+  balzo,
+  vita,
+  onClick,
+  onSpiega,
+}: {
+  /** vita della carta adesso: per dire fin dove sale */
+  vita: number;
+  forma: FormaBasi;
+  tipo: TipoOrdine;
+  motivo: MotivoOrdine | null;
+  max: number;
+  balzo?: boolean;
+  onClick: () => void;
+  onSpiega: (testo: string) => void;
+}) {
+  const spenta = motivo !== null;
+  const testo = spenta
+    ? spiegazione(tipo, motivo, max)
+    : [forma.testo_effetto, forma.testo_passiva].filter(Boolean).join(" ");
+  const verbo = balzo ? S.balza : tipo === "annuncia" ? S.annuncia : S.trasformati;
+  return (
+    <button
+      type="button"
+      className={`pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border-2 px-1.5 py-1 text-left text-[0.62rem] font-black leading-tight shadow-[0_3px_8px_#000b] transition active:translate-y-px md:text-xs ${
+        spenta
+          ? "border-[#ffffff1f] bg-[#0b151bf0] text-[#8b9792] opacity-80"
+          : "basi-forma-pronta border-[#ffd21f] bg-[linear-gradient(120deg,#4a370a,#1a1606)] text-[#fff3d4]"
+      }`}
+      aria-disabled={spenta}
+      aria-label={`${balzo ? U.forma.balza : B.ordini[tipo]}: ${forma.nome}. ${testo}`}
+      title={testo}
+      data-testid={balzo ? "basi-ordine-balza" : `basi-ordine-${tipo}`}
+      onClick={() => (spenta ? onSpiega(testo) : onClick())}
+    >
+      <span
+        className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 md:size-12"
+        style={{ borderColor: spenta ? "#5b6461" : ORO }}
+      >
+        {forma.immagine_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={forma.immagine_url}
+            alt=""
+            className={`absolute inset-0 size-full object-cover object-top ${spenta ? "grayscale" : ""}`}
+          />
+        )}
+        <span className="relative rounded-full bg-[#000a] p-0.5" style={{ color: ORO }}>
+          <Icona nome={balzo ? "sposta" : tipo} className="size-3.5" />
+        </span>
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[0.75rem] md:text-sm">
+          <span style={{ color: spenta ? undefined : ORO }}>{verbo}</span> · {forma.nome}
+        </span>
+        <span className="mt-0.5 flex flex-wrap gap-1">
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#ffd21f]">
+            {fmt(U.forma.supplemento, { n: forma.supplemento })}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#a3f4db]">
+            {fmt(U.forma.vita, { n: forma.aumento, max: vita + forma.aumento })}
+          </span>
+        </span>
+        {spenta && <span className="block text-[#ff9a8a]">{testo}</span>}
+      </span>
+    </button>
+  );
+}
+
+/** Le carte in mano al rivale, coperte. */
+export function ManoCoperta({ n }: { n: number }) {
+  return (
+    <span
+      className="flex items-center gap-1"
+      aria-label={fmt(S.carteRivale, { n })}
+      data-testid="basi-carte-rivale"
+    >
+      <span className="flex" aria-hidden="true">
+        {Array.from({ length: Math.min(n, 7) }, (_, k) => (
+          <span
+            key={k}
+            className="-ml-1.5 h-4 w-3 rounded-[2px] border bg-[repeating-linear-gradient(45deg,#5a2a22,#5a2a22_2px,#3a1a16_2px,#3a1a16_4px)] first:ml-0"
+            style={{ borderColor: RIVALE }}
+          />
+        ))}
+      </span>
+      <span>{fmt(S.carteRivaleBreve, { n })}</span>
+    </span>
+  );
+}
+
+/** Un pulsante tondo della barra in alto. */
+export function TastoBarra({
+  icona,
+  etichetta,
+  attivo,
+  onClick,
+  testId,
+  children,
+}: {
+  icona?: string;
+  etichetta: string;
+  attivo?: boolean;
+  onClick: () => void;
+  testId: string;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`grid h-8 min-w-8 place-items-center rounded-full border px-1.5 text-[0.65rem] font-black transition ${
+        attivo
+          ? "border-[#ffd21f] bg-[#3a2c08] text-[#ffd21f]"
+          : "border-[#e6d6a955] bg-[#101d26] text-[#fff3d4] hover:border-[#fff3d4]"
+      }`}
+      aria-label={etichetta}
+      aria-pressed={attivo}
+      title={etichetta}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      {children ?? <Icona nome={icona ?? "fine"} className="size-4" />}
+    </button>
+  );
+}
+
+/** Un pannello sopra l'arena (racconto, piste, dettagli della carta), con la «×» per chiuderlo. */
+export function PannelloArena({
+  titolo,
+  onChiudi,
+  children,
+  testId,
+}: {
+  titolo: string;
+  onChiudi: () => void;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div
+      className={`${PANNELLO} pointer-events-auto absolute inset-x-1.5 top-1.5 z-30 flex max-h-[52%] flex-col bg-[#14242bf5] p-2.5`}
+      data-testid={testId}
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <p className="font-serif text-base font-bold text-[#fff3d4]">{titolo}</p>
+        <button
+          type="button"
+          className="grid size-7 place-items-center rounded-full border border-[#e6d6a955] text-[#fff3d4]"
+          aria-label={S.chiudi}
+          data-testid="basi-chiudi-pannello"
+          onClick={onChiudi}
+        >
+          <Icona nome="cade" className="size-3.5" />
+        </button>
+      </div>
+      <div className="min-h-0 overflow-y-auto pr-1">{children}</div>
+    </div>
+  );
+}

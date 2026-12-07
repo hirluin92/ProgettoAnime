@@ -1778,6 +1778,22 @@
         "scegli": "Forme dei campioni",
         "scegliSpiega": "Ogni campione può trasformarsi una volta a partita. Scegli quale forma: il rivale non la vede finché non la usi.",
         "unica": "Unica forma"
+      },
+      "schermo": {
+        "intero": "Schermo intero",
+        "esciIntero": "Esci dallo schermo intero",
+        "grande": "Partita a tutto schermo",
+        "piccola": "Mostra il sito intorno",
+        "racconto": "Ultimo turno",
+        "piste": "Effetti delle piste",
+        "chiudi": "Chiudi",
+        "dettagli": "Dettagli della carta",
+        "carteRivale": "{n} carte in mano",
+        "carteRivaleBreve": "Mano {n}",
+        "annulla": "Annulla",
+        "trasformati": "Trasformati",
+        "annuncia": "Annuncia",
+        "balza": "Balza"
       }
     }
   }
