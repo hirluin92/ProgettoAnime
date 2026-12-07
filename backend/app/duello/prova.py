@@ -316,3 +316,19 @@ class RegoleRisveglio:
 
 
 RISVEGLIO = RegoleRisveglio()
+
+
+# ---------- Upgrade C: arene trasformabili ----------
+@dataclass(frozen=True)
+class RegoleArena:
+    """A fine turno `turno_scelta` chi è in vantaggio nella corsia centrale sceglie, nel turno
+    dopo, la forma dell'arena (ponte o porto): vale da quel turno per tutti e due."""
+
+    turno_scelta: int = 3
+    costo_ponte: int = 1
+    energia_porto: int = 1
+
+
+ARENA = RegoleArena()
+SCELTE_ARENA: tuple[str, ...] = ("ponte", "porto")  # opzione 0 e 1 dell'azione «!arena»
+CENTRO = 1

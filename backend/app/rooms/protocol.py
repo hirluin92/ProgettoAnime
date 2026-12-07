@@ -109,6 +109,13 @@ class RisveglioProva(Model):
     attivo: bool
 
 
+class AreneProva(Model):
+    """Duello sperimentale, in lobby (host): arene trasformabili (upgrade C)."""
+
+    type: Literal["arene_prova"] = "arene_prova"
+    attive: bool
+
+
 class CambioMercato(Model):
     """Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
     (entrambi None). Vale anche come «pronto per la partita dopo»."""
@@ -171,6 +178,7 @@ ClientMessage = Annotated[
     | SerieProva
     | TecnicheProva
     | RisveglioProva
+    | AreneProva
     | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),

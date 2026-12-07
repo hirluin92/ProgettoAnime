@@ -6,6 +6,7 @@ carte che potrebbe avere (`pool`), così non bara.
 
 import random
 
+from . import prova as P
 from .carte import Carta
 from .motore import (
     CORSIE,
@@ -14,6 +15,7 @@ from .motore import (
     Mossa,
     Stato,
     altro,
+    arena_da_scegliere,
     costo_in,
     energia,
     gioca_turno,
@@ -106,6 +108,9 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
         rimaste.remove(carta)
         uid += 1
         s.corsie[c][lato].append(Istanza(uid=uid, carta=carta, lato=lato, corsia=c, turno=s.turno))
+    if arena_da_scegliere(stato, lato):  # upgrade C: centro saldo → porto, altrimenti ponte
+        t = totali(stato)[P.CENTRO]
+        mosse.append((f"!arena|{1 if t[lato] - t[altro(lato)] >= 3 else 0}", P.CENTRO))
     return mosse
 
 

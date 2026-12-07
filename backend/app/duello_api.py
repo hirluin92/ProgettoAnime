@@ -25,17 +25,19 @@ from app.duello.motore import (
     CORSIE,
     MossaNonValida,
     Stato,
+    arena_da_scegliere,
     azioni_forma,
     corsie_vinte,
     energia,
     gioca_turno,
     nuovo,
+    ponte_possibile,
     potenze_corsia,
     riserva,
     tecnica_possibile,
     totali,
 )
-from app.duello.prova import FORME, RISVEGLIO, TECNICA, carta_evoluta, carta_prova
+from app.duello.prova import ARENA, FORME, RISVEGLIO, TECNICA, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -156,6 +158,17 @@ class TecnicaPossibileView(Model):
     restanti: int  # quante altre ne puoi preparare in questa partita
 
 
+class ArenaView(Model):
+    """Upgrade C: chi sceglie la forma dell'arena centrale e cosa puoi fare ora."""
+
+    turno_scelta: int  # a fine di questo turno chi tiene il centro sceglie
+    sceglie: int | None = None  # 0 = tu, 1 = il rivale (nel turno della scelta)
+    da_scegliere: bool = False  # tocca a te, ora
+    ponte: list[int] = []  # le tue carte che possono attraversare il ponte
+    costo_ponte: int
+    energia_porto: int
+
+
 class RisveglioView(Model):
     """Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale)."""
 
@@ -186,6 +199,7 @@ class StatoView(Model):
     tecniche: list[TecnicaView] = []  # upgrade A: tecniche preparate in attesa
     tecnica: TecnicaPossibileView | None = None  # upgrade A: se e dove puoi prepararne una
     risveglio: RisveglioView | None = None  # upgrade B: contatore pubblico (se attivo)
+    arena: ArenaView | None = None  # upgrade C: arene trasformabili (se attive)
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -301,6 +315,22 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
             )
             for d in stato.dichiarazioni
         ],
+        arena=(
+            ArenaView(
+                turno_scelta=ARENA.turno_scelta,
+                sceglie=(
+                    None
+                    if stato.arena_di is None or stato.turno != ARENA.turno_scelta + 1
+                    else (0 if stato.arena_di == lato else 1)
+                ),
+                da_scegliere=arena_da_scegliere(stato, lato),
+                ponte=ponte_possibile(stato, lato),
+                costo_ponte=ARENA.costo_ponte,
+                energia_porto=ARENA.energia_porto,
+            )
+            if stato.arene
+            else None
+        ),
         tecnica=(
             TecnicaPossibileView(
                 corsie=corsie_t,
@@ -321,7 +351,7 @@ def eventi_per_lato(
     out: list[dict[str, Any]] = []
     for e in eventi:
         e = dict(e)
-        if "lato" in e:
+        if e.get("lato") is not None:  # arena_pronta senza chi tiene il centro: None
             e["lato"] = _flip(lato, e["lato"])
         if "primo" in e:
             e["primo"] = _flip(lato, e["primo"])

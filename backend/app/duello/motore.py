@@ -108,6 +108,8 @@ class Stato:
     dichiarazioni: list[Dichiarazione] = field(default_factory=list)
     tecniche_usate: list[int] = field(default_factory=lambda: [0, 0])
     risveglio: bool = False  # upgrade B: le forme annunciate si conquistano perdendo corsie
+    arene: bool = False  # upgrade C: chi tiene il centro a fine turno 3 sceglie ponte o porto
+    arena_di: int | None = None  # chi deve scegliere (None = nessuno o già scelto)
     risveglio_punti: list[int] = field(default_factory=lambda: [0, 0])
 
     def copia(self) -> "Stato":
@@ -142,6 +144,8 @@ class Stato:
             tecniche_usate=list(self.tecniche_usate),
             risveglio=self.risveglio,
             risveglio_punti=list(self.risveglio_punti),
+            arene=self.arene,
+            arena_di=self.arena_di,
         )
 
 
@@ -161,6 +165,7 @@ def nuovo(
     forme: dict[str, Carta] | None = None,
     tecniche: bool = False,
     risveglio: bool = False,
+    arene: bool = False,
 ) -> Stato:
     if prova:
         try:
@@ -195,6 +200,7 @@ def nuovo(
         forme=forme or {},
         tecniche=prova and tecniche,
         risveglio=prova and risveglio,
+        arene=prova and arene,
     )
 
 
@@ -570,6 +576,7 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
     visti: set[str] = set()
     luffy_usati: set[str] = set()
     tecnica = False
+    arena = ponte = False
     speso = 0
     nuove = [0] * CORSIE
     for cid, corsia in mosse:
@@ -581,6 +588,18 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
                 raise MossaNonValida("una sola tecnica per turno")
             speso += _valida_tecnica(stato, lato, opz, corsia)
             tecnica = True
+            continue
+        if base == "!arena":
+            if arena:
+                raise MossaNonValida("l'arena si sceglie una volta")
+            _valida_arena(stato, lato, opz)
+            arena = True
+            continue
+        if base == "!ponte":
+            if ponte:
+                raise MossaNonValida("si attraversa il ponte una volta per turno")
+            speso += _valida_ponte(stato, lato, opz, corsia)
+            ponte = True
             continue
         if base.startswith("!"):
             if opz[:1] and opz[0] in luffy_usati:
@@ -729,6 +748,12 @@ def _movimenti(
                 if p.scambio and P.FORME[p.forma].effetto_evoluzione == "scambio":
                     _scambia(stato, s, p.uid, p.forma, p.scambio, mossi, ev)
         for _, tipo, opz, corsia in sorted(azioni.get(s, []), key=lambda a: a[0]):
+            if tipo == "!ponte":
+                ist = _istanza(stato, s, int(opz[0]))
+                if ist is not None and ist.uid not in mossi:
+                    if _sposta(stato, ist, corsia, "ponte", ev):
+                        mossi.add(ist.uid)
+                continue
             if tipo == "!transito":
                 ist, seg = next(x for x in transiti if x[0].uid == int(opz[0]))
                 presente = any(x is ist for x in _tutte(stato, s))
@@ -857,6 +882,51 @@ def tecnica_possibile(stato: Stato, lato: int) -> list[int]:
     return [k for k in range(CORSIE) if stato.corsie[k][lato]]
 
 
+def arena_da_scegliere(stato: Stato, lato: int) -> bool:
+    """Upgrade C: il lato deve (e può) scegliere ora la forma dell'arena centrale."""
+    return (
+        stato.arene
+        and not stato.finita
+        and stato.arena_di == lato
+        and stato.turno == P.ARENA.turno_scelta + 1
+    )
+
+
+def ponte_possibile(stato: Stato, lato: int) -> list[int]:
+    """Le tue carte che ora possono attraversare il ponte (in campo da prima di questo turno)."""
+    if stato.finita or stato.luoghi[P.CENTRO] != "ponte":
+        return []
+    return [i.uid for i in _tutte(stato, lato) if i.turno < stato.turno]
+
+
+def _valida_arena(stato: Stato, lato: int, opz: list[str]) -> None:
+    if not arena_da_scegliere(stato, lato):
+        raise MossaNonValida("l'arena la sceglie chi tiene il centro, nel turno dopo il 3")
+    if opz not in (["0"], ["1"]):
+        raise MossaNonValida("l'arena diventa ponte (0) o porto (1)")
+
+
+def _valida_ponte(stato: Stato, lato: int, opz: list[str], corsia: int) -> int:
+    try:
+        uid = int(opz[0])
+    except (IndexError, ValueError):
+        raise MossaNonValida("carta da spostare non indicata") from None
+    if len(opz) != 1 or uid not in ponte_possibile(stato, lato):
+        raise MossaNonValida("il ponte sposta una tua carta già in campo")
+    i = _istanza(stato, lato, uid)
+    assert i is not None
+    if i.corsia == corsia or P.CENTRO not in (i.corsia, corsia):
+        raise MossaNonValida("il ponte collega il centro a una corsia laterale")
+    return P.ARENA.costo_ponte
+
+
+def _trasforma_arena(stato: Stato, lato: int, tipo: str, ev: list[dict[str, Any]]) -> None:
+    """Prima delle giocate del turno: l'arena centrale cambia per tutti e due."""
+    stato.luoghi[P.CENTRO] = tipo
+    stato.arena_di = None
+    ev.append({"t": "arena", "lato": lato, "luogo": tipo, "corsia": P.CENTRO})
+
+
 def _valida_tecnica(stato: Stato, lato: int, opz: list[str], corsia: int) -> int:
     T = P.TECNICA
     if not stato.tecniche:
@@ -926,6 +996,16 @@ def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
                         bers.append({"uid": i.uid, "delta": -1})
             if bers:
                 ev.append({"t": "luogo", "corsia": c, "luogo": "vulcano", "bers": bers})
+    if stato.luoghi[P.CENTRO] == "porto":
+        a, b = totali(stato)[P.CENTRO]
+        if a != b:
+            chi = 0 if a > b else 1
+            stato.lati[chi].energia_prossima += P.ARENA.energia_porto
+            ev.append({"t": "porto", "lato": chi, "energia": P.ARENA.energia_porto})
+    if stato.arene and stato.turno == P.ARENA.turno_scelta:
+        a, b = totali(stato)[P.CENTRO]
+        stato.arena_di = None if a == b else (0 if a > b else 1)
+        ev.append({"t": "arena_pronta", "lato": stato.arena_di})
     if stato.prova:
         _temporali(stato, ev)
         stato.segnali = [s for s in stato.segnali if s.scade > stato.turno and not s.usato]
@@ -979,6 +1059,8 @@ def gioca_turno(
             base, opz = scomponi(cid)
             if base == "!tecnica":
                 preparate.append(Dichiarazione(s, corsia, stato.turno + 1, opz == ["1"]))
+            elif base == "!arena":
+                _trasforma_arena(stato, s, P.SCELTE_ARENA[int(opz[0])], ev)
             elif base.startswith("!"):
                 azioni[s].append((n, base, opz, corsia))
             else:

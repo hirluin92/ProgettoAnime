@@ -296,6 +296,9 @@ class RoomView(Model):
     serie: SerieView | None = None  # prova: serie al meglio delle tre in corso
     tecniche: bool = False  # prova: tecniche dichiarate e finte attive (upgrade A)
     risveglio: bool = False  # prova: risveglio conquistato al posto del preavviso (upgrade B)
+    arene: bool = False  # prova: arene trasformabili (upgrade C)
+    # dalla scheda, per il testo in lobby: turno della scelta, costo del ponte, energia del porto
+    arene_regole: list[int] = []
     risveglio_soglia: int = 0  # prova: punti che servono (dalla scheda, per il testo in lobby)
     streamer_channel: str | None
     server_time: float

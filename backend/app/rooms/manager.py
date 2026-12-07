@@ -52,6 +52,7 @@ from app.rooms.models import (
     now,
 )  # fmt: skip
 from app.rooms.protocol import (
+    AreneProva,
     AssignRole,
     Ban,
     Bid,
@@ -159,6 +160,7 @@ class Room:
     serie: S.Serie | None = None  # prova: serie al meglio delle tre in corso
     tecniche: bool = False  # prova: tecniche dichiarate e finte (upgrade A)
     risveglio: bool = False  # prova: risveglio conquistato (upgrade B)
+    arene: bool = False  # prova: arene trasformabili (upgrade C)
 
     def view(self) -> RoomView:
         a = self.auction
@@ -186,6 +188,12 @@ class Room:
             serie=self._serie_view(),
             tecniche=self.tecniche,
             risveglio=self.risveglio,
+            arene=self.arene,
+            arene_regole=[
+                P.ARENA.turno_scelta,
+                P.ARENA.costo_ponte,
+                P.ARENA.energia_porto,
+            ],
             risveglio_soglia=P.RISVEGLIO.soglia,
             streamer_channel=self.streamer_channel,
             server_time=now(),
@@ -500,6 +508,12 @@ class RoomManager:
                 if not room.settings.prova or room.phase != "lobby":
                     raise RoomError("not_lobby", "Il risveglio si sceglie in lobby")
                 room.risveglio = msg.attivo
+                return [RoomState(room=room.view())]
+            case AreneProva():
+                self._require_host(room, pid)
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "Le arene si scelgono in lobby")
+                room.arene = msg.attive
                 return [RoomState(room=room.view())]
             case CambioMercato():
                 s = room.serie
@@ -924,6 +938,7 @@ class RoomManager:
             room.seed, giocatori, room.settings.formato, room.settings.turno_duello,
             leg, riv, _pool(), forme, tecniche=room.tecniche and room.settings.prova,
             risveglio=room.risveglio and room.settings.prova,
+            arene=room.arene and room.settings.prova,
         )  # fmt: skip
         room.extras["duelli"] = t
         self._accoda(room, t.avvia(now()))
