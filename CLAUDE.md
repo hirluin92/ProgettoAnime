@@ -27,6 +27,6 @@ La specifica completa è in `PIANO_MVP.md`; il piano V2 in `PROPOSTA_V2.md`.
 
 ## Vincoli da non violare
 
-- Immagini dei personaggi: solo collegate (hotlink) dal servizio AniList, mai copiate né ospitate; credito in footer e in /info. Nessun logo o artwork ufficiale scaricato da altre fonti. L'API AniList è gratuita solo per uso non commerciale: finché usa le immagini, la pubblicità resta spenta (`NEXT_PUBLIC_ADS_ENABLED` non attivo).
+- Immagini dei personaggi: solo collegate (hotlink) dal servizio AniList, mai copiate né ospitate; credito in footer e in /info. Eccezione decisa dall'utente il 2026-12-07: i ritratti delle forme del Duello a basi (`frontend/public/forme/`) sono illustrazioni generate con IA in locale (Chroma), dichiarate in /info; valgono finché il progetto resta non commerciale. Nessun logo o artwork ufficiale scaricato da altre fonti. L'API AniList è gratuita solo per uso non commerciale: finché usa le immagini, la pubblicità resta spenta (`NEXT_PUBLIC_ADS_ENABLED` non attivo).
 - Il motore di gioco non legge né scrive file, rete o database: riceve dati e restituisce dati.
 - `reference/scontro.html` è solo un riferimento: non va servito né importato.

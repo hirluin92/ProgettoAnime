@@ -287,7 +287,7 @@
       "Nella stanza streamer la chat di Twitch gioca come squadra scrivendo !offro N."
     ],
     "disclaimer": "Disclaimer",
-    "noImmagini": "Le immagini dei personaggi sono collegate dal servizio AniList (anilist.co) e restano di proprietà dei rispettivi titolari dei diritti. Il sito non le ospita né le copia. Per le altre carte usiamo illustrazioni originali. I dati delle sfide a quiz (titoli, anni, studi, generi) provengono da AniList.",
+    "noImmagini": "Le immagini dei personaggi sono collegate dal servizio AniList (anilist.co) e restano di proprietà dei rispettivi titolari dei diritti. Il sito non le ospita né le copia. Per le altre carte usiamo illustrazioni originali. I ritratti delle trasformazioni del Duello a basi (per esempio Gear 4 o Super Saiyan) sono illustrazioni generate con intelligenza artificiale per questo progetto non commerciale, perché AniList ha un'immagine sola per personaggio. I dati delle sfide a quiz (titoli, anni, studi, generi) provengono da AniList.",
     "rimozione": "Richieste di rimozione",
     "rimozioneTesto": "Se sei un titolare dei diritti e vuoi la rimozione di un contenuto, scrivi a",
     "cookie": "Cookie",
@@ -1311,7 +1311,7 @@
       },
       {
         "d": "Di chi sono i personaggi e le immagini?",
-        "r": "{app} è un progetto non ufficiale creato da fan, senza scopo commerciale. I personaggi appartengono ai rispettivi titolari dei diritti; le immagini sono collegate dal servizio AniList e non sono copiate né ospitate da noi. Per chiedere una rimozione c'è l'indirizzo in fondo a questa pagina."
+        "r": "{app} è un progetto non ufficiale creato da fan, senza scopo commerciale. I personaggi appartengono ai rispettivi titolari dei diritti; le immagini sono collegate dal servizio AniList e non sono copiate né ospitate da noi; solo i ritratti delle trasformazioni sono illustrazioni generate con IA per il progetto. Per chiedere una rimozione c'è l'indirizzo in fondo a questa pagina."
       }
     ]
   },

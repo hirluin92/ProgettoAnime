@@ -192,3 +192,20 @@ def test_schede_valide_per_i_campioni_dei_mazzi_pronti() -> None:
     goku = max(in_basi(cat["son-goku"]).potenza + sc.aumento for sc in FORME_BASI["son-goku"])
     for b in campioni - {"son-goku"}:
         assert max(in_basi(cat[b]).potenza + sc.aumento for sc in FORME_BASI[b]) <= goku
+
+
+def test_ritratti_delle_forme_sul_sito() -> None:
+    """Milestone 68: ogni forma ha il suo ritratto in frontend/public/forme, e la vista lo usa."""
+    from pathlib import Path
+
+    from app.basi_api import RITRATTI_FORME, campioni_di, carte_di
+    from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+
+    cartella = Path(__file__).resolve().parents[2] / "frontend" / "public" / "forme"
+    assert len(RITRATTI_FORME) == 14
+    for fid in RITRATTI_FORME:
+        assert (cartella / f"{fid}.webp").is_file(), fid
+    for _, ids in MAZZI_PRONTI_BASI.values():
+        for camp in campioni_di(carte_di(ids)):
+            for f in camp.forme:
+                assert f.immagine_url == f"/forme/{f.id}.webp"

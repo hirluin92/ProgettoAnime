@@ -393,8 +393,10 @@ export type Aumento = number;
 export type Potenza4 = number;
 export type Annuncio = boolean;
 export type Attesa = number;
+export type Balzo = boolean;
 export type TestoEffetto = string;
 export type TestoPassiva2 = string;
+export type ImmagineUrl3 = string | null;
 export type Annunciata = string | null;
 export type Trasformata = boolean;
 export type Posti = (IstanzaView1 | null)[][];
@@ -1038,8 +1040,10 @@ export interface FormaView {
   potenza: Potenza4;
   annuncio: Annuncio;
   attesa: Attesa;
+  balzo: Balzo;
   testo_effetto: TestoEffetto;
   testo_passiva: TestoPassiva2;
+  immagine_url: ImmagineUrl3;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

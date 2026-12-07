@@ -52,6 +52,7 @@ class FormaView(Model):
     balzo: bool  # può balzare in una corsia vicina (Gear 4)
     testo_effetto: str
     testo_passiva: str
+    immagine_url: str | None = None  # ritratto della forma (milestone 68)
 
 
 class CampioneView(Model):
@@ -109,6 +110,17 @@ class MazzoBasiView(Model):
     campioni: list[CampioneView] = Field(default_factory=list)
 
 
+# Ritratti delle forme (milestone 68): illustrazioni nostre generate con IA, servite dal sito
+# (`frontend/public/forme/`). AniList ha un'immagine sola per personaggio, senza le forme.
+RITRATTI_FORME: frozenset[str] = frozenset(s.id for v in FORME_BASI.values() for s in v)
+
+
+def immagine_di(c: Carta) -> str | None:
+    if c.id in RITRATTI_FORME:
+        return f"/forme/{c.id}.webp"
+    return (_tutte().get(c.id) or (None, None))[1]
+
+
 def vista_carta_basi(c: Carta) -> CartaBasiView:
     return CartaBasiView(
         id=c.id,
@@ -118,7 +130,7 @@ def vista_carta_basi(c: Carta) -> CartaBasiView:
         costo=c.costo,
         testo_mossa=B.descr_mossa(c.mossa, c.magnitudo),
         testo_passiva=B.descr_passiva(c.passiva, c.magnitudo),
-        immagine_url=(_tutte().get(c.id) or (None, None))[1],
+        immagine_url=immagine_di(c),
         rating=c.rating,
         forma=c.forma,
     )
@@ -137,6 +149,7 @@ def vista_forma(f: B.Forma) -> FormaView:
         balzo=f.effetto == "salto",
         testo_effetto=B.descr_effetto_forma(f),
         testo_passiva=B.descr_passiva(c.passiva, c.magnitudo),
+        immagine_url=immagine_di(c),
     )
 
 
