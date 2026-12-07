@@ -104,6 +104,49 @@
       "title": "Join",
       "type": "object"
     },
+    "MazzoProprio": {
+      "description": "Duello sperimentale, in lobby: gioco con un mio mazzo salvato (adattato al formato:\nuna versione per famiglia; l'originale resta com'\u00e8). `indice` None: torno al mazzo pronto.",
+      "properties": {
+        "type": {
+          "const": "mazzo_proprio",
+          "default": "mazzo_proprio",
+          "title": "Type",
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "",
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "indice": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indice"
+        },
+        "tieni": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tieni"
+        }
+      },
+      "required": ["type", "profile_id", "indice", "tieni"],
+      "title": "MazzoProprio",
+      "type": "object"
+    },
     "MossaIn": {
       "properties": {
         "carta": {
@@ -501,6 +544,7 @@
       "bid": "#/$defs/Bid",
       "duello_mosse": "#/$defs/DuelloMosse",
       "join": "#/$defs/Join",
+      "mazzo_proprio": "#/$defs/MazzoProprio",
       "pass": "#/$defs/Pass",
       "pick": "#/$defs/Pick",
       "plan": "#/$defs/Plan",
@@ -556,6 +600,9 @@
     },
     {
       "$ref": "#/$defs/VersioneProva"
+    },
+    {
+      "$ref": "#/$defs/MazzoProprio"
     },
     {
       "$ref": "#/$defs/UpdateSettings"

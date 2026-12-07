@@ -20,6 +20,7 @@ export type Client =
   | QuizLobby
   | Rivincita
   | VersioneProva
+  | MazzoProprio
   | UpdateSettings;
 export type Type = "join";
 export type Name = string;
@@ -96,7 +97,11 @@ export type Type11 = "quiz_lobby";
 export type Type12 = "rivincita";
 export type Type13 = "versione_prova";
 export type Carta1 = string;
-export type Type14 = "update_settings";
+export type Type14 = "mazzo_proprio";
+export type ProfileId = string;
+export type Indice = number | null;
+export type Tieni = string | null;
+export type Type15 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -204,8 +209,18 @@ export interface VersioneProva {
   type: Type13;
   carta: Carta1;
 }
-export interface UpdateSettings {
+/**
+ * Duello sperimentale, in lobby: gioco con un mio mazzo salvato (adattato al formato:
+ * una versione per famiglia; l'originale resta com'è). `indice` None: torno al mazzo pronto.
+ */
+export interface MazzoProprio {
   type: Type14;
+  profile_id: ProfileId;
+  indice: Indice;
+  tieni: Tieni;
+}
+export interface UpdateSettings {
+  type: Type15;
   settings: RoomSettings;
 }
 export interface RoomSettings {

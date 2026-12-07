@@ -3,6 +3,7 @@
 import DuelloCard from "@/components/duello/DuelloCard";
 import it from "@/i18n/it.json";
 import { CARTE_CONFRONTO, MOSSE_NUOVE } from "@/lib/duelloProva";
+import MazzoSalvato from "./MazzoSalvato";
 import type { RoomView } from "@/lib/messages";
 
 const fmt = (s: string, v: Record<string, string | number>) =>
@@ -18,11 +19,13 @@ export default function MazziProva({
   me,
   onInverti,
   onVersione,
+  onMazzoProprio,
 }: {
   room: RoomView;
   me?: string;
   onInverti?: () => void; // solo per l'host
   onVersione?: (carta: string) => void;
+  onMazzoProprio?: (profileId: string, indice: number | null, tieni: string | null) => void;
 }) {
   const nome = (id: string | null) => room.players.find((p) => p.id === id)?.name;
   return (
@@ -43,6 +46,14 @@ export default function MazziProva({
                   : it.prova.nessuno}
               </span>
             </h4>
+            {me && m.giocatore === me && onMazzoProprio && (
+              <MazzoSalvato
+                inUso={m.proprio ?? null}
+                tolte={m.tolte ?? []}
+                aggiunte={m.aggiunte ?? []}
+                onUsa={onMazzoProprio}
+              />
+            )}
             {m.versioni && m.versioni.length > 1 && (
               <Versioni
                 versioni={m.versioni}

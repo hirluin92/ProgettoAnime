@@ -138,6 +138,9 @@ export default function Lobby({
           me={me}
           onInverti={isHost ? () => upd({ inverti_mazzi: !s.inverti_mazzi }) : undefined}
           onVersione={(carta) => socket.send({ type: "versione_prova", carta })}
+          onMazzoProprio={(profile_id, indice, tieni) =>
+            socket.send({ type: "mazzo_proprio", profile_id, indice, tieni })
+          }
         />
       )}
       {isHost && s.prova ? (

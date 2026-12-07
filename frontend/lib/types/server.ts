@@ -202,6 +202,9 @@ export type ImmagineUrl1 = string | null;
 export type DalTurno = number | null;
 export type Carte = CartaView[];
 export type Versione = string;
+export type Proprio = string | null;
+export type Tolte = string[];
+export type Aggiunte = string[];
 export type Versioni = CartaView[];
 export type MazziProva = MazzoProvaView[];
 export type StreamerChannel = string | null;
@@ -568,6 +571,9 @@ export interface MazzoProvaView {
   giocatore: Giocatore;
   carte: Carte;
   versione: Versione;
+  proprio: Proprio;
+  tolte: Tolte;
+  aggiunte: Aggiunte;
   versioni: Versioni;
 }
 export interface CartaView {

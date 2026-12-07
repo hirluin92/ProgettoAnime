@@ -1408,6 +1408,22 @@
       "base": "Base · evolve sul campo",
       "diretta": "{forma} dalla mano · dal turno {t}"
     },
-    "dalTurno": "Dal turno {t}"
+    "dalTurno": "Dal turno {t}",
+    "salvato": {
+      "usa": "Usa un mio mazzo salvato",
+      "nessuno": "Non hai mazzi salvati: componili nell'album.",
+      "senzaProfilo": "Per usare un tuo mazzo serve un profilo.",
+      "scegli": "Quale mazzo?",
+      "conflitto": "Nel Duello sperimentale si tiene una sola versione per famiglia: le altre forme si raggiungono evolvendo la base sul campo.",
+      "tieni": "Tieni",
+      "tolte": "Tolte: {nomi}",
+      "aggiunte": "Al loro posto: {nomi}",
+      "originale": "Il mazzo salvato nell'album resta com'è.",
+      "conferma": "Gioca con questo mazzo",
+      "annulla": "Annulla",
+      "torna": "Torna al mazzo pronto",
+      "inUso": "Mazzo salvato: {nome}",
+      "errore": "Questo mazzo non si può usare: {motivo}"
+    }
   }
 }

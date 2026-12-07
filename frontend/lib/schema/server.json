@@ -864,6 +864,34 @@
           "title": "Versione",
           "type": "string"
         },
+        "proprio": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proprio"
+        },
+        "tolte": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tolte",
+          "type": "array"
+        },
+        "aggiunte": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aggiunte",
+          "type": "array"
+        },
         "versioni": {
           "default": [],
           "items": {
@@ -873,7 +901,17 @@
           "type": "array"
         }
       },
-      "required": ["id", "nome", "giocatore", "carte", "versione", "versioni"],
+      "required": [
+        "id",
+        "nome",
+        "giocatore",
+        "carte",
+        "versione",
+        "proprio",
+        "tolte",
+        "aggiunte",
+        "versioni"
+      ],
       "title": "MazzoProvaView",
       "type": "object"
     },
