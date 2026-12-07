@@ -1391,7 +1391,13 @@
       "orgoglio": "{chi}: {carta} trova un rivale più forte: +2",
       "orgoglioNo": "{chi}: {carta} non trova rivali più forti",
       "condivisione": "{chi}: {carta} dà +1 a {quanti} alleati della corsia",
-      "chakra": "{chi}: {carta} raccoglie chakra: +1 energia al turno dopo"
+      "chakra": "{chi}: {carta} raccoglie chakra: +1 energia al turno dopo",
+      "dichiara": "{chi} prepara una tecnica sulla corsia {n} (scatta al turno {t})",
+      "tecnica": "{chi}: la tecnica era vera! {bers} perde 3",
+      "tecnicaSchivata": "{chi}: la tecnica era vera, ma {bers} schiva",
+      "tecnicaVuota": "{chi}: la tecnica era vera, ma non c'è nessuno da colpire",
+      "finta": "{chi}: la tecnica sulla corsia {n} era una finta!",
+      "tecnicaSvanita": "{chi}: la tecnica svanisce, nella corsia {n} non c'è più nessuno"
     },
     "tu": "Tu",
     "unaCarta": "una carta",
@@ -1474,6 +1480,23 @@
       "serieParI": "Serie finita in parità.",
       "nuova": "Nuova serie (mazzi invertiti)",
       "domanda": "Per la scheda di prova: quale cambio ha deciso davvero la partita dopo?"
+    },
+    "tecnica": {
+      "lobby": "Tecniche dichiarate e finte",
+      "lobbySpiega": "Dal turno 2 al 5 chi ha una carta in una corsia può preparare lì una tecnica (1 energia, al massimo 2 a partita, una alla volta). Il rivale vede il segnale ma non sa se è vera: se lo è, il turno dopo dà −3 al nemico più forte della corsia; se è una finta non fa nulla.",
+      "attive": "Attive",
+      "spente": "Spente",
+      "statoLobby": "Tecniche dichiarate e finte: {stato}",
+      "prepara": "Prepara una tecnica ({costo}⚡ · ne restano {n})",
+      "scegli": "Su quale corsia? Vera: −{danno} al nemico più forte di quella corsia il turno dopo. Finta: stesso costo, nessun effetto. Il rivale vede solo il segnale.",
+      "vera": "Vera in corsia {n}",
+      "finta": "Finta in corsia {n}",
+      "pendVera": "Tecnica VERA in corsia {n} (+{costo} energia)",
+      "pendFinta": "Tecnica FINTA in corsia {n} (+{costo} energia)",
+      "segnaleTua": "La tua tecnica ({tipo}) scatta a fine turno {t}",
+      "segnaleSua": "Tecnica di {nome}: a fine turno {t} −3 al tuo più forte qui… se è vera",
+      "tipoVera": "vera",
+      "tipoFinta": "finta"
     }
   }
 }

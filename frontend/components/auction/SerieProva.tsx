@@ -49,6 +49,45 @@ export function SceltaSerie({
   );
 }
 
+/** Lobby del Duello sperimentale: l'host attiva o spegne le tecniche dichiarate e finte. */
+export function SceltaTecniche({
+  room,
+  isHost,
+  socket,
+}: {
+  room: RoomView;
+  isHost: boolean;
+  socket: RoomSocket;
+}) {
+  const T = it.prova.tecnica;
+  const attive = !!room.tecniche;
+  return (
+    <fieldset className="panel space-y-2 p-4" data-testid="scelta-tecniche">
+      <legend className="text-sm font-bold">{T.lobby}</legend>
+      {isHost ? (
+        <div className="flex gap-2">
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              className={`btn min-h-11 px-3 text-sm ${v === attive ? "btn-primary" : ""}`}
+              aria-pressed={v === attive}
+              onClick={() => socket.send({ type: "tecniche_prova", attive: v })}
+              data-testid={`tecniche-${v ? "si" : "no"}`}
+            >
+              {v ? T.attive : T.spente}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="font-bold" data-testid="tecniche-stato">
+          {fmt(T.statoLobby, { stato: attive ? T.attive : T.spente })}
+        </p>
+      )}
+      <p className="text-sm muted">{T.lobbySpiega}</p>
+    </fieldset>
+  );
+}
+
 /** Fine partita in una serie: punteggio, storico dei cambi e, col mercato, la scelta segreta. */
 export function PannelloSerie({
   room,

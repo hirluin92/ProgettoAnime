@@ -559,6 +559,24 @@
       "title": "Start",
       "type": "object"
     },
+    "TecnicheProva": {
+      "description": "Duello sperimentale, in lobby (host): attiva o spegne le tecniche dichiarate e finte.",
+      "properties": {
+        "type": {
+          "const": "tecniche_prova",
+          "default": "tecniche_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attive": {
+          "title": "Attive",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attive"],
+      "title": "TecnicheProva",
+      "type": "object"
+    },
     "UpdateSettings": {
       "properties": {
         "type": {
@@ -612,6 +630,7 @@
       "serie_prova": "#/$defs/SerieProva",
       "spectate": "#/$defs/Spectate",
       "start": "#/$defs/Start",
+      "tecniche_prova": "#/$defs/TecnicheProva",
       "update_settings": "#/$defs/UpdateSettings",
       "versione_prova": "#/$defs/VersioneProva"
     },
@@ -665,6 +684,9 @@
     },
     {
       "$ref": "#/$defs/SerieProva"
+    },
+    {
+      "$ref": "#/$defs/TecnicheProva"
     },
     {
       "$ref": "#/$defs/CambioMercato"

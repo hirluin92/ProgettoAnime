@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import type { StatoView } from "./duello";
+import { eventoProva, testoEvento } from "./duelloProva";
+
+const stato = {
+  corsie: [
+    [[], []],
+    [[], []],
+    [[], []],
+  ],
+} as unknown as StatoView;
+const nomi = { 7: "Zoro" };
+
+describe("racconto delle tecniche dichiarate e finte", () => {
+  it("sono eventi raccontati", () => {
+    for (const t of ["dichiara", "tecnica", "finta", "tecnica_svanita"])
+      expect(eventoProva({ t })).toBe(true);
+  });
+  it("il segnale dice dove e quando, non se è vera", () => {
+    const t = testoEvento({ t: "dichiara", lato: 1, corsia: 1, turno: 4 }, stato, "Bruno");
+    expect(t).toBe("Bruno prepara una tecnica sulla corsia 2 (scatta al turno 4)");
+  });
+  it("vera, finta e schivata", () => {
+    const vera = { t: "tecnica", lato: 0, corsia: 0, bers: [{ uid: 7, delta: -3 }] };
+    expect(testoEvento(vera, stato, "Bruno", nomi)).toBe("Tu: la tecnica era vera! Zoro perde 3");
+    const schiva = { ...vera, bers: [{ uid: 7, delta: 0, schivata: true }] };
+    expect(testoEvento(schiva, stato, "Bruno", nomi)).toContain("schiva");
+    expect(testoEvento({ t: "finta", lato: 1, corsia: 2 }, stato, "Bruno")).toBe(
+      "Bruno: la tecnica sulla corsia 3 era una finta!",
+    );
+  });
+});

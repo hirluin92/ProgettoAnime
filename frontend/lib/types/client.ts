@@ -22,6 +22,7 @@ export type Client =
   | VersioneProva
   | MazzoProprio
   | SerieProva
+  | TecnicheProva
   | CambioMercato
   | UpdateSettings;
 export type Type = "join";
@@ -105,10 +106,12 @@ export type Indice = number | null;
 export type Tieni = string | null;
 export type Type15 = "serie_prova";
 export type Tipo1 = "singola" | "fissi" | "mercato";
-export type Type16 = "cambio_mercato";
+export type Type16 = "tecniche_prova";
+export type Attive = boolean;
+export type Type17 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type17 = "update_settings";
+export type Type18 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -235,16 +238,23 @@ export interface SerieProva {
   tipo: Tipo1;
 }
 /**
+ * Duello sperimentale, in lobby (host): attiva o spegne le tecniche dichiarate e finte.
+ */
+export interface TecnicheProva {
+  type: Type16;
+  attive: Attive;
+}
+/**
  * Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type16;
+  type: Type17;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type17;
+  type: Type18;
   settings: RoomSettings;
 }
 export interface RoomSettings {

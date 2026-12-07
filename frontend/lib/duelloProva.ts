@@ -75,6 +75,10 @@ const EVENTI_PROVA = new Set([
   "orgoglio",
   "condivisione",
   "chakra",
+  "dichiara",
+  "tecnica",
+  "finta",
+  "tecnica_svanita",
 ]);
 
 export const eventoProva = (e: { t: string }) => EVENTI_PROVA.has(e.t);
@@ -146,6 +150,17 @@ export function testoEvento(
       return fmt(e.attivo ? ev.orgoglio : ev.orgoglioNo, { chi: chiE, carta: nome(e.uid) });
     case "condivisione":
       return fmt(ev.condivisione, { chi: chiE, carta: nome(e.uid), quanti: bers.length });
+    case "dichiara":
+      return fmt(ev.dichiara, { chi: chiE, n: n1(e.corsia), t: e.turno as number });
+    case "tecnica": {
+      const b = bers[0];
+      if (!b) return fmt(ev.tecnicaVuota, { chi: chiE });
+      return fmt(b.schivata ? ev.tecnicaSchivata : ev.tecnica, { chi: chiE, bers: nome(b.uid) });
+    }
+    case "finta":
+      return fmt(ev.finta, { chi: chiE, n: n1(e.corsia) });
+    case "tecnica_svanita":
+      return fmt(ev.tecnicaSvanita, { chi: chiE, n: n1(e.corsia) });
     case "chakra":
       return fmt(ev.chakra, { chi: chiE, carta: nome(e.uid) });
     case "temporale": {

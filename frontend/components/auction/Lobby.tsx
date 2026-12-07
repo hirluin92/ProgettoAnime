@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { fmt } from "@/components/duello/DuelloBoard";
 import ImpostazioniQuiz from "@/components/quiz/ImpostazioniQuiz";
 import MazziProva from "./MazziProva";
-import { SceltaSerie } from "./SerieProva";
+import { SceltaSerie, SceltaTecniche } from "./SerieProva";
 import it from "@/i18n/it.json";
 import { BOSSES } from "@/lib/raid";
 import type { RoomSettings, RoomView } from "@/lib/messages";
@@ -145,6 +145,7 @@ export default function Lobby({
         />
       )}
       {s.prova && <SceltaSerie room={room} isHost={isHost} socket={socket} />}
+      {s.prova && <SceltaTecniche room={room} isHost={isHost} socket={socket} />}
       {isHost && s.prova ? (
         <div className="panel grid gap-3 p-5 sm:grid-cols-3" data-testid="prova-host">
           <label className="grid gap-1 text-sm font-bold">

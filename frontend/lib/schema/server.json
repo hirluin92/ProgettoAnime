@@ -1941,6 +1941,11 @@
           ],
           "default": null
         },
+        "tecniche": {
+          "default": false,
+          "title": "Tecniche",
+          "type": "boolean"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -1980,6 +1985,7 @@
         "mazzi_prova",
         "serie_tipo",
         "serie",
+        "tecniche",
         "streamer_channel",
         "server_time"
       ],
@@ -2336,6 +2342,25 @@
           },
           "title": "Azioni",
           "type": "array"
+        },
+        "tecniche": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TecnicaView"
+          },
+          "title": "Tecniche",
+          "type": "array"
+        },
+        "tecnica": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TecnicaPossibileView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2357,9 +2382,69 @@
         "riserva",
         "segnali",
         "preavvisi",
-        "azioni"
+        "azioni",
+        "tecniche",
+        "tecnica"
       ],
       "title": "StatoView",
+      "type": "object"
+    },
+    "TecnicaPossibileView": {
+      "properties": {
+        "corsie": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Corsie",
+          "type": "array"
+        },
+        "costo": {
+          "title": "Costo",
+          "type": "integer"
+        },
+        "danno": {
+          "title": "Danno",
+          "type": "integer"
+        },
+        "restanti": {
+          "title": "Restanti",
+          "type": "integer"
+        }
+      },
+      "required": ["corsie", "costo", "danno", "restanti"],
+      "title": "TecnicaPossibileView",
+      "type": "object"
+    },
+    "TecnicaView": {
+      "description": "Upgrade A: una tecnica preparata. Il rivale vede dove e quando, non se \u00e8 vera.",
+      "properties": {
+        "lato": {
+          "title": "Lato",
+          "type": "integer"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "turno": {
+          "title": "Turno",
+          "type": "integer"
+        },
+        "vera": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vera"
+        }
+      },
+      "required": ["lato", "corsia", "turno", "vera"],
+      "title": "TecnicaView",
       "type": "object"
     },
     "TournamentResult": {

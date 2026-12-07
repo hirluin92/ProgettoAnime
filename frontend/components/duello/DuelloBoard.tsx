@@ -125,7 +125,11 @@ export default function DuelloBoard({
   const [dove, setDove] = useState<string | null>(null); // carta in attesa della corsia del segnale
   const [pannello, setPannello] = useState<number | null>(null); // uid di Luffy con le forme aperte
   const [scambio, setScambio] = useState<number[] | null>(null); // scelta delle carte per Gear 5
+  const [tecnica, setTecnica] = useState<{ corsia: number; vera: boolean } | null>(null);
+  const [apriTecnica, setApriTecnica] = useState(false);
   useEffect(() => {
+    setTecnica(null);
+    setApriTecnica(false);
     setPending([]);
     setSel(null);
     setForma(null);
@@ -135,7 +139,9 @@ export default function DuelloBoard({
   }, [stato.turno, stato.finita]);
 
   const speso =
-    pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) + (forma?.costo ?? 0);
+    pending.reduce((s, m) => s + costoIn(m.carta, stato.luoghi[m.corsia]), 0) +
+    (forma?.costo ?? 0) +
+    (tecnica && stato.tecnica ? stato.tecnica.costo : 0);
   const azioni = stato.azioni ?? [];
   const azioniDi = (uid: number) => azioni.filter((a) => a.uid === uid);
   const nomeLuogo = (k: number) =>
@@ -203,6 +209,8 @@ export default function DuelloBoard({
         corsia: forma.corsia,
         opzione: [forma.uid, ...(forma.scambio ?? [])],
       });
+    if (tecnica)
+      mosse.push({ carta: "!tecnica", corsia: tecnica.corsia, opzione: [tecnica.vera ? 1 : 0] });
     onConferma(mosse);
   };
 
@@ -357,6 +365,26 @@ export default function DuelloBoard({
                           }`}
                         >
                           {testoPreavviso(pv, stato, avversario)}
+                        </li>
+                      ))}
+                    {(stato.tecniche ?? [])
+                      .filter((tc) => tc.corsia === k)
+                      .map((tc) => (
+                        <li
+                          key={`tc${tc.lato}`}
+                          data-testid="tecnica-segnale"
+                          className={`border-l-4 bg-black/55 px-1.5 py-0.5 text-[0.55rem] font-bold leading-tight text-[#ffd21f] md:text-[0.7rem] ${
+                            tc.lato === 0 ? "border-[#35d68a]" : "border-[#ff5a45]"
+                          }`}
+                        >
+                          {tc.lato === 0
+                            ? fmt(it.prova.tecnica.segnaleTua, {
+                                tipo: tc.vera
+                                  ? it.prova.tecnica.tipoVera
+                                  : it.prova.tecnica.tipoFinta,
+                                t: tc.turno,
+                              })
+                            : fmt(it.prova.tecnica.segnaleSua, { nome: avversario, t: tc.turno })}
                         </li>
                       ))}
                   </ul>
@@ -659,6 +687,59 @@ export default function DuelloBoard({
               </button>
             </div>
           )}
+          {stato.tecnica && !tecnica && !apriTecnica && !stato.finita && (
+            <button
+              className="btn min-h-9 self-start px-2 text-xs"
+              onClick={() => setApriTecnica(true)}
+              data-testid="prepara-tecnica"
+            >
+              {fmt(it.prova.tecnica.prepara, {
+                costo: stato.tecnica.costo,
+                n: stato.tecnica.restanti,
+              })}
+            </button>
+          )}
+          {apriTecnica && stato.tecnica && (
+            <div className="space-y-1.5" data-testid="pannello-tecnica">
+              <p className="text-xs font-bold text-[#ffd21f]">
+                {fmt(it.prova.tecnica.scegli, { danno: stato.tecnica.danno })}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {stato.tecnica.corsie.flatMap((k) =>
+                  [true, false].map((vera) => (
+                    <button
+                      key={`${k}${vera}`}
+                      className="btn min-h-9 px-2 text-xs"
+                      disabled={speso + (stato.tecnica?.costo ?? 0) > stato.energia}
+                      onClick={() => {
+                        setTecnica({ corsia: k, vera });
+                        setApriTecnica(false);
+                      }}
+                      data-testid={`tecnica-${vera ? "vera" : "finta"}-${k}`}
+                    >
+                      {fmt(vera ? it.prova.tecnica.vera : it.prova.tecnica.finta, { n: k + 1 })}
+                    </button>
+                  )),
+                )}
+                <button className="btn min-h-9 px-2 text-xs" onClick={() => setApriTecnica(false)}>
+                  {it.prova.annulla}
+                </button>
+              </div>
+            </div>
+          )}
+          {tecnica && stato.tecnica && (
+            <div className="flex items-center justify-between gap-2" data-testid="tecnica-scelta">
+              <p className="text-xs font-black text-[#ffd21f]">
+                {fmt(tecnica.vera ? it.prova.tecnica.pendVera : it.prova.tecnica.pendFinta, {
+                  n: tecnica.corsia + 1,
+                  costo: stato.tecnica.costo,
+                })}
+              </p>
+              <button className="btn min-h-9 px-2 text-xs" onClick={() => setTecnica(null)}>
+                {it.prova.annulla}
+              </button>
+            </div>
+          )}
           {forma && (
             <div className="flex items-center justify-between gap-2" data-testid="forma-scelta">
               <p className="text-xs font-black text-[#ffd21f]">
@@ -711,7 +792,7 @@ export default function DuelloBoard({
                 onClick={conferma}
                 data-testid="duello-conferma"
               >
-                {pending.length || forma ? it.duello.conferma : it.duello.passa}
+                {pending.length || forma || tecnica ? it.duello.conferma : it.duello.passa}
               </button>
             </div>
           </div>

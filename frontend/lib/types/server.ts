@@ -219,6 +219,7 @@ export type Vincitore2 = string | null;
 export type Mercato = boolean;
 export type Rinforzi = CartaView[];
 export type Pronti = string[];
+export type Tecniche = boolean;
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -299,6 +300,15 @@ export type Preavviso = boolean;
 export type Corsie1 = number[];
 export type Bersagli = number[];
 export type Azioni = AzioneFormaView[];
+export type Lato3 = number;
+export type Corsia2 = number;
+export type Turno4 = number;
+export type Vera = boolean | null;
+export type Tecniche1 = TecnicaView[];
+export type Corsie2 = number[];
+export type Costo3 = number;
+export type Danno = number;
+export type Restanti = number;
 export type Eventi = {
   [k: string]: unknown;
 }[];
@@ -350,6 +360,7 @@ export interface RoomView {
   mazzi_prova: MazziProva;
   serie_tipo: SerieTipo;
   serie: SerieView | null;
+  tecniche: Tecniche;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -736,6 +747,8 @@ export interface StatoView {
   segnali: Segnali;
   preavvisi: Preavvisi;
   azioni: Azioni;
+  tecniche: Tecniche1;
+  tecnica: TecnicaPossibileView | null;
 }
 export interface LuogoView {
   id: Id9;
@@ -787,6 +800,21 @@ export interface AzioneFormaView {
   preavviso: Preavviso;
   corsie: Corsie1;
   bersagli: Bersagli;
+}
+/**
+ * Upgrade A: una tecnica preparata. Il rivale vede dove e quando, non se è vera.
+ */
+export interface TecnicaView {
+  lato: Lato3;
+  corsia: Corsia2;
+  turno: Turno4;
+  vera: Vera;
+}
+export interface TecnicaPossibileView {
+  corsie: Corsie2;
+  costo: Costo3;
+  danno: Danno;
+  restanti: Restanti;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

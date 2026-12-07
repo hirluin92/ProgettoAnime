@@ -54,6 +54,8 @@ export interface StatoView {
   segnali?: SegnaleView[];
   preavvisi?: PreavvisoView[];
   azioni?: AzioneFormaView[];
+  tecniche?: TecnicaView[]; // upgrade A: tecniche preparate in attesa
+  tecnica?: { corsie: number[]; costo: number; danno: number; restanti: number } | null;
 }
 export interface SegnaleView {
   tipo: string; // trappola | portale | temporale | pozione
@@ -71,6 +73,13 @@ export interface PreavvisoView {
   scambio: number[] | null;
   forma?: string;
   nome_forma?: string; // es. «Gear 5»
+}
+/** Upgrade A: una tecnica preparata; il rivale non sa se è vera (vera = null). */
+export interface TecnicaView {
+  lato: number; // 0 = tua, 1 = del rivale
+  corsia: number;
+  turno: number;
+  vera?: boolean | null;
 }
 export interface AzioneFormaView {
   uid: number;
