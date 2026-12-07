@@ -309,3 +309,24 @@ Chiude il punto 2 del piano del Duello.
 - In lobby «Usa un mio mazzo salvato» (`MazzoSalvato.tsx`): sceglie un mazzo dell'album, mostra l'anteprima (`GET /api/album/{profilo}/mazzi/{i}/prova?tieni=`) con il conflitto spiegato, la versione da tenere, le carte tolte e quelle aggiunte (comuni possedute più economiche, entro i limiti del mazzo); poi messaggio `mazzo_proprio` (indice `null` = torna al mazzo pronto). **L'album non cambia**: si usa una copia (`Room.mazzi_propri`).
 - Il server rifà sempre il controllo (possesso, limiti, una versione per famiglia); senza carte per sostituire risponde con la spiegazione.
 - Riconnessione verificata: test (`test_duello_mazzi_salvati.py`) e nel browser (ricarica a metà partita: stesso turno, stessa mano).
+
+## Milestone 48 — Goku, Vegeta, Naruto nel Duello di prova (branch `milestone/48-goku-vegeta-naruto`, sopra la 47)
+Punto 3 del piano, prima parte. Stesse regole generiche di Luffy: tutto sta nelle schede (`prova.py`, `FAMIGLIE`), nessuna eccezione per personaggio nel motore.
+In lobby ognuno sceglie la carta con le forme per il suo mazzo pronto tra le 11 versioni (Luffy, Goku, Vegeta, Naruto: base o forma dalla mano).
+
+| Versione | Base | Evoluta sul campo | Dalla mano | Effetto |
+|---|---|---|---|---|
+| Goku | 3⚡ 4 | — | — | — |
+| Super Saiyan | | +2⚡ → 7, dal turno 3 | 5⚡ 7 | −2 al nemico più forte della corsia (al trasformarsi) |
+| Ultra Istinto | | annuncio, poi +3⚡ → 8, turno 4-5 | 6⚡ 9, dal turno 5 | schiva la prima riduzione (passiva, entrambe le strade) |
+| Vegeta | 3⚡ 5 | | | |
+| Super Saiyan Blue | | +2⚡ → 8, dal turno 4 | 5⚡ 8 | +2 se nella corsia c'è un nemico più forte |
+| Naruto | 2⚡ 3 | | | |
+| Modalità Eremita | | gratis → 6, dopo **2 turni** in campo, dal turno 3 | 4⚡ 6 | +1 energia al turno dopo |
+| Modalità Kurama | | +3⚡ → 8, dal turno 5 | 5⚡ 8 | +1 agli altri alleati della corsia |
+
+**Tutti valori di prova, da collaudare.** Nuovi campi della scheda: `attesa` (turni in campo prima di evolvere), `passiva`, `mossa` della base. Effetti nuovi: colpo, orgoglio, condivisione, energia (eventi raccontati).
+Interfaccia: il pannello «Forme» è generico (nome, potenza, effetto letti dall'azione); i racconti di annuncio, scambio e annullamento usano il nome della forma.
+Verificato nel browser: Super Saiyan di Goku al turno 4 (10 sulla Luna rossa), Ultra Istinto proposto come annuncio, Eremita di Naruto al turno 4 con 6/6 energia al turno 5. Vegeta solo nei test.
+Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi pronti, partite intere con la CPU per ogni versione).
+**Da fare nel punto 3:** collaudo dei numeri con persone vere; arte delle forme leggibile su mobile; controgioco con le comuni; censimento del catalogo e revisione delle 325 carte (passo 8 dell'ordine).
