@@ -14,12 +14,12 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.data_loader import load_characters, load_forms, load_ruleset
+from app.data_loader import load_carte_duello, load_characters, load_forms, load_ruleset
 from app.db.models import DuelloGiorno
 from app.db.session import session_scope
 from app.draft import build_deck, forms_by_base, hand
 from app.duello import ai
-from app.duello.carte import Carta, carta_da, descr_mossa, descr_passiva
+from app.duello.carte import Carta, descr_mossa, descr_passiva
 from app.duello.luoghi import LUOGHI
 from app.duello.motore import (
     CORSIE,
@@ -55,8 +55,9 @@ RUN_TTL = 2 * 3600
 @lru_cache
 def _tutte() -> dict[str, tuple[Carta, str | None]]:
     out: dict[str, tuple[Carta, str | None]] = {}
+    carte = load_carte_duello()
     for c in [*load_characters().values(), *load_forms().values()]:
-        out[c.id] = (carta_da(c), c.immagine_url)
+        out[c.id] = (carte[c.id], c.immagine_url)
     return out
 
 

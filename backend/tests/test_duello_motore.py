@@ -2,12 +2,11 @@ import random
 
 import pytest
 
-from app.data_loader import load_characters, load_forms, load_ruleset
+from app.data_loader import load_carte_duello, load_characters, load_forms, load_ruleset
 from app.duello import ai
 from app.duello.carte import (
     COSTO_PER_POTENZA,
     Carta,
-    carta_da,
     descr_mossa,
     descr_passiva,
     potenza_da_voto,
@@ -65,10 +64,10 @@ def tot(s: Stato, corsia: int = 0) -> tuple[int, int]:
 # ---------- carte ----------
 def test_cards_from_all_characters_and_forms() -> None:
     tutte = [*load_characters().values(), *load_forms().values()]
-    carte = [carta_da(x) for x in tutte]
+    carte = list(load_carte_duello().values())
     assert len(carte) == len(tutte) and len({x.id for x in carte}) == len(carte)
     for x in carte:
-        assert 1 <= x.potenza <= 11 and 1 <= x.costo <= 6 and 1 <= x.magnitudo <= 3
+        assert 1 <= x.potenza <= 12 and 1 <= x.costo <= 6 and 1 <= x.magnitudo <= 3
         assert descr_mossa(x.mossa, x.magnitudo) and descr_passiva(x.passiva, x.magnitudo), x.id
 
 
@@ -385,7 +384,7 @@ def test_leader_reveals_first_and_trailing_player_has_last_word() -> None:
 
 # ---------- invarianti e determinismo ----------
 def _carte_vere() -> list[Carta]:
-    return [carta_da(x) for x in [*load_characters().values(), *load_forms().values()]]
+    return list(load_carte_duello().values())
 
 
 def _legami():  # type: ignore[no-untyped-def]

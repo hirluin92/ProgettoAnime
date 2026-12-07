@@ -13,15 +13,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.data_loader import load_characters, load_forms, load_ruleset
+from app.data_loader import load_carte_duello, load_ruleset
 from app.duello import ai
-from app.duello.carte import Carta, carta_da
+from app.duello.carte import Carta
 from app.duello.motore import gioca_turno, nuovo
 
 rules = load_ruleset()
 LEG = frozenset(frozenset({d.a, d.b}) for d in rules.duos)
 RIV = frozenset(frozenset({d.a, d.b}) for d in rules.rivalita)
-CARTE = [carta_da(c) for c in [*load_characters().values(), *load_forms().values()]]
+CARTE = list(load_carte_duello().values())
 
 
 def mazzo(rnd: random.Random, lo: int = 22, hi: int = 30) -> list[Carta]:

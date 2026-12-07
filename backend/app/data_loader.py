@@ -4,6 +4,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from app.duello.carte import Carta, SchedaDuello, carta_da
 from app.engine.models import Character, Duo, Ruleset, Tratto
 from app.engine.roles import ARCH_NOMI, ROLES, VALID_TAGS
 
@@ -61,6 +62,25 @@ def load_forms() -> dict[str, Character]:
 
 
 @lru_cache
+def load_schede_duello() -> dict[str, SchedaDuello]:
+    """La scheda del Duello di ogni carta (separata dal voto): id -> costo, potenza, effetti."""
+    data: dict[str, dict[str, object]] = json.loads(
+        (DATA_DIR / "duello.json").read_text(encoding="utf-8")
+    )
+    return {cid: SchedaDuello(**d) for cid, d in data.items()}  # type: ignore[arg-type]
+
+
+@lru_cache
+def load_carte_duello() -> dict[str, Carta]:
+    """Tutte le carte del Duello (personaggi e forme), ognuna con la sua scheda."""
+    schede = load_schede_duello()
+    return {
+        c.id: carta_da(c, schede.get(c.id))
+        for c in [*load_characters().values(), *load_forms().values()]
+    }
+
+
+@lru_cache
 def load_ruleset() -> Ruleset:
     return Ruleset(
         duos=[Duo.model_validate(d) for d in _read("duos.json")],
@@ -100,6 +120,15 @@ def validate() -> list[str]:
     for fd in _read("forme.json"):
         if str(fd["base"]) not in chars:
             errors.append(f"forma {fd['slug']}: personaggio base inesistente {fd['base']}")
+    schede_duello = load_schede_duello()
+    tutte_le_carte = {*chars, *load_forms()}
+    for cid in sorted(tutte_le_carte - set(schede_duello)):
+        errors.append(f"{cid}: scheda del Duello mancante")
+    for cid in sorted(set(schede_duello) - tutte_le_carte):
+        errors.append(f"{cid}: scheda del Duello senza carta")
+    for cid, sd in schede_duello.items():
+        if not (1 <= sd.costo <= 6 and 1 <= sd.potenza <= 12):
+            errors.append(f"{cid}: scheda del Duello fuori scala ({sd.costo}, {sd.potenza})")
     ids_tratti = {t.id for t in rules.tratti}
     for c in chars.values():
         for g in c.gruppi:

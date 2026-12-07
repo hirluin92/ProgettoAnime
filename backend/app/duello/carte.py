@@ -1,10 +1,16 @@
-"""Le carte del Duello, derivate dai personaggi esistenti. Funzioni pure.
+"""Le carte del Duello. Funzioni pure.
 
-potenza   = dal voto del personaggio (60 -> 2, 80 -> 7, 99 -> 11)
-costo     = energia da 1 a 6, in proporzione alla potenza
+Ogni carta ha una scheda del Duello propria (`data/duello.json`, milestone 56), separata dal voto
+del personaggio: il voto resta per asta, album e rarità.
+
+costo     = energia da 1 a 6
+potenza   = forza in corsia
 mossa     = effetto «Al rivelarsi» (la mossa speciale del personaggio, in versione semplice)
 passiva   = effetto «Continuo» (la passiva del personaggio)
 magnitudo = 1..3, cresce con il costo: scala l'intensità degli effetti
+
+La vecchia formula dal voto (`scheda_da_voto`) serve solo a creare la prima versione delle schede
+e alle carte senza scheda (personaggi nuovi non ancora schedati).
 """
 
 from dataclasses import dataclass
@@ -31,23 +37,40 @@ class Carta:
     rating: int = 0
 
 
+@dataclass(frozen=True)
+class SchedaDuello:
+    costo: int
+    potenza: int
+    mossa: str
+    passiva: str
+
+
 def potenza_da_voto(rating: int) -> int:
     return max(POTENZA_MIN, min(POTENZA_MAX, round((rating - 50) / 4.5)))
 
 
-def carta_da(c: Character) -> Carta:
+def scheda_da_voto(c: Character) -> SchedaDuello:
+    """La scheda ricavata dal voto, come prima della milestone 56."""
     p = potenza_da_voto(c.rating)
-    costo = COSTO_PER_POTENZA[p]
+    return SchedaDuello(COSTO_PER_POTENZA[p], p, c.mossa.effetto, c.passiva.effetto)
+
+
+def magnitudo_da_costo(costo: int) -> int:
+    return 1 + (costo - 1) // 2
+
+
+def carta_da(c: Character, scheda: SchedaDuello | None = None) -> Carta:
+    s = scheda or scheda_da_voto(c)
     return Carta(
         id=c.id,
         nome=c.nome,
         anime=c.anime,
         arch=c.arch,
-        potenza=p,
-        costo=costo,
-        mossa=c.mossa.effetto,
-        passiva=c.passiva.effetto,
-        magnitudo=1 + (costo - 1) // 2,
+        potenza=s.potenza,
+        costo=s.costo,
+        mossa=s.mossa,
+        passiva=s.passiva,
+        magnitudo=magnitudo_da_costo(s.costo),
         base_id=c.base_id or c.id,
         forma=c.forma,
         rating=c.rating,
