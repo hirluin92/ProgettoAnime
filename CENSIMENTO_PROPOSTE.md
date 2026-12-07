@@ -128,3 +128,20 @@ forma lascia aperto. Nessuna di queste richiede una nuova forma; sono schede da 
   Duello sperimentale ha già.
 - Se le funzioni della sezione 3 vanno nel Duello sperimentale come schede dedicate (come le
   comuni cambiate già oggi) o nel catalogo generale.
+
+## 5. Stato dopo la milestone 59
+
+Inserite 19 forme della sezione 1, con scheda del Duello propria (diversa dalla base e da ogni
+altra carta) e la stessa immagine della base (collegata da AniList): Goku Super Saiyan 3 e
+Super Saiyan God; Majin Vegeta e Ultra Ego; Gohan Mistico e Super Saiyan 2; Trunks Super
+Saiyan Rage; Naruto Modalità dei Sei Sentieri; Sasuke Segno Maledetto; Kakashi Susanoo
+Perfetto; Madara Jinchūriki del Dieci Code; Luffy Gear 2 e Gear 3; Zoro Asura; Ichigo
+Getsuga Tenshō finale e Fullbring; Natsu Drago di fuoco e fulmine ed END; Meliodas Re dei
+demoni.
+
+Non inserite: la forma finale di Freezer (è già la carta base) e quattro forme che sono già la
+mossa della carta base: Titano d'attacco di Eren, Armatura del Paradiso di Erza, Diable Jambe di
+Sanji, Hinokami Kagura di Tanjiro. Serie e archi restano da verificare come indicato in alto.
+Nel Duello sperimentale le nuove forme sono carte normali: non hanno ancora le regole di
+evoluzione delle famiglie (Luffy, Goku, Vegeta, Naruto), quindi Gear 2 e Gear 3 si giocano
+come carte a sé anche nello stesso mazzo di Luffy.

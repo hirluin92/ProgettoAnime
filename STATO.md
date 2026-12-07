@@ -395,3 +395,7 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 - Amicizie (`motore.py`, costanti in testa): chi entra quando il suo amico è già in campo prende +1 ovunque; stessa corsia +2 a testa; il secondo amico costa 1 energia in meno nella corsia del primo (`costo_in(..., lato)`; la vista manda alla mano `costi` per corsia, il frontend li usa). Valore della coppia 57 su 100 (prima 51), massimo 61.
 - Rivalità: +3 solo a chi arriva dopo nella corsia del rivale (lo sfidante). Ora la CPU cerca lo scontro: faccia a faccia molto più spesso che senza rivalità (prima identico).
 - Regole del Duello (it.json `duello.regoleLista`) spiegano amicizie e rivalità. `scripts/misura_legami.py` (con `--valori` per provare altre combinazioni). Correzione della 56: asta e Specchio mostrano costo e potenza dalla scheda (`Character.duello_costo/duello_potenza`).
+
+## Milestone 59 — Forme mancanti (branch `milestone/59-forme`, sopra la 58)
+- 19 forme nuove in `forme.json` e `duello.json` (elenco in `CENSIMENTO_PROPOSTE.md`, sezione 5): 54 forme in tutto. Immagine della base (hotlink AniList), entrano da sole in album e pacchetti. Serie e archi da verificare. Escluse Freezer forma finale e quattro forme che coincidono con la mossa della base.
+- Nel Duello sperimentale non hanno ancora regole di evoluzione: sono carte normali.
