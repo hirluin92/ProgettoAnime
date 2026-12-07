@@ -101,6 +101,14 @@ class TecnicheProva(Model):
     attive: bool
 
 
+class RisveglioProva(Model):
+    """Duello sperimentale, in lobby (host): le forme annunciate si conquistano perdendo corsie
+    (upgrade B) invece che col preavviso."""
+
+    type: Literal["risveglio_prova"] = "risveglio_prova"
+    attivo: bool
+
+
 class CambioMercato(Model):
     """Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
     (entrambi None). Vale anche come «pronto per la partita dopo»."""
@@ -162,6 +170,7 @@ ClientMessage = Annotated[
     | MazzoProprio
     | SerieProva
     | TecnicheProva
+    | RisveglioProva
     | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),

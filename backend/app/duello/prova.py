@@ -301,3 +301,18 @@ class RegoleTecnica:
 
 
 TECNICA = RegoleTecnica()
+
+
+# ---------- Upgrade B: risveglio conquistato ----------
+@dataclass(frozen=True)
+class RegoleRisveglio:
+    """Al posto dell'annuncio: un contatore pubblico che cresce di `per_corsia` per ogni corsia
+    in cui sei in svantaggio a fine turno. Arrivato a `soglia`, le forme che di solito si
+    annunciano (es. Gear 5, Ultra Istinto) si attivano subito, senza preavviso né turno minimo,
+    pagando il loro supplemento."""
+
+    soglia: int = 3
+    per_corsia: int = 1
+
+
+RISVEGLIO = RegoleRisveglio()

@@ -35,7 +35,7 @@ from app.duello.motore import (
     tecnica_possibile,
     totali,
 )
-from app.duello.prova import FORME, TECNICA, carta_evoluta, carta_prova
+from app.duello.prova import FORME, RISVEGLIO, TECNICA, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -156,6 +156,13 @@ class TecnicaPossibileView(Model):
     restanti: int  # quante altre ne puoi preparare in questa partita
 
 
+class RisveglioView(Model):
+    """Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale)."""
+
+    soglia: int
+    punti: list[int]
+
+
 class StatoView(Model):
     turno: int
     turni: int
@@ -178,6 +185,7 @@ class StatoView(Model):
     azioni: list[AzioneFormaView] = []
     tecniche: list[TecnicaView] = []  # upgrade A: tecniche preparate in attesa
     tecnica: TecnicaPossibileView | None = None  # upgrade A: se e dove puoi prepararne una
+    risveglio: RisveglioView | None = None  # upgrade B: contatore pubblico (se attivo)
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -276,6 +284,14 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
             for p in stato.preavvisi
         ],
         azioni=[AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
+        risveglio=(
+            RisveglioView(
+                soglia=RISVEGLIO.soglia,
+                punti=[stato.risveglio_punti[lato], stato.risveglio_punti[1 - lato]],
+            )
+            if stato.risveglio
+            else None
+        ),
         tecniche=[
             TecnicaView(
                 lato=0 if d.lato == lato else 1,

@@ -107,6 +107,8 @@ class Stato:
     tecniche: bool = False  # upgrade A: si possono preparare tecniche (vere o finte)
     dichiarazioni: list[Dichiarazione] = field(default_factory=list)
     tecniche_usate: list[int] = field(default_factory=lambda: [0, 0])
+    risveglio: bool = False  # upgrade B: le forme annunciate si conquistano perdendo corsie
+    risveglio_punti: list[int] = field(default_factory=lambda: [0, 0])
 
     def copia(self) -> "Stato":
         return Stato(
@@ -138,6 +140,8 @@ class Stato:
             tecniche=self.tecniche,
             dichiarazioni=[replace(x) for x in self.dichiarazioni],
             tecniche_usate=list(self.tecniche_usate),
+            risveglio=self.risveglio,
+            risveglio_punti=list(self.risveglio_punti),
         )
 
 
@@ -156,6 +160,7 @@ def nuovo(
     prova: bool = False,
     forme: dict[str, Carta] | None = None,
     tecniche: bool = False,
+    risveglio: bool = False,
 ) -> Stato:
     if prova:
         try:
@@ -189,6 +194,7 @@ def nuovo(
         prova=prova,
         forme=forme or {},
         tecniche=prova and tecniche,
+        risveglio=prova and risveglio,
     )
 
 
@@ -470,8 +476,19 @@ def _base_pronta(stato: Stato, lato: int, opz: list[str], forma: P.Forma) -> Ist
     return i
 
 
-def _finestra(stato: Stato, f: P.Forma) -> bool:
+def annunciata(stato: Stato, f: P.Forma) -> bool:
+    """La forma passa dal preavviso? Col risveglio (upgrade B) no: si attiva subito."""
+    return f.preavviso and not stato.risveglio
+
+
+def risvegliato(stato: Stato, lato: int) -> bool:
+    return stato.risveglio_punti[lato] >= P.RISVEGLIO.soglia
+
+
+def _finestra(stato: Stato, f: P.Forma, lato: int) -> bool:
     """La forma si può attivare (o annunciare) in questo turno."""
+    if f.preavviso and stato.risveglio:  # conquistata: basta il contatore
+        return risvegliato(stato, lato)
     if f.preavviso:  # si annuncia il turno prima e si trasforma dal turno `dal_turno`
         return f.dal_turno - 1 <= stato.turno < TURNI
     return stato.turno >= f.dal_turno
@@ -489,7 +506,7 @@ def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
         if any(p.uid == i.uid for p in stato.preavvisi):
             continue
         for f in fam.forme:
-            if not _finestra(stato, f) or stato.turno - i.turno < f.attesa:
+            if not _finestra(stato, f, lato) or stato.turno - i.turno < f.attesa:
                 continue
             a: dict[str, Any] = {
                 "uid": i.uid,
@@ -498,7 +515,7 @@ def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
                 "nome": stato.forme[f.id].forma or f.id,
                 "potenza": f.potenza_evoluta,
                 "effetto": f.effetto_evoluzione,
-                "preavviso": f.preavviso,
+                "preavviso": annunciata(stato, f),
             }
             if f.effetto_evoluzione == "salto":
                 a["corsie"] = [k for k in range(CORSIE) if abs(k - i.corsia) <= 1]
@@ -516,7 +533,12 @@ def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: 
     if f is None:
         raise MossaNonValida("azione sconosciuta")
     base = _base_pronta(stato, lato, opz, f)
-    if not _finestra(stato, f):
+    if not _finestra(stato, f, lato):
+        if f.preavviso and stato.risveglio:
+            raise MossaNonValida(
+                f"questa forma si risveglia a {P.RISVEGLIO.soglia} punti "
+                f"(ne hai {stato.risveglio_punti[lato]})"
+            )
         quando = (
             f"al turno {f.dal_turno - 1} o {f.dal_turno}"
             if f.preavviso
@@ -540,7 +562,7 @@ def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: 
             if a.corsia == b.corsia:
                 raise MossaNonValida("le due carte devono stare in corsie diverse")
     # con il preavviso il supplemento si paga (riservato) il turno dopo
-    return 0 if f.preavviso else f.supplemento
+    return 0 if annunciata(stato, f) else f.supplemento
 
 
 def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
@@ -705,21 +727,7 @@ def _movimenti(
                 _trasforma(stato, base, forme[p.forma], ev)
                 _effetto_evoluzione(stato, base, P.FORME[p.forma], base.corsia, mossi, ev)
                 if p.scambio and P.FORME[p.forma].effetto_evoluzione == "scambio":
-                    a, b = (_istanza(stato, s, u) for u in p.scambio)
-                    if a is None or b is None or a.corsia == b.corsia:
-                        ev.append(
-                            {"t": "scambio_saltato", "lato": s, "uid": p.uid, "forma": p.forma}
-                        )
-                    else:  # lo scambio libera i due posti insieme: si fa anche su corsie piene
-                        ca, cb = a.corsia, b.corsia
-                        stato.corsie[ca][s].remove(a)
-                        stato.corsie[cb][s].remove(b)
-                        a.corsia, b.corsia = cb, ca
-                        stato.corsie[cb][s].append(a)
-                        stato.corsie[ca][s].append(b)
-                        mossi |= {a.uid, b.uid}
-                        ev.append({"t": "scambio", "lato": s, "uid": p.uid, "forma": p.forma,
-                                   "carte": [a.uid, b.uid], "corsie": [ca, cb]})  # fmt: skip
+                    _scambia(stato, s, p.uid, p.forma, p.scambio, mossi, ev)
         for _, tipo, opz, corsia in sorted(azioni.get(s, []), key=lambda a: a[0]):
             if tipo == "!transito":
                 ist, seg = next(x for x in transiti if x[0].uid == int(opz[0]))
@@ -733,7 +741,7 @@ def _movimenti(
                 if base is None or base.carta.id != _base_di(f.id):
                     ev.append({"t": "forma_saltata", "lato": s, "uid": int(opz[0])})
                     continue
-                if f.preavviso:
+                if annunciata(stato, f):
                     scambio = (int(opz[1]), int(opz[2])) if len(opz) == 3 else None
                     pv = Preavviso(s, base.uid, stato.turno + 1, scambio, f.id)
                     stato.preavvisi.append(pv)
@@ -750,6 +758,47 @@ def _movimenti(
                     continue
                 _trasforma(stato, base, forme[f.id], ev)
                 _effetto_evoluzione(stato, base, f, corsia, mossi, ev)
+                if f.effetto_evoluzione == "scambio" and len(opz) == 3:  # risvegliata: subito
+                    _scambia(stato, s, base.uid, f.id, (int(opz[1]), int(opz[2])), mossi, ev)
+
+
+def _scambia(
+    stato: Stato,
+    s: int,
+    uid: int,
+    forma: str,
+    coppia: tuple[int, int],
+    mossi: set[int],
+    ev: list[dict[str, Any]],
+) -> None:
+    """Lo scambio di corsia di due alleati (es. Gear 5)."""
+    a, b = (_istanza(stato, s, u) for u in coppia)
+    if a is None or b is None or a.corsia == b.corsia:
+        ev.append({"t": "scambio_saltato", "lato": s, "uid": uid, "forma": forma})
+        return
+    # lo scambio libera i due posti insieme: si fa anche su corsie piene
+    ca, cb = a.corsia, b.corsia
+    stato.corsie[ca][s].remove(a)
+    stato.corsie[cb][s].remove(b)
+    a.corsia, b.corsia = cb, ca
+    stato.corsie[cb][s].append(a)
+    stato.corsie[ca][s].append(b)
+    mossi |= {a.uid, b.uid}
+    ev.append({"t": "scambio", "lato": s, "uid": uid, "forma": forma,
+               "carte": [a.uid, b.uid], "corsie": [ca, cb]})  # fmt: skip
+
+
+def _conta_risveglio(stato: Stato, ev: list[dict[str, Any]]) -> None:
+    """Upgrade B, a fine turno: un punto pubblico per ogni corsia in cui sei in svantaggio."""
+    tot = totali(stato)
+    for lato in (0, 1):
+        perse = sum(1 for t in tot if t[lato] < t[1 - lato])
+        if not perse:
+            continue
+        prima = risvegliato(stato, lato)
+        stato.risveglio_punti[lato] += perse * P.RISVEGLIO.per_corsia
+        ev.append({"t": "risveglio", "lato": lato, "punti": stato.risveglio_punti[lato],
+                   "perse": perse, "pronto": risvegliato(stato, lato) and not prima})  # fmt: skip
 
 
 def _effetto_evoluzione(
@@ -980,6 +1029,8 @@ def gioca_turno(
             stato.tecniche_usate[d.lato] += 1
             ev.append({"t": "dichiara", "lato": d.lato, "corsia": d.corsia, "turno": d.turno})
     _fine_turno(stato, ev)
+    if stato.risveglio and stato.turno < TURNI:
+        _conta_risveglio(stato, ev)
     ev.append({"t": "punteggi", "corsie": totali(stato)})
     if stato.turno >= TURNI:
         _concludi(stato, ev)

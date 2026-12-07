@@ -70,6 +70,7 @@ from app.rooms.protocol import (
     QuizEsito,
     QuizLobby,
     QuizRisposta,
+    RisveglioProva,
     Rivincita,
     RoomState,
     SerieProva,
@@ -157,6 +158,7 @@ class Room:
     serie_tipo: str = "singola"  # prova: singola | fissi | mercato (scelta dell'host in lobby)
     serie: S.Serie | None = None  # prova: serie al meglio delle tre in corso
     tecniche: bool = False  # prova: tecniche dichiarate e finte (upgrade A)
+    risveglio: bool = False  # prova: risveglio conquistato (upgrade B)
 
     def view(self) -> RoomView:
         a = self.auction
@@ -183,6 +185,8 @@ class Room:
             serie_tipo=self.serie_tipo,  # type: ignore[arg-type]
             serie=self._serie_view(),
             tecniche=self.tecniche,
+            risveglio=self.risveglio,
+            risveglio_soglia=P.RISVEGLIO.soglia,
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
@@ -490,6 +494,12 @@ class RoomManager:
                 if not room.settings.prova or room.phase != "lobby":
                     raise RoomError("not_lobby", "Le tecniche si scelgono in lobby")
                 room.tecniche = msg.attive
+                return [RoomState(room=room.view())]
+            case RisveglioProva():
+                self._require_host(room, pid)
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "Il risveglio si sceglie in lobby")
+                room.risveglio = msg.attivo
                 return [RoomState(room=room.view())]
             case CambioMercato():
                 s = room.serie
@@ -913,6 +923,7 @@ class RoomManager:
         t = TorneoDuelli(
             room.seed, giocatori, room.settings.formato, room.settings.turno_duello,
             leg, riv, _pool(), forme, tecniche=room.tecniche and room.settings.prova,
+            risveglio=room.risveglio and room.settings.prova,
         )  # fmt: skip
         room.extras["duelli"] = t
         self._accoda(room, t.avvia(now()))
