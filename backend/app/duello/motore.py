@@ -50,6 +50,7 @@ class Istanza:
     laststand_usato: bool = False
     regen_dato: int = 0
     turno: int = 0
+    ombra_fino: int = 0  # milestone 60 (Shikamaru): non si muove né si trasforma fino a qui
 
 
 @dataclass
@@ -125,6 +126,9 @@ class Stato:
     # upgrade E: corsie girate a favore della squadra, per lato e per membro ([lato][membro])
     svolte: list[list[int]] = field(default_factory=lambda: [[0, 0], [0, 0]])
     risveglio_punti: list[int] = field(default_factory=lambda: [0, 0])
+    # milestone 60, funzioni di ingegno e sostegno (Duello sperimentale)
+    scudi: set[tuple[int, int]] = field(default_factory=set)  # (corsia, lato): Orihime
+    svela: set[int] = field(default_factory=set)  # lati che vedono le tecniche nemiche: L
 
     def copia(self) -> "Stato":
         return Stato(
@@ -163,6 +167,8 @@ class Stato:
             arena_di=self.arena_di,
             staffetta=self.staffetta,
             svolte=[list(x) for x in self.svolte],
+            scudi=set(self.scudi),
+            svela=set(self.svela),
         )
 
 
@@ -248,6 +254,15 @@ def _base(stato: Stato, i: Istanza, alleati: list[Istanza], nemici: list[Istanza
         p += c.magnitudo  # agile finché la schivata è pronta
     if c.passiva == "laststand" and stato.turno >= TURNI - 1:
         p += c.magnitudo
+    if c.passiva == "straordinario" and stato.turno >= P.STRAORDINARIO_DAL:
+        p += P.STRAORDINARIO
+    p += sum(
+        1
+        for k in (i.corsia - 1, i.corsia + 1)
+        if 0 <= k < CORSIE
+        for a in stato.corsie[k][i.lato]
+        if a.carta.passiva == "comando"
+    )
     for a in _tutte(stato, i.lato):
         if a is not i and frozenset({a.carta.base_id, c.base_id}) in stato.legami:
             if a.corsia == i.corsia:
@@ -342,7 +357,7 @@ def _deboli(stato: Stato, lista: list[Istanza]) -> list[Istanza]:
 def _riduci(
     stato: Stato, bers: Istanza, n: int, fonte: Istanza | None, ev: list[dict[str, Any]]
 ) -> None:
-    if _protetta(stato, bers):
+    if _protetta(stato, bers) or _scudo(stato, bers, ev):
         return
     if bers.carta.passiva in SCHIVANO and not bers.dodge_usato:
         bers.dodge_usato = True
@@ -355,8 +370,18 @@ def _riduci(
         ev.append({"uid": fonte.uid, "delta": -1})
 
 
+def _scudo(stato: Stato, bers: Istanza, ev: list[dict[str, Any]]) -> bool:
+    """Scudo di Orihime: annulla il primo effetto nemico su un alleato della sua corsia."""
+    chiave = (bers.corsia, bers.lato)
+    if chiave not in stato.scudi:
+        return False
+    stato.scudi.discard(chiave)
+    ev.append({"uid": bers.uid, "delta": 0, "schivata": True, "scudo": True})
+    return True
+
+
 def _distruggi(stato: Stato, bers: Istanza, ev: list[dict[str, Any]]) -> None:
-    if _protetta(stato, bers):
+    if _protetta(stato, bers) or _scudo(stato, bers, ev):
         return
     if bers.carta.passiva in SCHIVANO and not bers.dodge_usato:
         bers.dodge_usato = True
@@ -373,6 +398,75 @@ def _distruggi(stato: Stato, bers: Istanza, ev: list[dict[str, Any]]) -> None:
 
 
 SCHIVANO = ("dodge", "schivata")  # «schivata»: solo la schivata, senza il bonus (Ultra Istinto)
+
+
+def _funzione(stato: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
+    """Milestone 60: le funzioni di ingegno, sostegno e tecnica (Duello sperimentale)."""
+    cosa, lato, nem = i.carta.mossa, i.lato, altro(i.lato)
+    bers: list[dict[str, Any]] = []
+    extra: dict[str, Any] = {}
+    nemici = _forti(stato, _nemici(stato, i, True))
+    if cosa == "deduzione":  # L: vede le tecniche nemiche, −1 ai nemici della corsia
+        stato.svela.add(lato)
+        for b in list(nemici):
+            _riduci(stato, b, 1, i, bers)
+    elif cosa == "ombra" and nemici:  # Shikamaru: il più forte resta fermo un turno
+        nemici[0].ombra_fino = stato.turno + 1
+        bers.append({"uid": nemici[0].uid, "delta": 0})
+    elif cosa == "capsula":  # Bulma: pesca una carta
+        L = stato.lati[lato]
+        if L.mazzo and len(L.mano) < MANO_MAX:
+            L.mano.append(L.mazzo.pop(0))
+            extra["pescata"] = True
+    elif cosa == "scudo":  # Orihime: il primo effetto nemico su un alleato qui è annullato
+        stato.scudi.add((i.corsia, lato))
+    elif cosa == "boogie":  # Todo: scambia di posto con la tua carta più forte altrove
+        altre = [
+            a for a in _forti(stato, _tutte(stato, lato))
+            if a.corsia != i.corsia and a.ombra_fino < stato.turno
+        ]  # fmt: skip
+        if altre:
+            a, da = altre[0], i.corsia
+            stato.corsie[da][lato].remove(i)
+            stato.corsie[a.corsia][lato].remove(a)
+            i.corsia, a.corsia = a.corsia, da
+            stato.corsie[i.corsia][lato].append(i)
+            stato.corsie[da][lato].append(a)
+            extra.update({"con": a.uid, "da": da, "a": i.corsia})
+    elif cosa == "taglio" and nemici:  # Levi: ignora armatura, schivata e scudi
+        nemici[0].mod -= P.TAGLIO
+        bers.append({"uid": nemici[0].uid, "delta": -P.TAGLIO})
+    elif cosa == "contromossa":  # Urahara: annulla preavvisi e tecniche nemiche della corsia
+        prima = len(stato.preavvisi) + len(stato.dichiarazioni)
+        stato.preavvisi = [
+            p for p in stato.preavvisi
+            if p.lato != nem or (base := _istanza(stato, nem, p.uid)) is None
+            or base.corsia != i.corsia
+        ]  # fmt: skip
+        stato.dichiarazioni = [
+            d for d in stato.dichiarazioni if d.lato != nem or d.corsia != i.corsia
+        ]
+        extra["annullati"] = prima - len(stato.preavvisi) - len(stato.dichiarazioni)
+    ev.append(
+        {"t": "funzione", "cosa": cosa, "lato": lato, "uid": i.uid, "corsia": i.corsia,
+         "bers": bers, **extra}
+    )  # fmt: skip
+
+
+def _quaderni(stato: Stato, ev: list[dict[str, Any]]) -> None:
+    """Light: nel turno dopo la carta più forte giocata dal rivale nella corsia perde 3."""
+    for s in _attivi(stato, "quaderno"):
+        if s.da != stato.turno:
+            continue
+        s.usato = True
+        nuove = [x for x in stato.corsie[s.corsia][altro(s.lato)] if x.turno == stato.turno]
+        bers: list[dict[str, Any]] = []
+        if nuove:
+            _riduci(stato, _forti(stato, nuove)[0], P.QUADERNO, None, bers)
+        ev.append(
+            {"t": "funzione", "cosa": "quaderno", "lato": s.lato, "uid": s.fonte,
+             "corsia": s.corsia, "bers": bers}
+        )  # fmt: skip
 
 
 def _spine_all_ingresso(stato: Stato, entra: Istanza, ev: list[dict[str, Any]]) -> None:
@@ -534,6 +628,8 @@ def _base_pronta(stato: Stato, lato: int, opz: list[str], forma: P.Forma) -> Ist
         )
     if any(p.uid == uid for p in stato.preavvisi):
         raise MossaNonValida("una forma è già annunciata")
+    if i.ombra_fino >= stato.turno:
+        raise MossaNonValida("bloccata dall'ombra: non può trasformarsi in questo turno")
     return i
 
 
@@ -564,7 +660,7 @@ def azioni_forma(stato: Stato, lato: int) -> list[dict[str, Any]]:
         fam = P.FAMIGLIE.get(i.carta.id)
         if fam is None or i.turno >= stato.turno:
             continue
-        if any(p.uid == i.uid for p in stato.preavvisi):
+        if any(p.uid == i.uid for p in stato.preavvisi) or i.ombra_fino >= stato.turno:
             continue
         for f in fam.forme:
             if not _finestra(stato, f, lato) or stato.turno - i.turno < f.attesa:
@@ -622,6 +718,8 @@ def _valida_forma(stato: Stato, lato: int, azione: str, opz: list[str], corsia: 
                 raise MossaNonValida("lo scambio vuole due tue carte in campo")
             if a.corsia == b.corsia:
                 raise MossaNonValida("le due carte devono stare in corsie diverse")
+            if max(a.ombra_fino, b.ombra_fino) >= stato.turno:
+                raise MossaNonValida("una delle due carte è bloccata dall'ombra")
     # con il preavviso il supplemento si paga (riservato) il turno dopo
     return 0 if annunciata(stato, f) else f.supplemento
 
@@ -706,7 +804,7 @@ def _crea_segnale(stato: Stato, ist: Istanza, scelta: int | None, ev: list[dict[
     """Effetto «Al rivelarsi» delle comuni cambiate: un segnale pubblico per il turno dopo."""
     tipo = ist.carta.mossa
     # all'ultimo turno non c'è un turno dopo: non si prepara (la porzione vale già in questo turno)
-    if stato.turno >= TURNI and tipo != "pozione":
+    if stato.turno >= TURNI and tipo not in P.BONUS_INGRESSO:
         ev.append({"t": "segnale", "lato": ist.lato, "tipo": tipo, "uid": ist.uid, "nullo": True})
         return
     vicine = [k for k in (ist.corsia - 1, ist.corsia + 1) if 0 <= k < CORSIE]
@@ -717,7 +815,7 @@ def _crea_segnale(stato: Stato, ist: Istanza, scelta: int | None, ev: list[dict[
             scelta if scelta in vicine else max(vicine, key=lambda k: (totali(stato)[k][nem], -k))
         )
         seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno + 1, stato.turno + 1)
-    elif tipo == "temporale":
+    elif tipo in ("temporale", "quaderno"):
         corsia = (
             scelta
             if scelta is not None and 0 <= scelta < CORSIE
@@ -731,7 +829,7 @@ def _crea_segnale(stato: Stato, ist: Istanza, scelta: int | None, ev: list[dict[
             ev.append({"t": "segnale", "lato": mie, "tipo": tipo, "uid": ist.uid, "nullo": True})
             return
         seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno + 1, stato.turno + 1, verso)
-    else:  # pozione: vale già per le carte rivelate dopo nello stesso turno
+    else:  # pozione, alzata: vale già per le carte rivelate dopo nello stesso turno
         seg = Segnale(tipo, mie, corsia, ist.uid, stato.turno, stato.turno + 1)
     stato.segnali.append(seg)
     ev.append(
@@ -752,15 +850,16 @@ def _ingresso_prova(
                 _riduci(stato, ist, 2, None, bers)
             ev.append({"t": "trappola", "lato": s.lato, "uid": ist.uid, "bers": bers})
             break
-    for s in _attivi(stato, "pozione"):
-        if s.lato == ist.lato and s.corsia == ist.corsia and s.fonte != ist.uid:
-            s.usato = True
-            ist.mod += 2
-            ev.append(
-                {"t": "pozione", "lato": s.lato, "uid": ist.uid,
-                 "bers": [{"uid": ist.uid, "delta": 2}]}
-            )  # fmt: skip
-            break
+    for tipo, bonus in P.BONUS_INGRESSO.items():
+        for s in _attivi(stato, tipo):
+            if s.lato == ist.lato and s.corsia == ist.corsia and s.fonte != ist.uid:
+                s.usato = True
+                ist.mod += bonus
+                ev.append(
+                    {"t": tipo, "lato": s.lato, "uid": ist.uid,
+                     "bers": [{"uid": ist.uid, "delta": bonus}]}
+                )  # fmt: skip
+                break
     for s in _attivi(stato, "portale"):
         if s.lato == ist.lato and s.corsia == ist.corsia and 1 <= ist.carta.costo <= 3:
             s.usato = True
@@ -803,7 +902,7 @@ def _movimenti(
     mossi: set[int] = set()
     for s in ordine:
         p = attivi.get(s)
-        if p is not None:
+        if p is not None and p in stato.preavvisi:  # Urahara può averlo annullato
             stato.preavvisi.remove(p)
             base = _istanza(stato, s, p.uid)
             if base is not None and base.carta.id == _base_di(p.forma):
@@ -992,7 +1091,9 @@ def ponte_possibile(stato: Stato, lato: int) -> list[int]:
     """Le tue carte che ora possono attraversare il ponte (in campo da prima di questo turno)."""
     if stato.finita or stato.luoghi[P.CENTRO] != "ponte":
         return []
-    return [i.uid for i in _tutte(stato, lato) if i.turno < stato.turno]
+    return [
+        i.uid for i in _tutte(stato, lato) if i.turno < stato.turno and i.ombra_fino < stato.turno
+    ]
 
 
 def _valida_arena(stato: Stato, lato: int, opz: list[str]) -> None:
@@ -1074,6 +1175,15 @@ def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
                         "bers": [{"uid": i.uid, "delta": 1}],
                     }
                 )
+            elif p == "cura":  # Shoko: +1 all'alleato più debole della corsia
+                altri = [a for a in stato.corsie[i.corsia][s] if a is not i]
+                if altri:
+                    deb = _deboli(stato, altri)[0]
+                    deb.mod += 1
+                    ev.append(
+                        {"t": "funzione", "cosa": "cura", "lato": s, "uid": i.uid,
+                         "corsia": i.corsia, "bers": [{"uid": deb.uid, "delta": 1}]}
+                    )  # fmt: skip
             elif p == "lifesteal":
                 nem = _forti(stato, _nemici(stato, i, True))
                 if nem:
@@ -1103,6 +1213,16 @@ def _fine_turno(stato: Stato, ev: list[dict[str, Any]]) -> None:
         stato.arena_di = None if a == b else (0 if a > b else 1)
         ev.append({"t": "arena_pronta", "lato": stato.arena_di})
     if stato.prova:
+        _quaderni(stato, ev)
+        for s in (0, 1):  # Kenma: entrato in una corsia che sta perdendo, +1 energia
+            for i in _tutte(stato, s):
+                t = totali(stato)[i.corsia]
+                if i.carta.mossa == "regia" and i.turno == stato.turno and t[s] < t[altro(s)]:
+                    stato.lati[s].energia_prossima += 1
+                    ev.append(
+                        {"t": "funzione", "cosa": "regia", "lato": s, "uid": i.uid,
+                         "corsia": i.corsia, "bers": []}
+                    )  # fmt: skip
         _temporali(stato, ev)
         stato.segnali = [s for s in stato.segnali if s.scade > stato.turno and not s.usato]
         stato.preavvisi = [p for p in stato.preavvisi if p.turno > stato.turno]
@@ -1203,8 +1323,11 @@ def gioca_turno(
                 _ingresso_prova(stato, ist, transiti, ev)
                 if len(transiti) > prima:  # il transito si esegue dopo gli ingressi
                     azioni[s].append((posizione[cid], "!transito", [str(ist.uid)], corsia))
-                if carta.mossa in ("trappola", "portale", "temporale", "pozione"):
+                if carta.mossa in P.SEGNALI:
                     _crea_segnale(stato, ist, int(opz[0]) if opz else None, ev)
+                    continue
+                if carta.mossa in P.FUNZIONI:
+                    _funzione(stato, ist, ev)
                     continue
             bers: list[dict[str, Any]] = []
             _applica_mossa(stato, ist, bers)

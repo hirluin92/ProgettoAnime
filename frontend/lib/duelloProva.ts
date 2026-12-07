@@ -18,7 +18,7 @@ const chi = (lato: number, avversario: string) =>
 /** Il testo di un segnale pubblico, dal punto di vista di chi guarda. */
 export function testoSegnale(s: SegnaleView, avversario: string): string {
   const modello = (it.prova.seg as Record<string, string>)[s.tipo] ?? s.tipo;
-  const maschile = s.tipo === "portale" || s.tipo === "temporale";
+  const maschile = s.tipo === "portale" || s.tipo === "temporale" || s.tipo === "quaderno";
   return fmt(modello, {
     chi: maschile && s.lato === 0 ? it.prova.tuo : chi(s.lato, avversario),
     vittima: s.lato === 0 ? it.prova.rivale : it.prova.tuaVittima,
@@ -54,6 +54,17 @@ export const MOSSE_NUOVE = new Set([
   "portale",
   "temporale",
   "pozione",
+  // milestone 60: funzioni di ingegno, sostegno e tecnica
+  "deduzione",
+  "quaderno",
+  "ombra",
+  "regia",
+  "alzata",
+  "capsula",
+  "scudo",
+  "boogie",
+  "taglio",
+  "contromossa",
 ]);
 export const CARTE_CONFRONTO = new Set(["tadashi-yamaguchi", "happy", "abel-walker", "lee-ju-hee"]);
 
@@ -63,6 +74,8 @@ const EVENTI_PROVA = new Set([
   "segnale",
   "trappola",
   "pozione",
+  "alzata",
+  "funzione",
   "forma",
   "sposta",
   "bloccato",
@@ -120,6 +133,23 @@ export function testoEvento(
     }
     case "pozione":
       return fmt(ev.pozione, { carta: nome(e.uid) });
+    case "alzata":
+      return fmt(ev.alzata, { carta: nome(e.uid) });
+    case "funzione": {
+      const modello = (ev.funzioni as Record<string, string>)[e.cosa as string];
+      if (!modello) return null;
+      const b = bers[0];
+      return fmt(modello, {
+        chi: chiE,
+        carta: nome(e.uid),
+        bers: b ? nome(b.uid) : "",
+        n: n1(e.corsia),
+        con: e.con !== undefined ? nome(e.con) : "",
+        quanti: bers.length,
+        annullati: (e.annullati as number) ?? 0,
+        a: e.a !== undefined ? n1(e.a) : "",
+      });
+    }
     case "forma": {
       const c = e.carta_view as { nome: string; forma?: string | null } | undefined;
       return fmt(ev.forma, { chi: chiE, carta: c?.nome ?? nome(e.uid), forma: c?.forma ?? "" });

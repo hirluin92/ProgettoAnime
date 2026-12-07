@@ -146,8 +146,46 @@ SCHEDE: dict[str, dict[str, object]] = {
     "charmy-pappitson": {"mossa": "pozione"},  # confronto: lee-ju-hee
 }
 
+# Milestone 60: funzioni di ingegno, sostegno e tecnica (CENSIMENTO_PROPOSTE.md, sezione 3).
+# Nami (temporale) e Usopp (trappola) le avevano già. Valori di prova, da collaudare.
+SCHEDE.update(
+    {
+        "l-lawliet": {"costo": 3, "potenza": 4, "mossa": "deduzione", "passiva": "-"},
+        "light-yagami": {"costo": 3, "potenza": 5, "mossa": "quaderno", "passiva": "-"},
+        "shikamaru-nara": {"costo": 3, "potenza": 5, "mossa": "ombra", "passiva": "-"},
+        "kenma-kozume": {"costo": 2, "potenza": 3, "mossa": "regia", "passiva": "-"},
+        "tobio-kageyama": {"costo": 3, "potenza": 5, "mossa": "alzata", "passiva": "-"},
+        "bulma": {"costo": 1, "potenza": 2, "mossa": "capsula", "passiva": "energy"},
+        "orihime-inoue": {"costo": 3, "potenza": 5, "mossa": "scudo", "passiva": "-"},
+        "aoi-todo": {"costo": 4, "potenza": 7, "mossa": "boogie", "passiva": "-"},
+        "kento-nanami": {"costo": 4, "potenza": 6, "mossa": "-", "passiva": "straordinario"},
+        "levi-ackerman": {"costo": 5, "potenza": 9, "mossa": "taglio", "passiva": "-"},
+        "kisuke-urahara": {"costo": 4, "potenza": 7, "mossa": "contromossa", "passiva": "-"},
+        "erwin-smith": {"costo": 3, "potenza": 5, "mossa": "-", "passiva": "comando"},
+        "shoko-ieiri": {"costo": 2, "potenza": 3, "mossa": "-", "passiva": "cura"},
+    }
+)
+FUNZIONI_INGEGNO = ("l-lawliet", "light-yagami", "shikamaru-nara", "kenma-kozume",
+                    "tobio-kageyama", "bulma", "orihime-inoue", "aoi-todo", "kento-nanami",
+                    "levi-ackerman", "kisuke-urahara", "erwin-smith", "shoko-ieiri", "nami",
+                    "usopp")  # fmt: skip
+
+# mosse che creano un segnale pubblico per il turno dopo (o, per i bonus d'ingresso, già per
+# questo turno) e mosse che il motore risolve subito con un evento «funzione»
+SEGNALI = ("trappola", "portale", "temporale", "pozione", "quaderno", "alzata")
+BONUS_INGRESSO = {"pozione": 2, "alzata": 3}  # il primo alleato giocato lì dopo la carta
+FUNZIONI = ("deduzione", "ombra", "capsula", "scudo", "boogie", "taglio", "contromossa")
+TAGLIO = 3  # Levi
+QUADERNO = 3  # Light
+STRAORDINARIO, STRAORDINARIO_DAL = 3, 5  # Nanami: +3 dal turno 5
+
 # quale carta cambiata ha bisogno di una corsia scelta dal giocatore
-CON_CORSIA = {"trappola": "vicina", "portale": "vicina", "temporale": "qualsiasi"}
+CON_CORSIA = {
+    "trappola": "vicina",
+    "portale": "vicina",
+    "temporale": "qualsiasi",
+    "quaderno": "qualsiasi",
+}
 
 COPPIE: list[tuple[str, str]] = [
     ("usopp", "tadashi-yamaguchi"),
@@ -169,7 +207,7 @@ MAZZI_PRONTI: dict[str, tuple[str, list[str]]] = {
             "nami",
             "happy",
             "lee-ju-hee",
-            "winry-rockbell",
+            "kenma-kozume",
             "shikamaru-nara",
         ],
     ),
@@ -182,8 +220,8 @@ MAZZI_PRONTI: dict[str, tuple[str, list[str]]] = {
             "charmy-pappitson",
             "tadashi-yamaguchi",
             "abel-walker",
-            "broly",
-            "piccolo",
+            "orihime-inoue",
+            "aoi-todo",
         ],
     ),
 }

@@ -138,6 +138,7 @@ export const CON_CORSIA: Record<string, "vicina" | "qualsiasi"> = {
   trappola: "vicina",
   portale: "vicina",
   temporale: "qualsiasi",
+  quaderno: "qualsiasi",
 };
 export interface EventoDuello {
   t: "turno" | "rivela" | "effetto" | "luogo" | "punteggi" | "fine";

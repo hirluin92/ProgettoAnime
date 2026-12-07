@@ -1359,7 +1359,9 @@
       "temporale": "Temporale {chi}: a fine turno {t}, se qui ci sono 2 o più carte {vittime}, perdono 1",
       "pozione": "Porzione {chi}: il primo altro alleato giocato qui entro il turno {t} riceve +2",
       "gear5": "{forma} {chiM} al turno {t}",
-      "gear5Scambio": "{forma} {chiM} al turno {t}: scambio {a} ↔ {b}"
+      "gear5Scambio": "{forma} {chiM} al turno {t}: scambio {a} ↔ {b}",
+      "quaderno": "Quaderno {chi}: al turno {t} la carta più forte {vittima} giocata qui perde 3",
+      "alzata": "Alzata {chi}: il primo altro alleato giocato qui entro il turno {t} riceve +3"
     },
     "tua": "tua",
     "dellAvv": "di {nome}",
@@ -1385,7 +1387,9 @@
         "trappola": "trappola",
         "portale": "portale",
         "temporale": "temporale",
-        "pozione": "porzione"
+        "pozione": "porzione",
+        "quaderno": "quaderno",
+        "alzata": "alzata"
       },
       "colpo": "{chi}: {carta} colpisce {bers}: −2",
       "colpoSchivato": "{chi}: {carta} colpisce {bers}, che schiva",
@@ -1408,7 +1412,20 @@
       "porto": "Porto: {chi} riceve +{energia} energia al turno dopo",
       "ponte": "{chi}: {carta} attraversa il ponte dalla corsia {da} alla {a}",
       "passaggio": "{chi}: una carta passa al compagno",
-      "svolta": "{chi}: {nome} porta dalla sua parte corsia {corsie}"
+      "svolta": "{chi}: {nome} porta dalla sua parte corsia {corsie}",
+      "alzata": "Alzata: {carta} riceve +3",
+      "funzioni": {
+        "deduzione": "{chi}: {carta} deduce: −1 a {quanti} nemici, e ora vede le tecniche nemiche",
+        "quaderno": "Quaderno! Nella corsia {n} {bers} perde 3",
+        "ombra": "{chi}: {carta} blocca {bers} con l'ombra fino al turno dopo",
+        "regia": "{chi}: {carta} legge la partita: +1 energia al prossimo turno",
+        "capsula": "{chi}: {carta} apre una capsula e pesca una carta",
+        "scudo": "{chi}: {carta} protegge la corsia {n} con uno scudo",
+        "boogie": "{chi}: {carta} batte le mani e scambia di posto con {con} (corsia {a})",
+        "taglio": "{chi}: {carta} taglia {bers}: −3",
+        "contromossa": "{chi}: {carta} annulla {annullati} mosse annunciate nella corsia {n}",
+        "cura": "{chi}: {carta} cura {bers}: +1"
+      }
     },
     "tu": "Tu",
     "unaCarta": "una carta",
@@ -1507,7 +1524,8 @@
       "segnaleTua": "La tua tecnica ({tipo}) scatta a fine turno {t}",
       "segnaleSua": "Tecnica di {nome}: a fine turno {t} −3 al tuo più forte qui… se è vera",
       "tipoVera": "vera",
-      "tipoFinta": "finta"
+      "tipoFinta": "finta",
+      "segnaleSvelata": "Tecnica di {nome} a fine turno {t}: L ha scoperto che è {tipo}"
     },
     "arena3d": {
       "mostra": "Arena 3D",

@@ -122,6 +122,23 @@ def descr_mossa(eff: str, m: int) -> str:
         "dopo il primo alleato da 1-3 energia giocato qui ci passa, se c'è posto.",
         "temporale": "Al rivelarsi: temporale su una corsia. A fine turno dopo, se lì ci sono "
         "almeno 2 nemici, ognuno perde 1.",
+        "deduzione": "Al rivelarsi: −1 a tutti i nemici della corsia. Da ora vedi se le "
+        "tecniche nemiche sono vere o finte.",
+        "quaderno": "Al rivelarsi: scrivi su una corsia. Nel turno dopo la carta più forte che "
+        "il rivale gioca lì perde 3.",
+        "ombra": "Al rivelarsi: il nemico più forte della corsia non può spostarsi né "
+        "trasformarsi fino alla fine del turno dopo.",
+        "regia": "Se a fine turno la sua corsia sta perdendo: +1 energia al prossimo turno.",
+        "alzata": "Al rivelarsi: il primo altro tuo alleato giocato qui entro il turno dopo "
+        "riceve +3.",
+        "capsula": "Al rivelarsi: pesca una carta.",
+        "scudo": "Al rivelarsi: scudo sulla corsia. Il primo effetto nemico contro un tuo "
+        "alleato qui viene annullato.",
+        "boogie": "Al rivelarsi: scambia di posto con la tua carta più forte di un'altra corsia.",
+        "taglio": "Al rivelarsi: −3 al nemico più forte della corsia, ignora armatura, "
+        "schivata e scudi.",
+        "contromossa": "Al rivelarsi: annulla le forme annunciate e le tecniche nemiche in "
+        "questa corsia.",
         "pozione": "Al rivelarsi: porzione in questa corsia. Il primo altro tuo alleato giocato "
         "qui entro il turno dopo riceve +2.",
     }.get(eff, "")
@@ -142,5 +159,8 @@ def descr_passiva(eff: str, m: int) -> str:
         "regen": f"Fine turno: +1 (al massimo +{m} in tutto).",
         "lifesteal": "Fine turno: −1 al nemico più forte della corsia e +1 a questa carta.",
         "schivata": "Ignora il primo effetto nemico che la colpisce.",
+        "straordinario": "Continuo: dal turno 5, +3 (lo straordinario).",
+        "comando": "Continuo: +1 a ogni tua carta nelle corsie vicine.",
+        "cura": "Fine turno: +1 all'alleato più debole della corsia.",
         "thorns": "Ogni nemico che entra nella sua corsia perde 1; chi la riduce perde 1.",
     }.get(eff, "")

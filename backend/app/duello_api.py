@@ -342,7 +342,7 @@ def vista_stato(
                 lato=0 if d.lato == lato else 1,
                 corsia=d.corsia,
                 turno=d.turno,
-                vera=d.vera if d.lato == lato else None,
+                vera=d.vera if d.lato == lato or lato in stato.svela else None,
             )
             for d in stato.dichiarazioni
         ],

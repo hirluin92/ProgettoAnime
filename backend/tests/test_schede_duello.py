@@ -65,8 +65,14 @@ def test_i_personaggi_di_ingegno_non_valgono_per_il_voto() -> None:
 
 def test_forme_della_milestone_59() -> None:
     forme = load_forms()
-    nuove = ["son-goku--super-saiyan-3", "vegeta--ultra-ego", "monkey-d-luffy--gear-2",
-             "naruto-uzumaki--sei-sentieri", "natsu-dragneel--end", "meliodas--re-dei-demoni"]  # fmt: skip
+    nuove = [
+        "son-goku--super-saiyan-3",
+        "vegeta--ultra-ego",
+        "monkey-d-luffy--gear-2",
+        "naruto-uzumaki--sei-sentieri",
+        "natsu-dragneel--end",
+        "meliodas--re-dei-demoni",
+    ]
     for f in nuove:
         assert f in forme and f in load_schede_duello()
         assert forme[f].immagine_url == load_characters()[forme[f].base_id].immagine_url

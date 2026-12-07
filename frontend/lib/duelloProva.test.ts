@@ -81,3 +81,29 @@ describe("racconto della staffetta", () => {
     ).toContain("Dario porta dalla sua parte corsia 1, 3");
   });
 });
+
+describe("racconto delle funzioni di ingegno e sostegno", () => {
+  const nomiF = { 7: "Zoro", 9: "Levi", 4: "Todo" };
+  it("taglio, quaderno e boogie", () => {
+    expect(eventoProva({ t: "funzione" })).toBe(true);
+    const taglio = {
+      t: "funzione",
+      cosa: "taglio",
+      lato: 0,
+      uid: 9,
+      bers: [{ uid: 7, delta: -3 }],
+    };
+    expect(testoEvento(taglio, stato, "Bruno", nomiF)).toBe("Tu: Levi taglia Zoro: −3");
+    const q = {
+      t: "funzione",
+      cosa: "quaderno",
+      lato: 1,
+      uid: 9,
+      corsia: 2,
+      bers: [{ uid: 7, delta: -3 }],
+    };
+    expect(testoEvento(q, stato, "Bruno", nomiF)).toBe("Quaderno! Nella corsia 3 Zoro perde 3");
+    const b = { t: "funzione", cosa: "boogie", lato: 1, uid: 4, con: 7, a: 0, bers: [] };
+    expect(testoEvento(b, stato, "Bruno", nomiF)).toContain("Bruno: Todo batte le mani");
+  });
+});

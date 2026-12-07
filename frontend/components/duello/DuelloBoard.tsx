@@ -406,7 +406,15 @@ export default function DuelloBoard({
                                   : it.prova.tecnica.tipoFinta,
                                 t: tc.turno,
                               })
-                            : fmt(it.prova.tecnica.segnaleSua, { nome: avversario, t: tc.turno })}
+                            : tc.vera === true || tc.vera === false
+                              ? fmt(it.prova.tecnica.segnaleSvelata, {
+                                  nome: avversario,
+                                  tipo: tc.vera
+                                    ? it.prova.tecnica.tipoVera
+                                    : it.prova.tecnica.tipoFinta,
+                                  t: tc.turno,
+                                })
+                              : fmt(it.prova.tecnica.segnaleSua, { nome: avversario, t: tc.turno })}
                         </li>
                       ))}
                   </ul>
