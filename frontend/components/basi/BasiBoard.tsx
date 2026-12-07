@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Carta from "@/components/carta/Carta";
-import type { Segno3D } from "@/components/duello/Arene3D";
+import type { SegnoArena } from "@/components/basi/ArenaSantuario";
 import it from "@/i18n/it.json";
 import {
   CON_BERSAGLIO,
@@ -28,11 +28,9 @@ import {
 const B = it.basi;
 const VISTA = "inkiri-basi-vista";
 
-// la vista 3D (three.js + modello) si scarica solo quando qualcuno la apre
-const Arene3D = dynamic(() => import("@/components/duello/Arene3D"), { ssr: false });
-/** l'arena è sempre il modello «Inkiri · Tre arene» com'è: basalto, ghiacciaio, guado nella nebbia;
- * il potere della corsia è scritto sopra */
-const ARENE_DEL_MODELLO = ["vulcano", "ghiaccio", "nebbia"];
+// l'arena «Santuario della marea» (motore WebGL del committente) si scarica solo quando si apre;
+// le tre corsie sono sempre basalto, ghiaccio e guado nella nebbia, il potere è scritto sopra
+const ArenaSantuario = dynamic(() => import("@/components/basi/ArenaSantuario"), { ssr: false });
 
 function SegnoBase({
   vita,
@@ -105,14 +103,14 @@ function Posto3D({
     : scelto
       ? "ring-2 ring-white ring-offset-1 ring-offset-black"
       : "";
-  const bordo = rivale ? "border-[#ffd21f]" : "border-[#3fa7ff]";
+  const bordo = rivale ? "border-[#ffb494]" : "border-[#a3f4db]";
   return (
     <button
       type="button"
-      className={`pointer-events-auto relative grid size-8 place-items-center rounded-full md:size-11 ${anello} ${
+      className={`pointer-events-auto relative grid h-[calc(var(--u,30px)*1.7)] w-[calc(var(--u,30px)*1.3)] place-items-center rounded-[4px] ${anello} ${
         carta
-          ? `overflow-visible border-2 bg-black shadow-[2px_2px_0_#000] ${bordo}`
-          : "border-2 border-dashed border-white/50 bg-black/25"
+          ? `overflow-visible border bg-[#23313b] shadow-[0_3px_4px_#000a] ${bordo}`
+          : "border border-dashed border-white/45 bg-[#0b1a20]/35"
       } ${attenuato || nuova ? "opacity-60" : ""}`}
       data-testid={testId}
       data-carta={carta ? "" : undefined}
@@ -129,11 +127,11 @@ function Posto3D({
         <img
           src={carta.immagine_url}
           alt=""
-          className="absolute inset-0 size-full rounded-full object-cover"
+          className="absolute inset-0 size-full rounded-[3px] object-cover object-[50%_30%]"
         />
       )}
       {carta && (
-        <span className="absolute -bottom-1 -right-1 rounded-[3px] border border-black bg-white px-0.5 text-[0.6rem] font-black leading-none text-black md:text-xs">
+        <span className="absolute left-0 top-0 rounded-br-[4px] bg-[#101d26f2] px-1 py-0.5 text-[0.65rem] font-black leading-none text-[#fff8db] md:text-sm">
           {ist ? ist.vita : carta.potenza}
         </span>
       )}
@@ -151,9 +149,9 @@ function Posto3D({
 }
 
 /** dove stanno i posti sull'arena: in fondo i 3 del rivale, davanti i 3 tuoi */
-const X_POSTO = [-1.7, 0, 1.7];
-const Z_POSTI = [2.8, -3.4];
-const Z_BASI = [6.8, -7.2];
+const X_POSTO = [-1.38, 0, 1.38];
+const Z_POSTI = [3.3, -3.3];
+const Z_BASI = [6.4, -6.4];
 
 export const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -382,7 +380,7 @@ export default function BasiBoard({
     };
   };
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
-  const segni: Segno3D[] = stato.corsie.flatMap((c, k) => [
+  const segni: SegnoArena[] = stato.corsie.flatMap((c, k) => [
     ...[1, 0].map((lato) => ({
       chiave: `base-${lato}-${k}`,
       corsia: k,
@@ -408,7 +406,7 @@ export default function BasiBoard({
     {
       chiave: `potere-${k}`,
       corsia: k,
-      z: -0.4,
+      z: 0,
       contenuto: (
         <span className="whitespace-nowrap rounded-[3px] bg-black/75 px-1 text-[0.55rem] font-black uppercase text-white md:text-xs">
           {nomePotere(c.potere)}
@@ -455,14 +453,7 @@ export default function BasiBoard({
 
       {vista === "3d" ? (
         <div className="space-y-2" data-testid="basi-plancia-3d">
-          <Arene3D
-            luoghi={ARENE_DEL_MODELLO}
-            segni={segni}
-            proporzione={0.85}
-            altezzaMax={600}
-            inquadratura="campo"
-            onErrore={() => setVista("piatta")}
-          />
+          <ArenaSantuario segni={segni} onErrore={() => setVista("piatta")} />
           <div className="grid grid-cols-3 gap-1.5 md:gap-3">
             {stato.corsie.map((c, k) => (
               <div key={k} className="min-w-0 text-center" data-testid={`basi-corsia-${k}`}>

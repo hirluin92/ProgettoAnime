@@ -1710,6 +1710,11 @@
     "contro": "Contro {nome}",
     "link": "Prova il Duello a basi",
     "vista3d": "Plancia 3D",
-    "vistaPiatta": "Plancia piatta"
+    "vistaPiatta": "Plancia piatta",
+    "arena": {
+      "descrizione": "Arena con tre corsie: Vulcano, Ghiaccio e Nebbia. Il rivale sta in alto, tu in basso.",
+      "sospendi": "Ferma le onde",
+      "attiva": "Muovi le onde"
+    }
   }
 }

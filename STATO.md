@@ -434,3 +434,20 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 - CI della #94: verde tranne `quiz-sigle.spec.ts`, fallito in una delle due esecuzioni sullo stesso commit e passato nell'altra (instabile, come `streamer.spec.ts`).
 - Restano aperte e non toccate: #52 (dominio inkiri.it) e #72 (Vercel Web Analytics, aperta dal bot di Vercel).
 - 2026-12-07, dopo la prova del committente («fa schifo, non è come quella che ti ho passato»): l'arena del Duello a basi è **sempre** il modello «Tre arene» com'è (basalto a sinistra, ghiacciaio al centro, guado a destra), qualunque sia il potere della corsia, che resta scritto sopra. Tolte le lastre colorate per i poteri senza arena. Cerchi dei posti un po' più distanti e più piccoli su schermo largo (si sovrapponevano).
+
+## Milestone 63 — Arena «Santuario della marea» nel Duello a basi (branch `milestone/63-arena-santuario`)
+
+- Il modello .glb resato con three.js perdeva troppa qualità. Ora la plancia 3D del Duello a basi usa il
+  motore WebGL del file del committente `Inkiri-Duello-sulle-piste.html`, copiato com'è in
+  `frontend/lib/arena/santuario.js`. Il motore costruisce da codice la geometria, le ombre, l'acqua con
+  riflessi, la foschia e le lanterne, senza librerie e senza file da scaricare. Il file è escluso da
+  prettier ed eslint; per aggiornarlo si sostituisce il blocco indicato nell'intestazione.
+- `components/basi/ArenaSantuario.tsx` usa la vista di gioco del file, dall'alto e ortogonale. Posa
+  le carte sui punti proiettati: `--u` vale un'unità dell'arena in pixel, così le carte crescono con lo
+  schermo. Le onde si muovono a circa 30 immagini al secondo e si fermano se la pagina è nascosta; il
+  tasto «Ferma le onde» le spegne e la scelta resta salvata.
+- Trappola: non chiamare `loseContext()` nello smontaggio. In sviluppo React rimonta sulla stessa tela,
+  che resterebbe persa: i programmi non compilano più (errore `null`).
+- I 12 ritratti incorporati nel file del committente non sono stati copiati: le immagini restano
+  collegate da AniList.
+- Il Duello normale («Arena 3D») usa ancora il .glb con three.js: è da passare a questo motore.

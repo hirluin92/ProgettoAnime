@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { joinRoom } from "./helpers";
 
+// senza scheda video (CI) le onde animate rubano tutto il processore: si chiede meno movimento,
+// e l'arena si disegna solo quando cambia qualcosa
+test.use({ reducedMotion: "reduce" });
+
 /** Schiera la prima carta della mano che si può pagare in un posto libero; true se ci riesce. */
 async function schieraUna(page: Page): Promise<boolean> {
   const mano = page.locator("[data-testid^='basi-mano-']");
@@ -119,14 +123,23 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   test.setTimeout(120_000);
   await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
   await page.goto("/duello/basi");
-  // il modello arriva compresso (gzip, meno di 1 MB) e il .glb normale non serve
-  const glb: string[] = [];
-  page.on("request", (r) => r.url().includes("/modelli/") && glb.push(r.url()));
+  // l'arena «Santuario della marea» è disegnata dal codice: nessun modello da scaricare
+  const modelli: string[] = [];
+  page.on("request", (r) => r.url().includes("/modelli/") && modelli.push(r.url()));
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/30/); // fortezza: +6
-  expect([...new Set(glb.map((u) => u.split("/").pop()))]).toEqual(["inkiri-tre-arene.glb.gz"]);
+  expect(modelli).toEqual([]);
+  await expect(page.getByTestId("segno-3d-potere-1")).toBeVisible();
+
+  // con «meno movimento» le onde partono ferme; il tasto le accende e le rispegne
+  const onde = page.getByTestId("arena-effetti");
+  await expect(onde).toHaveAttribute("aria-pressed", "false");
+  await onde.click();
+  await expect(onde).toHaveAttribute("aria-pressed", "true");
+  await onde.click();
+  await expect(onde).toHaveAttribute("aria-pressed", "false");
 
   // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
   await page.getByTestId("basi-conferma").click();
@@ -158,11 +171,11 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
 });
 
-test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il modello e ci si gioca", async ({
+test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario e ci si gioca", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await conSeme(page, 7); // tempio, dojo, santuario: poteri scritti sopra le arene del modello
+  await conSeme(page, 7); // tempio, dojo, santuario: poteri scritti sopra le tre arene
   await page.goto("/duello/basi");
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
