@@ -33,6 +33,7 @@ def mazzi(seed: int) -> tuple[list, list]:  # type: ignore[type-arg]
     return r.sample(CARTE, B.MAZZO), r.sample(CARTE, B.MAZZO)
 
 
+SOLO: tuple[str, ...] = ()  # --solo: misura solo questi ordini
 PENSA = True  # CPU che prova le alternative (False: solo euristica)
 
 
@@ -64,7 +65,9 @@ def partita(seed: int, cpu0: dict, cpu1: dict, poteri: list[str] | None = None) 
 def durata(n: int, poteri: list[str] | None = None, riga: str = "") -> None:
     r = [partita(k, {}, {}, poteri) for k in range(n)]
     turni = [x["turni"] for x in r]
-    rim = sum(1 for x in r if None not in (x["vincitore"], x["capo4"]) and x["vincitore"] != x["capo4"])
+    rim = sum(
+        1 for x in r if None not in (x["vincitore"], x["capo4"]) and x["vincitore"] != x["capo4"]
+    )
     pari = sum(x["vincitore"] is None for x in r)
     if riga:
         print(f"| {riga} | {statistics.mean(turni):.1f} | {100 * rim / n:.0f}% | "
@@ -96,7 +99,7 @@ def confronto(n: int, a: dict, b: dict) -> float:  # type: ignore[type-arg]
 def ordini(n: int) -> None:
     print("| CPU con tutti gli ordini contro… | Punti |")
     print("| --- | --- |")
-    for o in B.ORDINI:
+    for o in B.ORDINI if not SOLO else SOLO:
         senza = tuple(x for x in B.ORDINI if x != o)
         print(f"| senza «{o}» | {confronto(n, {}, {'ordini': senza}):.0f} |", flush=True)
     print(f"| senza nessun ordine | {confronto(n, {}, {'ordini': ()}):.0f} |", flush=True)
@@ -116,7 +119,10 @@ def main() -> None:
     ap.add_argument("--partite", type=int, default=400)
     ap.add_argument("--parte", default="tutto")
     ap.add_argument("--vita", type=int, default=0, help="vita delle basi (0 = quella del motore)")
+    ap.add_argument("--solo", default="", help="ordini da misurare, separati da virgole")
     a = ap.parse_args()
+    global SOLO
+    SOLO = tuple(x for x in a.solo.split(",") if x)
     if a.vita:
         B.VITA_BASE = a.vita
         print(f"Basi da {a.vita}")

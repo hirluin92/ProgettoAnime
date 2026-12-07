@@ -12,7 +12,7 @@ rivela tutto insieme e si combatte.
   alla base.
 - Ordini: attacca (un altro bersaglio della corsia), difendi (prende i colpi diretti a un alleato),
   schiva (evita i colpi, che passano oltre e vanno alla base; non attacca e non due turni di
-  fila), sposta (in una corsia vicina), passa il potere (esce e dà
+  fila), sposta (in una corsia vicina; quel turno non attacca), passa il potere (esce e dà
   la vita a un alleato: tutta a un amico, metà agli altri), ritirata (torna in mano, +1 energia).
 - Energia: 2 al primo turno, +1 a turno fino a 6; quella non spesa si conserva fino a 3.
 - Rimonta: chi perde una base riceve +2 energia al turno dopo e pesca una carta.
@@ -480,6 +480,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         s.lati[lato].bonus = 0
 
     # 1. ordini di movimento: ritirata, passa il potere, sposta
+    spostate: set[int] = set()
     for lato in (0, 1):
         for o in piani[lato].ordini:
             i = trova(s, o.uid)
@@ -509,6 +510,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 ev.append({"t": "sposta", "uid": i.uid, "da": i.corsia, "a": o.corsia})
                 i.corsia, i.posto = o.corsia, o.posto
                 s.campo[i.corsia][lato][i.posto] = i
+                spostate.add(i.uid)
 
     # 2. schieramento: le carte si rivelano (prima chi colpisce per primo, poi a turno)
     nuove: list[Istanza] = []
@@ -533,7 +535,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
 
     # 3. ordini di combattimento
     difese: dict[int, int] = {}  # protetto -> difensore
-    fermi: set[int] = set()  # chi schiva o difende non attacca
+    fermi: set[int] = set(spostate)  # chi si sposta, schiva o difende non attacca
     schive: set[int] = set()
     mira: dict[int, int] = {}
     for lato in (0, 1):
