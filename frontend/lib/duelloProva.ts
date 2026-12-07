@@ -30,7 +30,7 @@ export function testoSegnale(s: SegnaleView, avversario: string): string {
 
 export function testoPreavviso(p: PreavvisoView, stato: StatoView, avversario: string): string {
   const chiM = p.lato === 0 ? it.prova.tuo : fmt(it.prova.dellAvv, { nome: avversario });
-  const base = { chiM, t: p.turno };
+  const base = { chiM, t: p.turno, forma: p.nome_forma || "Gear 5" };
   if (!p.scambio) return fmt(it.prova.seg.gear5, base);
   return fmt(it.prova.seg.gear5Scambio, {
     ...base,
@@ -47,7 +47,14 @@ export function corsiaUid(stato: StatoView, uid: number): number | null {
 }
 
 /** Le mosse nuove delle schede dedicate e le carte rimaste uguali per confronto. */
-export const MOSSE_NUOVE = new Set(["capitano", "trappola", "portale", "temporale", "pozione"]);
+export const MOSSE_NUOVE = new Set([
+  "capitano",
+  "diretta",
+  "trappola",
+  "portale",
+  "temporale",
+  "pozione",
+]);
 export const CARTE_CONFRONTO = new Set(["tadashi-yamaguchi", "happy", "abel-walker", "lee-ju-hee"]);
 
 type Evento = Record<string, unknown> & { t: string };

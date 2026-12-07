@@ -17,6 +17,7 @@ export interface CartaView {
   forma: string | null;
   rating: number;
   immagine_url: string | null;
+  dal_turno?: number | null; // Duello sperimentale: forma giocabile dalla mano da questo turno
 }
 export interface LuogoView {
   id: string;
@@ -68,6 +69,8 @@ export interface PreavvisoView {
   uid: number;
   turno: number;
   scambio: number[] | null;
+  forma?: string;
+  nome_forma?: string; // es. «Gear 5»
 }
 export interface AzioneFormaView {
   uid: number;

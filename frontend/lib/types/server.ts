@@ -199,7 +199,10 @@ export type TestoPassiva = string;
 export type Forma1 = string | null;
 export type Rating1 = number;
 export type ImmagineUrl1 = string | null;
+export type DalTurno = number | null;
 export type Carte = CartaView[];
+export type Versione = string;
+export type Versioni = CartaView[];
 export type MazziProva = MazzoProvaView[];
 export type StreamerChannel = string | null;
 export type ServerTime = number;
@@ -268,9 +271,11 @@ export type Lato2 = number;
 export type Uid1 = number;
 export type Turno3 = number;
 export type Scambio = number[] | null;
+export type Forma2 = string;
+export type NomeForma = string;
 export type Preavvisi = PreavvisoView[];
 export type Uid2 = number;
-export type Forma2 = string;
+export type Forma3 = string;
 export type Costo2 = number;
 export type Corsie1 = number[];
 export type Bersagli = number[];
@@ -562,6 +567,8 @@ export interface MazzoProvaView {
   nome: Nome6;
   giocatore: Giocatore;
   carte: Carte;
+  versione: Versione;
+  versioni: Versioni;
 }
 export interface CartaView {
   id: Id7;
@@ -577,6 +584,7 @@ export interface CartaView {
   forma: Forma1;
   rating: Rating1;
   immagine_url: ImmagineUrl1;
+  dal_turno: DalTurno;
 }
 /**
  * Missione segreta del giocatore (messaggio privato).
@@ -702,20 +710,22 @@ export interface SegnaleView {
   fonte: Fonte;
 }
 /**
- * Duello sperimentale: Gear 5 annunciato (pubblico).
+ * Duello sperimentale: una forma annunciata, es. Gear 5 (pubblico).
  */
 export interface PreavvisoView {
   lato: Lato2;
   uid: Uid1;
   turno: Turno3;
   scambio: Scambio;
+  forma: Forma2;
+  nome_forma: NomeForma;
 }
 /**
  * Duello sperimentale: un'azione di forma che puoi fare in questo turno.
  */
 export interface AzioneFormaView {
   uid: Uid2;
-  forma: Forma2;
+  forma: Forma3;
   costo: Costo2;
   corsie: Corsie1;
   bersagli: Bersagli;

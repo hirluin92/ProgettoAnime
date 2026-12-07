@@ -1333,7 +1333,7 @@
     "creaProva": "Duello di prova: Luffy e le forme",
     "creaProvaSotto": "Versione sperimentale a mazzi pronti, per provare le nuove carte con un amico.",
     "titolo": "Duello sperimentale",
-    "spiega": "Niente draft: ognuno gioca un mazzo pronto. Luffy entra a 3 e si trasforma: Gear 4 per altre 2 energie, oppure annunci Gear 5 e il turno dopo paga 3. Usopp, Finral, Nami e Charmy hanno una mossa nuova; Tadashi, Happy, Abel e Lee restano come prima, per confronto. La rivincita inverte i mazzi.",
+    "spiega": "Niente draft: ognuno gioca un mazzo pronto e sceglie quale Luffy metterci. Luffy base entra a 3 e si trasforma sul campo: Gear 4 per altre 2 energie (e salta), oppure annunci Gear 5 e il turno dopo paga 3 (e scambia due alleati). Oppure giochi la forma direttamente dalla mano: Gear 4 a 5 energie dal turno 4, Gear 5 a 6 energie dal turno 5 (potenza 10), senza salto, annuncio né scambio. Usopp, Finral, Nami e Charmy hanno una mossa nuova; Tadashi, Happy, Abel e Lee restano come prima, per confronto. La rivincita inverte i mazzi.",
     "mazzoDi": "Lo gioca {nome}",
     "nessuno": "Libero",
     "inverti": "Inverti i mazzi",
@@ -1366,8 +1366,8 @@
       "portale": "Portale {chi} verso la corsia {verso}: al turno {t} il primo alleato da 1-3 energia giocato qui ci passa",
       "temporale": "Temporale {chi}: a fine turno {t}, se qui ci sono 2 o più carte {vittime}, perdono 1",
       "pozione": "Porzione {chi}: il primo altro alleato giocato qui entro il turno {t} riceve +2",
-      "gear5": "Gear 5 {chiM} al turno {t}",
-      "gear5Scambio": "Gear 5 {chiM} al turno {t}: scambio {a} ↔ {b}"
+      "gear5": "{forma} {chiM} al turno {t}",
+      "gear5Scambio": "{forma} {chiM} al turno {t}: scambio {a} ↔ {b}"
     },
     "tua": "tua",
     "dellAvv": "di {nome}",
@@ -1401,6 +1401,13 @@
     "tuo": "tuo",
     "tuaVittima": "tua",
     "rivali": "rivali",
-    "gear4Piena": "Salta in corsia {n} (ora è piena)"
+    "gear4Piena": "Salta in corsia {n} (ora è piena)",
+    "versione": "Il tuo Luffy",
+    "versioneAltro": "Luffy scelto: {nome}",
+    "versioni": {
+      "base": "Base · evolve sul campo",
+      "diretta": "{forma} dalla mano · dal turno {t}"
+    },
+    "dalTurno": "Dal turno {t}"
   }
 }

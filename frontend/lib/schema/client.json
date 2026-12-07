@@ -474,6 +474,24 @@
       "required": ["type", "settings"],
       "title": "UpdateSettings",
       "type": "object"
+    },
+    "VersioneProva": {
+      "description": "Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto\n(es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano).",
+      "properties": {
+        "type": {
+          "const": "versione_prova",
+          "default": "versione_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "carta": {
+          "title": "Carta",
+          "type": "string"
+        }
+      },
+      "required": ["type", "carta"],
+      "title": "VersioneProva",
+      "type": "object"
     }
   },
   "discriminator": {
@@ -491,7 +509,8 @@
       "rivincita": "#/$defs/Rivincita",
       "spectate": "#/$defs/Spectate",
       "start": "#/$defs/Start",
-      "update_settings": "#/$defs/UpdateSettings"
+      "update_settings": "#/$defs/UpdateSettings",
+      "versione_prova": "#/$defs/VersioneProva"
     },
     "propertyName": "type"
   },
@@ -534,6 +553,9 @@
     },
     {
       "$ref": "#/$defs/Rivincita"
+    },
+    {
+      "$ref": "#/$defs/VersioneProva"
     },
     {
       "$ref": "#/$defs/UpdateSettings"

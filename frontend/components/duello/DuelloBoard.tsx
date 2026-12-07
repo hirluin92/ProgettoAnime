@@ -476,16 +476,19 @@ export default function DuelloBoard({
                   !selCarta ||
                   occupato ||
                   posti(k) <= 0 ||
-                  speso + costoIn(selCarta, l) > stato.energia
+                  speso + costoIn(selCarta, l) > stato.energia ||
+                  stato.turno < (selCarta.dal_turno ?? 0)
                 }
                 onClick={() => gioca(k)}
                 data-testid={`gioca-${k}`}
               >
-                {selCarta && speso + costoIn(selCarta, l) > stato.energia
-                  ? it.duello.troppoCara
-                  : posti(k) <= 0
-                    ? it.duello.corsiaPiena
-                    : it.duello.gioca}
+                {selCarta && stato.turno < (selCarta.dal_turno ?? 0)
+                  ? fmt(it.prova.dalTurno, { t: selCarta.dal_turno ?? 0 })
+                  : selCarta && speso + costoIn(selCarta, l) > stato.energia
+                    ? it.duello.troppoCara
+                    : posti(k) <= 0
+                      ? it.duello.corsiaPiena
+                      : it.duello.gioca}
               </button>
             </section>
           );

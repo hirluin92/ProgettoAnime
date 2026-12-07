@@ -19,6 +19,7 @@ export type Client =
   | QuizRisposta
   | QuizLobby
   | Rivincita
+  | VersioneProva
   | UpdateSettings;
 export type Type = "join";
 export type Name = string;
@@ -93,7 +94,9 @@ export type RispostaId = number;
 export type Tipo = "anime" | "brano" | "artista";
 export type Type11 = "quiz_lobby";
 export type Type12 = "rivincita";
-export type Type13 = "update_settings";
+export type Type13 = "versione_prova";
+export type Carta1 = string;
+export type Type14 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -193,8 +196,16 @@ export interface QuizLobby {
 export interface Rivincita {
   type: Type12;
 }
-export interface UpdateSettings {
+/**
+ * Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto
+ * (es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano).
+ */
+export interface VersioneProva {
   type: Type13;
+  carta: Carta1;
+}
+export interface UpdateSettings {
+  type: Type14;
   settings: RoomSettings;
 }
 export interface RoomSettings {

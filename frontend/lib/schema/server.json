@@ -181,6 +181,18 @@
             }
           ],
           "title": "Immagine Url"
+        },
+        "dal_turno": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dal Turno"
         }
       },
       "required": [
@@ -196,7 +208,8 @@
         "testo_passiva",
         "forma",
         "rating",
-        "immagine_url"
+        "immagine_url",
+        "dal_turno"
       ],
       "title": "CartaView",
       "type": "object"
@@ -845,9 +858,22 @@
           },
           "title": "Carte",
           "type": "array"
+        },
+        "versione": {
+          "default": "",
+          "title": "Versione",
+          "type": "string"
+        },
+        "versioni": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CartaView"
+          },
+          "title": "Versioni",
+          "type": "array"
         }
       },
-      "required": ["id", "nome", "giocatore", "carte"],
+      "required": ["id", "nome", "giocatore", "carte", "versione", "versioni"],
       "title": "MazzoProvaView",
       "type": "object"
     },
@@ -1043,7 +1069,7 @@
       "type": "object"
     },
     "PreavvisoView": {
-      "description": "Duello sperimentale: Gear 5 annunciato (pubblico).",
+      "description": "Duello sperimentale: una forma annunciata, es. Gear 5 (pubblico).",
       "properties": {
         "lato": {
           "title": "Lato",
@@ -1070,9 +1096,19 @@
             }
           ],
           "title": "Scambio"
+        },
+        "forma": {
+          "default": "",
+          "title": "Forma",
+          "type": "string"
+        },
+        "nome_forma": {
+          "default": "",
+          "title": "Nome Forma",
+          "type": "string"
         }
       },
-      "required": ["lato", "uid", "turno", "scambio"],
+      "required": ["lato", "uid", "turno", "scambio", "forma", "nome_forma"],
       "title": "PreavvisoView",
       "type": "object"
     },

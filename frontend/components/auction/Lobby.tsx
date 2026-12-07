@@ -135,7 +135,9 @@ export default function Lobby({
       {s.prova && (
         <MazziProva
           room={room}
+          me={me}
           onInverti={isHost ? () => upd({ inverti_mazzi: !s.inverti_mazzi }) : undefined}
+          onVersione={(carta) => socket.send({ type: "versione_prova", carta })}
         />
       )}
       {isHost && s.prova ? (

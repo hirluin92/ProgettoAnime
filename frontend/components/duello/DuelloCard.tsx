@@ -43,7 +43,8 @@ export default function DuelloCard({
       costo={carta.costo}
       potenza={potenza ?? carta.potenza}
       base={carta.potenza}
-      forma={mano ? null : carta.forma}
+      // in mano la forma si mostra solo se si gioca già trasformata (Duello sperimentale)
+      forma={mano && !carta.dal_turno ? null : carta.forma}
       sotto={`${ARCH_NOMI[carta.arch] ?? carta.arch} · ${NOMI_RARITA[raritaDi(carta.rating)]}`}
       misura={mano ? "mano" : "piena"}
       tilt={!mano || tilt}

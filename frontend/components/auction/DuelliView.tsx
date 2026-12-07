@@ -33,11 +33,16 @@ export default function DuelliView({ room, socket }: { room: RoomView; socket: R
     const racconto: [string, number][] = [];
     for (const e of duello.eventi) {
       if (e.t === "rivela" && e.carta_view) {
-        const c = e.carta_view as { nome: string; mossa: string; testo_mossa: string };
+        const c = e.carta_view as {
+          nome: string;
+          mossa: string;
+          testo_mossa: string;
+          forma?: string | null;
+        };
         const testo =
           fmt(e.lato === 0 ? it.duello.rivelaTu : it.duello.rivela, {
             chi: nome(duello.avversario),
-            carta: c.nome,
+            carta: c.forma ? `${c.nome} · ${c.forma}` : c.nome,
             n: (e.corsia as number) + 1,
           }) + (c.mossa !== "-" ? ` — ${c.testo_mossa}` : "");
         racconto.push([testo, 700]);
