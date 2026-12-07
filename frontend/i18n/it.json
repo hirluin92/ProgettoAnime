@@ -1743,7 +1743,9 @@
         "nessunAlleato": "Nessun alleato in questa corsia.",
         "schivaDiFila": "Ha schivato il turno scorso.",
         "nessunPosto": "Nessun posto libero nelle corsie vicine."
-      }
+      },
+      "vitaPiu": "Vita {n} (base {base})",
+      "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta."
     }
   }
 }

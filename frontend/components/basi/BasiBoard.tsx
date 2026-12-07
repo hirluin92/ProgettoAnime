@@ -273,7 +273,9 @@ export default function BasiBoard({
       ? fmt(B.selezionaPosto, { nome: sel.carta.nome })
       : sel?.k === "ordine"
         ? (B.scegliBersaglio as Record<string, string>)[sel.tipo]
-        : B.selezionaCarta;
+        : sel?.k === "campo"
+          ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
+          : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
   const assedio = stato.turno >= stato.assedio_dal;
   /** proprietà del posto (lato 0 = mio), uguali per la plancia piatta e per quella 3D */

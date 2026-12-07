@@ -346,7 +346,9 @@ export function SchedaCarta({
         <div className="flex flex-wrap gap-1.5 text-xs font-black">
           {vita !== undefined && (
             <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5" style={{ color: colore }}>
-              {fmt(U.vitaDi, { n: vita, max: carta.potenza })}
+              {vita > carta.potenza
+                ? fmt(U.vitaPiu, { n: vita, base: carta.potenza })
+                : fmt(U.vitaDi, { n: vita, max: carta.potenza })}
             </span>
           )}
           {vita === undefined && (
