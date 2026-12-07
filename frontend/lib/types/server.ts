@@ -25,8 +25,7 @@ export type PlayerId = string;
 export type Token = string;
 export type Type1 = "room_state";
 export type Code = string;
-export type Phase =
-  "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz";
+export type Phase = "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz";
 export type HostId = string;
 export type Budget = number;
 export type Timer = number;
@@ -75,6 +74,8 @@ export type Gruppi = string[];
 export type Costo = number;
 export type Forma = string | null;
 export type BaseId = string | null;
+export type DuelloCosto = number | null;
+export type DuelloPotenza = number | null;
 export type IsChat = boolean;
 export type Connected = boolean;
 export type Complete = boolean;
@@ -449,6 +450,8 @@ export interface Character {
   costo: Costo;
   forma: Forma;
   base_id: BaseId;
+  duello_costo: DuelloCosto;
+  duello_potenza: DuelloPotenza;
 }
 export interface Mossa {
   nome: Nome1;

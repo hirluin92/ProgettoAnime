@@ -78,7 +78,10 @@
           "type": "object"
         }
       },
-      "required": ["type", "teams"],
+      "required": [
+        "type",
+        "teams"
+      ],
       "title": "AuctionFinished",
       "type": "object"
     },
@@ -97,7 +100,11 @@
           "type": "number"
         }
       },
-      "required": ["player_id", "amount", "deadline"],
+      "required": [
+        "player_id",
+        "amount",
+        "deadline"
+      ],
       "title": "AwaitRole",
       "type": "object"
     },
@@ -192,7 +199,13 @@
           "type": "number"
         }
       },
-      "required": ["type", "player_id", "amount", "deadline", "now"],
+      "required": [
+        "type",
+        "player_id",
+        "amount",
+        "deadline",
+        "now"
+      ],
       "title": "BidPlaced",
       "type": "object"
     },
@@ -209,7 +222,11 @@
           "$ref": "#/$defs/CartaView"
         }
       },
-      "required": ["giocatore", "tolta", "presa"],
+      "required": [
+        "giocatore",
+        "tolta",
+        "presa"
+      ],
       "title": "CambioSerieView",
       "type": "object"
     },
@@ -414,6 +431,30 @@
           ],
           "default": null,
           "title": "Base Id"
+        },
+        "duello_costo": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duello Costo"
+        },
+        "duello_potenza": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duello Potenza"
         }
       },
       "required": [
@@ -430,7 +471,9 @@
         "gruppi",
         "costo",
         "forma",
-        "base_id"
+        "base_id",
+        "duello_costo",
+        "duello_potenza"
       ],
       "title": "Character",
       "type": "object"
@@ -465,7 +508,12 @@
           "type": "number"
         }
       },
-      "required": ["turno", "avversario", "opzioni", "scadenza"],
+      "required": [
+        "turno",
+        "avversario",
+        "opzioni",
+        "scadenza"
+      ],
       "title": "ChatDuelloView",
       "type": "object"
     },
@@ -487,7 +535,11 @@
           "type": "array"
         }
       },
-      "required": ["giornata", "giornate", "duelli"],
+      "required": [
+        "giornata",
+        "giornate",
+        "duelli"
+      ],
       "title": "DuelliView",
       "type": "object"
     },
@@ -607,7 +659,14 @@
           "title": "Vincitore"
         }
       },
-      "required": ["a", "b", "turno", "corsie_vinte", "finito", "vincitore"],
+      "required": [
+        "a",
+        "b",
+        "turno",
+        "corsie_vinte",
+        "finito",
+        "vincitore"
+      ],
       "title": "DuelloPubblico",
       "type": "object"
     },
@@ -628,7 +687,11 @@
           "type": "string"
         }
       },
-      "required": ["type", "code", "message"],
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
       "title": "ErrorMsg",
       "type": "object"
     },
@@ -658,7 +721,14 @@
           "type": "integer"
         }
       },
-      "required": ["uid", "carta", "lato", "corsia", "potenza", "mod"],
+      "required": [
+        "uid",
+        "carta",
+        "lato",
+        "corsia",
+        "potenza",
+        "mod"
+      ],
       "title": "IstanzaView",
       "type": "object"
     },
@@ -679,7 +749,11 @@
           "type": "string"
         }
       },
-      "required": ["type", "player_id", "token"],
+      "required": [
+        "type",
+        "player_id",
+        "token"
+      ],
       "title": "Joined",
       "type": "object"
     },
@@ -707,7 +781,13 @@
           "type": "integer"
         }
       },
-      "required": ["type", "player_id", "character", "role", "amount"],
+      "required": [
+        "type",
+        "player_id",
+        "character",
+        "role",
+        "amount"
+      ],
       "title": "LotAssigned",
       "type": "object"
     },
@@ -723,7 +803,10 @@
           "$ref": "#/$defs/Character"
         }
       },
-      "required": ["type", "character"],
+      "required": [
+        "type",
+        "character"
+      ],
       "title": "LotSkipped",
       "type": "object"
     },
@@ -758,7 +841,14 @@
           "type": "object"
         }
       },
-      "required": ["type", "number", "character", "deadline", "now", "affinita"],
+      "required": [
+        "type",
+        "number",
+        "character",
+        "deadline",
+        "now",
+        "affinita"
+      ],
       "title": "LotStarted",
       "type": "object"
     },
@@ -856,7 +946,12 @@
           "title": "Role Deadline"
         }
       },
-      "required": ["type", "player_id", "amount", "role_deadline"],
+      "required": [
+        "type",
+        "player_id",
+        "amount",
+        "role_deadline"
+      ],
       "title": "LotWon",
       "type": "object"
     },
@@ -882,7 +977,12 @@
           "type": "array"
         }
       },
-      "required": ["id", "nome", "regola", "favorisce"],
+      "required": [
+        "id",
+        "nome",
+        "regola",
+        "favorisce"
+      ],
       "title": "LuogoView",
       "type": "object"
     },
@@ -925,7 +1025,15 @@
           "type": "boolean"
         }
       },
-      "required": ["match_id", "a", "b", "winner", "total_a", "total_b", "bye"],
+      "required": [
+        "match_id",
+        "a",
+        "b",
+        "winner",
+        "total_a",
+        "total_b",
+        "bye"
+      ],
       "title": "MatchRef",
       "type": "object"
     },
@@ -1036,7 +1144,12 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "nome", "descrizione"],
+      "required": [
+        "type",
+        "id",
+        "nome",
+        "descrizione"
+      ],
       "title": "Mission",
       "type": "object"
     },
@@ -1064,7 +1177,13 @@
           "type": "boolean"
         }
       },
-      "required": ["player_id", "id", "nome", "descrizione", "riuscita"],
+      "required": [
+        "player_id",
+        "id",
+        "nome",
+        "descrizione",
+        "riuscita"
+      ],
       "title": "MissionResult",
       "type": "object"
     },
@@ -1079,7 +1198,10 @@
           "type": "string"
         }
       },
-      "required": ["nome", "effetto"],
+      "required": [
+        "nome",
+        "effetto"
+      ],
       "title": "Mossa",
       "type": "object"
     },
@@ -1098,7 +1220,11 @@
           "type": "integer"
         }
       },
-      "required": ["id", "testo", "voti"],
+      "required": [
+        "id",
+        "testo",
+        "voti"
+      ],
       "title": "OpzioneChat",
       "type": "object"
     },
@@ -1128,7 +1254,11 @@
           "type": "array"
         }
       },
-      "required": ["numero", "vincitore", "cambi"],
+      "required": [
+        "numero",
+        "vincitore",
+        "cambi"
+      ],
       "title": "PartitaSerieView",
       "type": "object"
     },
@@ -1143,7 +1273,10 @@
           "type": "string"
         }
       },
-      "required": ["nome", "effetto"],
+      "required": [
+        "nome",
+        "effetto"
+      ],
       "title": "Passiva",
       "type": "object"
     },
@@ -1160,7 +1293,10 @@
           "type": "string"
         }
       },
-      "required": ["type", "player_id"],
+      "required": [
+        "type",
+        "player_id"
+      ],
       "title": "PlayerPassed",
       "type": "object"
     },
@@ -1275,7 +1411,14 @@
           "type": "string"
         }
       },
-      "required": ["lato", "uid", "turno", "scambio", "forma", "nome_forma"],
+      "required": [
+        "lato",
+        "uid",
+        "turno",
+        "scambio",
+        "forma",
+        "nome_forma"
+      ],
       "title": "PreavvisoView",
       "type": "object"
     },
@@ -1312,7 +1455,14 @@
           "type": "integer"
         }
       },
-      "required": ["type", "giusto", "blocco", "stessa_serie", "componente", "punti"],
+      "required": [
+        "type",
+        "giusto",
+        "blocco",
+        "stessa_serie",
+        "componente",
+        "punti"
+      ],
       "title": "QuizEsito",
       "type": "object"
     },
@@ -1327,7 +1477,10 @@
           "type": "string"
         }
       },
-      "required": ["k", "v"],
+      "required": [
+        "k",
+        "v"
+      ],
       "title": "QuizIndizio",
       "type": "object"
     },
@@ -1365,7 +1518,15 @@
           "type": "boolean"
         }
       },
-      "required": ["id", "punti", "giusto", "guadagno", "serie", "brano", "artista"],
+      "required": [
+        "id",
+        "punti",
+        "giusto",
+        "guadagno",
+        "serie",
+        "brano",
+        "artista"
+      ],
       "title": "QuizPunteggio",
       "type": "object"
     },
@@ -1384,7 +1545,11 @@
           "type": "string"
         }
       },
-      "required": ["nome", "dettaglio", "immagine"],
+      "required": [
+        "nome",
+        "dettaglio",
+        "immagine"
+      ],
       "title": "QuizSoluzione",
       "type": "object"
     },
@@ -1400,12 +1565,21 @@
           "type": "integer"
         },
         "kind": {
-          "enum": ["scorcio", "personaggio", "indizi", "sigla"],
+          "enum": [
+            "scorcio",
+            "personaggio",
+            "indizi",
+            "sigla"
+          ],
           "title": "Kind",
           "type": "string"
         },
         "fase": {
-          "enum": ["domanda", "rivelazione", "fine"],
+          "enum": [
+            "domanda",
+            "rivelazione",
+            "fine"
+          ],
           "title": "Fase",
           "type": "string"
         },
@@ -1592,7 +1766,10 @@
           "type": "array"
         }
       },
-      "required": ["soglia", "punti"],
+      "required": [
+        "soglia",
+        "punti"
+      ],
       "title": "RisveglioView",
       "type": "object"
     },
@@ -1611,7 +1788,11 @@
           "type": "string"
         }
       },
-      "required": ["id", "nome", "descrizione"],
+      "required": [
+        "id",
+        "nome",
+        "descrizione"
+      ],
       "title": "RoomArena",
       "type": "object"
     },
@@ -1669,13 +1850,21 @@
         },
         "formato": {
           "default": "girone",
-          "enum": ["girone", "eliminazione"],
+          "enum": [
+            "girone",
+            "eliminazione"
+          ],
           "title": "Formato",
           "type": "string"
         },
         "modalita": {
           "default": "asta",
-          "enum": ["asta", "specchio", "raid", "quiz"],
+          "enum": [
+            "asta",
+            "specchio",
+            "raid",
+            "quiz"
+          ],
           "title": "Modalita",
           "type": "string"
         },
@@ -1693,13 +1882,20 @@
         },
         "difficolta": {
           "default": "normale",
-          "enum": ["normale", "difficile", "epico"],
+          "enum": [
+            "normale",
+            "difficile",
+            "epico"
+          ],
           "title": "Difficolta",
           "type": "string"
         },
         "regole": {
           "default": "classico",
-          "enum": ["classico", "duello"],
+          "enum": [
+            "classico",
+            "duello"
+          ],
           "title": "Regole",
           "type": "string"
         },
@@ -1722,7 +1918,13 @@
         },
         "quiz_tipo": {
           "default": "misto",
-          "enum": ["misto", "scorcio", "personaggio", "indizi", "sigla"],
+          "enum": [
+            "misto",
+            "scorcio",
+            "personaggio",
+            "indizi",
+            "sigla"
+          ],
           "title": "Quiz Tipo",
           "type": "string"
         },
@@ -1759,7 +1961,12 @@
         },
         "quiz_chiede": {
           "default": "tutto",
-          "enum": ["tutto", "anime", "brano", "artista"],
+          "enum": [
+            "tutto",
+            "anime",
+            "brano",
+            "artista"
+          ],
           "title": "Quiz Chiede",
           "type": "string"
         }
@@ -1804,7 +2011,10 @@
           "$ref": "#/$defs/RoomView"
         }
       },
-      "required": ["type", "room"],
+      "required": [
+        "type",
+        "room"
+      ],
       "title": "RoomState",
       "type": "object"
     },
@@ -1997,7 +2207,11 @@
         },
         "serie_tipo": {
           "default": "singola",
-          "enum": ["singola", "fissi", "mercato"],
+          "enum": [
+            "singola",
+            "fissi",
+            "mercato"
+          ],
           "title": "Serie Tipo",
           "type": "string"
         },
@@ -2162,7 +2376,15 @@
           "type": "integer"
         }
       },
-      "required": ["tipo", "lato", "corsia", "verso", "da", "scade", "fonte"],
+      "required": [
+        "tipo",
+        "lato",
+        "corsia",
+        "verso",
+        "da",
+        "scade",
+        "fonte"
+      ],
       "title": "SegnaleView",
       "type": "object"
     },
@@ -2170,7 +2392,10 @@
       "description": "Duello sperimentale: la serie al meglio delle tre in corso (upgrade D).",
       "properties": {
         "tipo": {
-          "enum": ["fissi", "mercato"],
+          "enum": [
+            "fissi",
+            "mercato"
+          ],
           "title": "Tipo",
           "type": "string"
         },
@@ -2275,7 +2500,11 @@
           "title": "Taken By"
         }
       },
-      "required": ["character", "affinita", "taken_by"],
+      "required": [
+        "character",
+        "affinita",
+        "taken_by"
+      ],
       "title": "SpecchioCard",
       "type": "object"
     },
@@ -2316,7 +2545,14 @@
           "type": "array"
         }
       },
-      "required": ["round", "rounds", "turn_player_id", "first_player_id", "deadline", "hand"],
+      "required": [
+        "round",
+        "rounds",
+        "turn_player_id",
+        "first_player_id",
+        "deadline",
+        "hand"
+      ],
       "title": "SpecchioView",
       "type": "object"
     },
@@ -2404,7 +2640,14 @@
           "type": "integer"
         }
       },
-      "required": ["player_id", "punti", "vittorie", "pareggi", "sconfitte", "totale"],
+      "required": [
+        "player_id",
+        "punti",
+        "vittorie",
+        "pareggi",
+        "sconfitte",
+        "totale"
+      ],
       "title": "StandingRow",
       "type": "object"
     },
@@ -2635,7 +2878,12 @@
           "type": "integer"
         }
       },
-      "required": ["corsie", "costo", "danno", "restanti"],
+      "required": [
+        "corsie",
+        "costo",
+        "danno",
+        "restanti"
+      ],
       "title": "TecnicaPossibileView",
       "type": "object"
     },
@@ -2667,7 +2915,12 @@
           "title": "Vera"
         }
       },
-      "required": ["lato", "corsia", "turno", "vera"],
+      "required": [
+        "lato",
+        "corsia",
+        "turno",
+        "vera"
+      ],
       "title": "TecnicaView",
       "type": "object"
     },
@@ -2683,7 +2936,10 @@
           "$ref": "#/$defs/TournamentView"
         }
       },
-      "required": ["type", "tournament"],
+      "required": [
+        "type",
+        "tournament"
+      ],
       "title": "TournamentResult",
       "type": "object"
     },
@@ -2715,7 +2971,10 @@
         },
         "formato": {
           "default": "girone",
-          "enum": ["girone", "eliminazione"],
+          "enum": [
+            "girone",
+            "eliminazione"
+          ],
           "title": "Formato",
           "type": "string"
         },
@@ -2732,7 +2991,13 @@
           "title": "Campione"
         }
       },
-      "required": ["giornate", "classifica", "missioni", "formato", "campione"],
+      "required": [
+        "giornate",
+        "classifica",
+        "missioni",
+        "formato",
+        "campione"
+      ],
       "title": "TournamentView",
       "type": "object"
     }

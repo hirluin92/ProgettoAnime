@@ -171,10 +171,21 @@ export function costoIn(c: CartaView, l: LuogoView): number {
 
 const COSTO_PER_POTENZA = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]; // potenza 1..11, come backend/app/duello/carte.py
 
-/** Potenza e costo in energia che la carta avrà nel Duello, dal voto del personaggio (stessa formula del server). */
+/** Potenza e costo dal voto: la vecchia formula del server, solo per i personaggi senza scheda. */
 export function potenzaCostoDaVoto(rating: number): { potenza: number; costo: number } {
   const potenza = Math.max(1, Math.min(11, Math.round((rating - 50) / 4.5)));
   return { potenza, costo: COSTO_PER_POTENZA[potenza - 1] };
+}
+
+/** Potenza e costo che la carta ha nel Duello: la sua scheda, separata dal voto. */
+export function schedaDuello(c: {
+  rating: number;
+  duello_costo?: number | null;
+  duello_potenza?: number | null;
+}): { potenza: number; costo: number } {
+  if (c.duello_costo != null && c.duello_potenza != null)
+    return { potenza: c.duello_potenza, costo: c.duello_costo };
+  return potenzaCostoDaVoto(c.rating);
 }
 
 /** Posti massimi per lato in una corsia (il Ghiaccio ne concede 3). */

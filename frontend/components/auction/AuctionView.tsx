@@ -12,7 +12,7 @@ import ArenaBanner from "@/components/ArenaBanner";
 import { AffinityChip } from "@/components/draft/Affinity";
 import MissionCard from "@/components/MissionCard";
 import { potenza } from "@/lib/draft";
-import { potenzaCostoDaVoto } from "@/lib/duello";
+import { schedaDuello } from "@/lib/duello";
 import { fmt } from "@/components/duello/DuelloBoard";
 import Countdown, { TimerRing } from "./Countdown";
 
@@ -63,7 +63,7 @@ export default function AuctionView({
   });
 
   const total = room.settings.timer;
-  const costoDuello = potenzaCostoDaVoto(lot?.character.rating ?? 0);
+  const costoDuello = schedaDuello(lot?.character ?? { rating: 0 });
   return (
     <div className="space-y-3 pt-4">
       {room.arena && <ArenaBanner {...room.arena} />}

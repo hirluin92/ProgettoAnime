@@ -25,6 +25,22 @@ def _schede() -> dict[str, dict[str, object]]:
 
 
 @lru_cache
+def _duello_json() -> dict[str, dict[str, object]]:
+    data: dict[str, dict[str, object]] = json.loads(
+        (DATA_DIR / "duello.json").read_text(encoding="utf-8")
+    )
+    return data
+
+
+def _duello_di(cid: str) -> dict[str, object]:
+    """Costo e potenza nel Duello da mostrare con il personaggio (asta, Specchio)."""
+    sd = _duello_json().get(cid)
+    if sd is None:
+        return {}
+    return {"duello_costo": sd["costo"], "duello_potenza": sd["potenza"]}
+
+
+@lru_cache
 def load_characters() -> dict[str, Character]:
     schede = _schede()
     out: dict[str, Character] = {}
@@ -33,7 +49,7 @@ def load_characters() -> dict[str, Character]:
         if sc is not None:
             d = {**d, "arch": sc["arch"], "mossa": sc["mossa"], "passiva": sc["passiva"],
                  "gruppi": sc["tratti"], "costo": sc.get("costo", 6)}  # fmt: skip
-        c = Character.model_validate(d)
+        c = Character.model_validate({**d, **_duello_di(str(d["id"]))})
         out[c.id] = c
     return out
 
@@ -53,7 +69,10 @@ def load_forms() -> dict[str, Character]:
             "mossa": d["mossa"],
             "passiva": d["passiva"],
             "costo": max(1, min(14, b.costo + int(d["costo_delta"]))),  # type: ignore[call-overload]
+            "duello_costo": None,
+            "duello_potenza": None,
         }
+        upd.update(_duello_di(f"{b.id}--{d['slug']}"))
         if "arch" in d:
             upd["arch"] = d["arch"]
         c = Character.model_validate({**b.model_dump(), **upd})
@@ -64,10 +83,7 @@ def load_forms() -> dict[str, Character]:
 @lru_cache
 def load_schede_duello() -> dict[str, SchedaDuello]:
     """La scheda del Duello di ogni carta (separata dal voto): id -> costo, potenza, effetti."""
-    data: dict[str, dict[str, object]] = json.loads(
-        (DATA_DIR / "duello.json").read_text(encoding="utf-8")
-    )
-    return {cid: SchedaDuello(**d) for cid, d in data.items()}  # type: ignore[arg-type]
+    return {cid: SchedaDuello(**d) for cid, d in _duello_json().items()}  # type: ignore[arg-type]
 
 
 @lru_cache

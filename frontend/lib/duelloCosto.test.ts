@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { potenzaCostoDaVoto } from "./duello";
+import { potenzaCostoDaVoto, schedaDuello } from "./duello";
 
 describe("potenzaCostoDaVoto (stessa formula di backend/app/duello/carte.py)", () => {
   it("60 → potenza 2, costo 1", () => {
@@ -19,5 +19,17 @@ describe("potenzaCostoDaVoto (stessa formula di backend/app/duello/carte.py)", (
       expect(costo).toBeGreaterThanOrEqual(1);
       expect(costo).toBeLessThanOrEqual(6);
     }
+  });
+});
+
+describe("schedaDuello", () => {
+  it("usa la scheda del server, non il voto", () => {
+    expect(schedaDuello({ rating: 95, duello_costo: 3, duello_potenza: 5 })).toEqual({
+      potenza: 5,
+      costo: 3,
+    });
+  });
+  it("senza scheda torna alla formula dal voto", () => {
+    expect(schedaDuello({ rating: 80 })).toEqual(potenzaCostoDaVoto(80));
   });
 });
