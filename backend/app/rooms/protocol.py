@@ -136,6 +136,7 @@ class MazzoBasi(Model):
 
     type: Literal["mazzo_basi"] = "mazzo_basi"
     mazzo: str
+    forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma (segreta)
 
 
 class BasiPiano(Model):

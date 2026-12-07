@@ -220,9 +220,16 @@
         "mazzo": {
           "title": "Mazzo",
           "type": "string"
+        },
+        "forme": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Forme",
+          "type": "object"
         }
       },
-      "required": ["type", "mazzo"],
+      "required": ["type", "mazzo", "forme"],
       "title": "MazzoBasi",
       "type": "object"
     },
@@ -295,7 +302,16 @@
     "OrdineIn": {
       "properties": {
         "tipo": {
-          "enum": ["attacca", "difendi", "schiva", "sposta", "passa", "ritirata"],
+          "enum": [
+            "attacca",
+            "difendi",
+            "schiva",
+            "sposta",
+            "passa",
+            "ritirata",
+            "trasforma",
+            "annuncia"
+          ],
           "title": "Tipo",
           "type": "string"
         },

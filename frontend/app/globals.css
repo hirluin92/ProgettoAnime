@@ -1356,3 +1356,34 @@ input[type="range"]::-moz-range-thumb {
 input[type="checkbox"] {
   accent-color: var(--rosso);
 }
+
+/* Duello a basi: la carta che si trasforma (lampo dorato, milestone 67) */
+.basi-lampo {
+  position: absolute;
+  inset: -6px;
+  z-index: 15;
+  border-radius: 8px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff6b0cc 0%, #ffd21f88 45%, transparent 72%);
+  animation: basi-lampo 1.4s ease-out 2 both;
+}
+@keyframes basi-lampo {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basi-lampo {
+    animation: none;
+    opacity: 0.6;
+  }
+}

@@ -144,7 +144,8 @@ export type Posto = number;
  * @maxItems 2
  */
 export type Ordini = [] | [OrdineIn] | [OrdineIn, OrdineIn];
-export type Tipo2 = "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata";
+export type Tipo2 =
+  "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata" | "trasforma" | "annuncia";
 export type Uid = number;
 export type Bersaglio = number | null;
 export type Corsia2 = number | null;
@@ -320,6 +321,10 @@ export interface BasiProva {
 export interface MazzoBasi {
   type: Type21;
   mazzo: Mazzo;
+  forme: Forme;
+}
+export interface Forme {
+  [k: string]: string;
 }
 /**
  * Duello a basi: il mio piano del turno (segreto fino alla risoluzione).

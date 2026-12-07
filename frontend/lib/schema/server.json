@@ -879,6 +879,60 @@
       "title": "ErrorMsg",
       "type": "object"
     },
+    "FormaView": {
+      "description": "Una forma di un campione: la scheda per la lobby e per il pulsante \u00abTrasformati\u00bb.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "supplemento": {
+          "title": "Supplemento",
+          "type": "integer"
+        },
+        "aumento": {
+          "title": "Aumento",
+          "type": "integer"
+        },
+        "potenza": {
+          "title": "Potenza",
+          "type": "integer"
+        },
+        "annuncio": {
+          "title": "Annuncio",
+          "type": "boolean"
+        },
+        "attesa": {
+          "title": "Attesa",
+          "type": "integer"
+        },
+        "testo_effetto": {
+          "title": "Testo Effetto",
+          "type": "string"
+        },
+        "testo_passiva": {
+          "title": "Testo Passiva",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "nome",
+        "supplemento",
+        "aumento",
+        "potenza",
+        "annuncio",
+        "attesa",
+        "testo_effetto",
+        "testo_passiva"
+      ],
+      "title": "FormaView",
+      "type": "object"
+    },
     "Joined": {
       "properties": {
         "type": {
@@ -3090,9 +3144,46 @@
         "entrata": {
           "title": "Entrata",
           "type": "integer"
+        },
+        "forma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FormaView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "annunciata": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annunciata"
+        },
+        "trasformata": {
+          "default": false,
+          "title": "Trasformata",
+          "type": "boolean"
         }
       },
-      "required": ["uid", "carta", "vita", "puo_schivare", "entrata"],
+      "required": [
+        "uid",
+        "carta",
+        "vita",
+        "puo_schivare",
+        "entrata",
+        "forma",
+        "annunciata",
+        "trasformata"
+      ],
       "title": "IstanzaView",
       "type": "object"
     },

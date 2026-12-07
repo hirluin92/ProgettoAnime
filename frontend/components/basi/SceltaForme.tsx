@@ -1,0 +1,64 @@
+"use client";
+
+import it from "@/i18n/it.json";
+import type { CampioneBasi } from "@/lib/basi";
+
+const F = it.basi.ui.forma;
+
+/** In lobby: per ogni campione del mazzo, la forma che potrà prendere (milestone 67). Il rivale
+ * non vede la scelta. `scelte`: campione -> forma; se manca, vale la prima. */
+export default function SceltaForme({
+  campioni,
+  scelte,
+  onScegli,
+}: {
+  campioni: CampioneBasi[];
+  scelte: Record<string, string>;
+  onScegli: (campione: string, forma: string) => void;
+}) {
+  if (!campioni.length) return null;
+  return (
+    <div className="space-y-2" data-testid="basi-scelta-forme">
+      <p className="font-bold">{F.scegli}</p>
+      <p className="text-xs muted">{F.scegliSpiega}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {campioni.map((c) => {
+          const attiva = scelte[c.id] ?? c.forme[0]?.id;
+          return (
+            <fieldset key={c.id} className="space-y-1 border-2 border-[var(--line-forte)] p-2">
+              <legend className="px-1 text-sm font-black">{c.nome}</legend>
+              {c.forme.map((f) => (
+                <label
+                  key={f.id}
+                  className={`block cursor-pointer rounded-[4px] border p-1.5 text-xs ${
+                    attiva === f.id ? "border-[#ffd21f] bg-[#ffd21f14]" : "border-transparent"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`forma-${c.id}`}
+                    className="mr-1.5"
+                    checked={attiva === f.id}
+                    disabled={c.forme.length === 1}
+                    onChange={() => onScegli(c.id, f.id)}
+                    data-testid={`basi-forma-${f.id}`}
+                  />
+                  <b>{f.nome}</b>{" "}
+                  <span className="muted">
+                    +{f.supplemento}⚡ · {f.potenza}
+                    {f.annuncio ? " · 👁" : ""}
+                  </span>
+                  <span className="block muted">
+                    {[f.testo_effetto, f.testo_passiva].filter(Boolean).join(" ")}
+                    {f.annuncio ? ` ${F.annuncio}.` : ""}
+                  </span>
+                </label>
+              ))}
+              {c.forme.length === 1 && <p className="text-[0.65rem] muted">{F.unica}</p>}
+            </fieldset>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

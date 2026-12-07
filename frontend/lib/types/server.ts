@@ -386,6 +386,17 @@ export type Uid3 = number;
 export type Vita1 = number;
 export type PuoSchivare = boolean;
 export type Entrata = number;
+export type Id11 = string;
+export type Nome12 = string;
+export type Supplemento = number;
+export type Aumento = number;
+export type Potenza4 = number;
+export type Annuncio = boolean;
+export type Attesa = number;
+export type TestoEffetto = string;
+export type TestoPassiva2 = string;
+export type Annunciata = string | null;
+export type Trasformata = boolean;
 export type Posti = (IstanzaView1 | null)[][];
 export type Corsie3 = CorsiaView[];
 export type Finita2 = boolean;
@@ -1012,6 +1023,23 @@ export interface IstanzaView1 {
   vita: Vita1;
   puo_schivare: PuoSchivare;
   entrata: Entrata;
+  forma: FormaView | null;
+  annunciata: Annunciata;
+  trasformata: Trasformata;
+}
+/**
+ * Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati».
+ */
+export interface FormaView {
+  id: Id11;
+  nome: Nome12;
+  supplemento: Supplemento;
+  aumento: Aumento;
+  potenza: Potenza4;
+  annuncio: Annuncio;
+  attesa: Attesa;
+  testo_effetto: TestoEffetto;
+  testo_passiva: TestoPassiva2;
 }
 /**
  * Esito della risposta di un giocatore (messaggio privato).

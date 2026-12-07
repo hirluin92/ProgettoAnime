@@ -197,3 +197,49 @@ test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario
   await expect(page.getByTestId("basi-corsia-0")).toContainText("Tempio");
   expect(await schieraUna(page)).toBe(true);
 });
+
+test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasformarlo", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await conSeme(page, 11); // in mano Tanjiro e Zenitsu, i campioni dei Cacciatori
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-mazzo-cacciatori").check();
+  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Segno del Cacciatore");
+  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Dio del Tuono");
+  // gli altri mazzi hanno due forme per campione: la scelta parte con la prima
+  await page.getByTestId("basi-mazzo-saiyan").check();
+  await expect(page.getByTestId("basi-forma-son-goku--super-saiyan")).toBeChecked();
+  await page.getByTestId("basi-forma-son-goku--ultra-istinto").check();
+  await page.getByTestId("basi-mazzo-cacciatori").check();
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-gioco")).toBeVisible();
+
+  // turno 1: si passa; turno 2: Tanjiro (3 energia) in campo
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
+  await page.getByRole("button", { name: /^Tanjiro Kamado, Costa/ }).click();
+  await page.locator("[data-testid^='basi-posto-0-'][aria-label='Posto libero']").first().click();
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
+
+  // turno 3: il pulsante della forma, con supplemento ed effetto
+  const tanjiro = page.locator("[data-testid^='basi-posto-0-'][aria-label^='Tanjiro']");
+  await tanjiro.click();
+  const forma = page.getByTestId("basi-ordine-trasforma");
+  await expect(forma).toContainText("Segno del Cacciatore");
+  await expect(forma).toContainText("+2 energia");
+  await forma.click();
+  await expect(page.getByTestId("basi-etichetta")).toContainText("Trasformati");
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 4 di 12");
+  await expect(page.getByTestId("basi-racconto")).toContainText(
+    "si trasforma: Segno del Cacciatore",
+  );
+  // una volta sola: la carta trasformata non ha più il pulsante della forma
+  const trasformato = page.locator("[data-testid^='basi-trasformata-']");
+  if ((await trasformato.count()) > 0) {
+    await tanjiro.click();
+    await expect(page.getByTestId("basi-ordine-trasforma")).toHaveCount(0);
+  }
+});

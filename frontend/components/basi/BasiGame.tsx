@@ -13,6 +13,7 @@ import type {
 } from "@/lib/basi";
 import { useProfile } from "@/lib/profile";
 import BasiBoard, { fmt } from "./BasiBoard";
+import SceltaForme from "./SceltaForme";
 
 const B = it.basi;
 
@@ -36,6 +37,7 @@ export default function BasiGame() {
   const [personali, setPersonali] = useState<string[]>([]);
   const [scelta, setScelta] = useState("ciurma");
   const [livello, setLivello] = useState("normale");
+  const [forme, setForme] = useState<Record<string, string>>({});
   const [partita, setPartita] = useState<{ id: string; rivale: string } | null>(null);
   const [stato, setStato] = useState<StatoBasi | null>(null);
   const [eventi, setEventi] = useState<EventoBasi[]>([]);
@@ -66,6 +68,7 @@ export default function BasiGame() {
           indice: personale ? Number(scelta.slice(2)) : 0,
           profile_id: profile?.id ?? null,
           livello,
+          forme,
         }),
       });
       setPartita({ id: g.id, rivale: g.mazzo_cpu });
@@ -162,6 +165,11 @@ export default function BasiGame() {
             </label>
           ))}
         </div>
+        <SceltaForme
+          campioni={mazzi.find((m) => m.id === scelta)?.campioni ?? []}
+          scelte={forme}
+          onScegli={(c, f) => setForme((x) => ({ ...x, [c]: f }))}
+        />
         <label className="flex items-center gap-2 text-sm font-bold">
           {B.livello}
           <select className="field" value={livello} onChange={(e) => setLivello(e.target.value)}>

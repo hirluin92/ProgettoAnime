@@ -1639,7 +1639,9 @@
       "schiva": "Schiva",
       "sposta": "Sposta",
       "passa": "Passa il potere",
-      "ritirata": "Ritirata"
+      "ritirata": "Ritirata",
+      "trasforma": "Trasformati",
+      "annuncia": "Annuncia la forma"
     },
     "spiegaOrdini": {
       "attacca": "Colpisce un nemico a scelta della corsia invece di quello di fronte.",
@@ -1647,13 +1649,16 @@
       "schiva": "Evita i colpi di questo turno, che passano oltre e vanno alla base; non attacca. Non due turni di fila.",
       "sposta": "Va in un posto libero di una corsia vicina; in questo turno non attacca.",
       "passa": "Esce dal campo e dà la sua vita a un alleato della corsia: tutta se è un amico, metà agli altri.",
-      "ritirata": "Torna in mano intera; +1 energia al prossimo turno."
+      "ritirata": "Torna in mano intera; +1 energia al prossimo turno.",
+      "trasforma": "Paga il supplemento: la carta prende la sua forma prima dei colpi. Una volta sola a partita.",
+      "annuncia": "Paga subito il supplemento: al prossimo turno la carta si trasforma da sola. Se cade prima, la forma è persa."
     },
     "scegliBersaglio": {
       "attacca": "Tocca il nemico da attaccare (stessa corsia).",
       "difendi": "Tocca l'alleato da difendere (stessa corsia).",
       "passa": "Tocca l'alleato che riceve il potere (stessa corsia).",
-      "sposta": "Tocca un posto libero in una corsia vicina."
+      "sposta": "Tocca un posto libero in una corsia vicina.",
+      "trasforma": "Tocca un posto libero in una corsia vicina: la forma balza lì."
     },
     "racconto": "Ultimo turno",
     "ev": {
@@ -1674,7 +1679,9 @@
       "ripresa": "Una carta torna in mano.",
       "barriera": "Barriera sulla corsia {corsia}.",
       "potere": "Potere {potere}.",
-      "fine": "Partita finita."
+      "fine": "Partita finita.",
+      "trasforma": "{carta} si trasforma: {forma}! +{n} vita.",
+      "annuncia": "{carta} si prepara: {forma} al prossimo turno."
     },
     "di": {
       "tu": "tua",
@@ -1734,7 +1741,9 @@
         "schiva": "Evita i colpi: vanno alla base.",
         "sposta": "Va in una corsia vicina.",
         "passa": "Esce e dona la sua vita a un alleato.",
-        "ritirata": "Torna in mano; +1 energia dopo."
+        "ritirata": "Torna in mano; +1 energia dopo.",
+        "trasforma": "Diventa la sua forma, prima dei colpi",
+        "annuncia": "Si trasforma da sola al prossimo turno"
       },
       "motivi": {
         "giaOrdinata": "Ha già un ordine in questo turno.",
@@ -1742,7 +1751,9 @@
         "nessunNemico": "Nessun nemico in questa corsia.",
         "nessunAlleato": "Nessun alleato in questa corsia.",
         "schivaDiFila": "Ha schivato il turno scorso.",
-        "nessunPosto": "Nessun posto libero nelle corsie vicine."
+        "nessunPosto": "Nessun posto libero nelle corsie vicine.",
+        "presto": "Deve stare in campo da più turni",
+        "energia": "Energia insufficiente per il supplemento"
       },
       "vitaPiu": "Vita {n} (base {base})",
       "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta.",
@@ -1751,7 +1762,23 @@
       "avvisoSchierate": "Hai schierato {n} carte ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro.",
       "avvisoIndietro": "Indietro",
       "avvisoConferma": "Conferma",
-      "avvisoSchierata": "Hai schierato una carta ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro."
+      "avvisoSchierata": "Hai schierato una carta ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro.",
+      "forma": {
+        "titolo": "Forma: {nome}",
+        "supplemento": "+{n} energia",
+        "vita": "Vita +{n} (fino a {max})",
+        "annuncio": "Si annuncia: il rivale lo vede e si trasforma al turno dopo",
+        "attesa": "Dopo {n} turni in campo",
+        "effetto": "Al trasformarsi",
+        "passiva": "Passiva",
+        "balza": "Trasformati e balza",
+        "balzaBreve": "Prende la forma e salta in una corsia vicina",
+        "annunciata": "{forma} al prossimo turno",
+        "trasformata": "Forma",
+        "scegli": "Forme dei campioni",
+        "scegliSpiega": "Ogni campione può trasformarsi una volta a partita. Scegli quale forma: il rivale non la vede finché non la usi.",
+        "unica": "Unica forma"
+      }
     }
   }
 }
