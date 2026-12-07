@@ -26,6 +26,8 @@ export interface FormaBasi {
   balzo: boolean;
   testo_effetto: string;
   testo_passiva: string;
+  /** ritratto della forma (milestone 68), servito dal sito */
+  immagine_url?: string | null;
 }
 
 export interface CampioneBasi {

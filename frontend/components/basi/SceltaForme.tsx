@@ -34,6 +34,14 @@ export default function SceltaForme({
                     attiva === f.id ? "border-[#ffd21f] bg-[#ffd21f14]" : "border-transparent"
                   }`}
                 >
+                  {f.immagine_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={f.immagine_url}
+                      alt=""
+                      className="float-right ml-2 h-16 w-12 rounded-[3px] object-cover object-top"
+                    />
+                  )}
                   <input
                     type="radio"
                     name={`forma-${c.id}`}
@@ -52,6 +60,7 @@ export default function SceltaForme({
                     {[f.testo_effetto, f.testo_passiva].filter(Boolean).join(" ")}
                     {f.annuncio ? ` ${F.annuncio}.` : ""}
                   </span>
+                  <span className="block clear-both" />
                 </label>
               ))}
               {c.forme.length === 1 && <p className="text-[0.65rem] muted">{F.unica}</p>}

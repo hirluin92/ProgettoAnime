@@ -910,6 +910,10 @@
           "title": "Attesa",
           "type": "integer"
         },
+        "balzo": {
+          "title": "Balzo",
+          "type": "boolean"
+        },
         "testo_effetto": {
           "title": "Testo Effetto",
           "type": "string"
@@ -917,6 +921,18 @@
         "testo_passiva": {
           "title": "Testo Passiva",
           "type": "string"
+        },
+        "immagine_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Immagine Url"
         }
       },
       "required": [
@@ -927,8 +943,10 @@
         "potenza",
         "annuncio",
         "attesa",
+        "balzo",
         "testo_effetto",
-        "testo_passiva"
+        "testo_passiva",
+        "immagine_url"
       ],
       "title": "FormaView",
       "type": "object"
