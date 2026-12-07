@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import it from "@/i18n/it.json";
@@ -17,14 +17,41 @@ export const CORSIA_DEL_MODELLO: Record<string, string> = {
 export const LUOGHI_3D = new Set(Object.values(CORSIA_DEL_MODELLO));
 
 const PASSO = 5; // distanza fra le corsie nel modello
+/** le corsie del modello vanno da z = −8 (lato del torii, il rivale) a z = +8 (chi guarda) */
+export const LUNGHEZZA_CORSIA = 8;
+
+/** Un'etichetta HTML posata sulla plancia: corsia 0-2, `z` lungo la corsia (−8 fondo, +8 davanti). */
+export interface Segno3D {
+  chiave: string;
+  corsia: number;
+  z: number;
+  contenuto: ReactNode;
+}
 
 /**
  * La plancia in 3D: ogni corsia della partita mostra il modello del suo luogo, nella posizione
  * giusta (le corsie della partita possono avere un ordine diverso da quello del modello).
  * I luoghi senza modello restano vuoti. Si carica solo quando la vista viene aperta.
  */
-export default function Arene3D({ luoghi }: { luoghi: string[] }) {
+export default function Arene3D({
+  luoghi,
+  segni = [],
+  proporzione = 0.5,
+  altezzaMax = 380,
+  inquadratura = "modello",
+}: {
+  luoghi: string[];
+  segni?: Segno3D[];
+  /** altezza / larghezza della vista */
+  proporzione?: number;
+  altezzaMax?: number;
+  /** «modello»: la visuale di gioco del modello; «campo»: dall'alto e di fronte, solo le corsie */
+  inquadratura?: "modello" | "campo";
+}) {
   const box = useRef<HTMLDivElement>(null);
+  const etichette = useRef<Record<string, HTMLDivElement | null>>({});
+  const posti = useRef<Segno3D[]>(segni);
+  posti.current = segni;
   const [stato, setStato] = useState<"carico" | "pronto" | "errore">("carico");
   const chiave = luoghi.join(",");
 
@@ -47,9 +74,16 @@ export default function Arene3D({ luoghi }: { luoghi: string[] }) {
 
     const misura = () => {
       const w = el.clientWidth;
-      const h = Math.min(Math.round(w * 0.5), 380); // non spinge troppo in basso la plancia
+      const h = Math.min(Math.round(w * proporzione), altezzaMax); // non spinge troppo in basso la plancia
       renderer.setSize(w, h);
       camera.aspect = w / h;
+      // «campo»: le tre corsie (x da −8 a 8) devono stare in larghezza, il torii può uscire
+      if (inquadratura === "campo")
+        camera.fov =
+          (2 *
+            Math.atan(Math.max(9 / (base.length() * camera.aspect), 9.5 / base.length())) *
+            180) /
+          Math.PI;
       camera.updateProjectionMatrix();
     };
 
@@ -73,7 +107,10 @@ export default function Arene3D({ luoghi }: { luoghi: string[] }) {
           }
         });
         const cam = gltf.cameras[0];
-        if (cam instanceof THREE.PerspectiveCamera) {
+        if (inquadratura === "campo") {
+          base = new THREE.Vector3(0, 17, 12);
+          centro.set(0, 0, 0.5);
+        } else if (cam instanceof THREE.PerspectiveCamera) {
           camera = cam;
           camera.updateMatrixWorld();
           base = camera.getWorldPosition(new THREE.Vector3());
@@ -85,12 +122,22 @@ export default function Arene3D({ luoghi }: { luoghi: string[] }) {
           if (!vivo) return;
           // un'oscillazione lenta della visuale, per dare profondità senza confondere le corsie
           const t = (performance.now() - t0) / 1000;
-          const a = Math.sin(t * 0.25) * 0.12;
+          const a = Math.sin(t * 0.25) * (inquadratura === "campo" ? 0.04 : 0.12);
           const r = Math.hypot(base.x, base.z);
           const ang = Math.atan2(base.x, base.z) + a;
           camera.position.set(Math.sin(ang) * r, base.y, Math.cos(ang) * r);
           camera.lookAt(centro);
           renderer.render(scena, camera);
+          // le etichette HTML seguono il punto della corsia a cui appartengono
+          const w = renderer.domElement.clientWidth;
+          const h = renderer.domElement.clientHeight;
+          for (const s of posti.current) {
+            const div = etichette.current[s.chiave];
+            if (!div) continue;
+            const v = new THREE.Vector3((s.corsia - 1) * PASSO, 1.2, s.z).project(camera);
+            div.style.transform = `translate(-50%, -50%) translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px)`;
+            div.style.visibility = "visible";
+          }
           frame = requestAnimationFrame(giro);
         };
         giro();
@@ -121,6 +168,19 @@ export default function Arene3D({ luoghi }: { luoghi: string[] }) {
   return (
     <div className="space-y-1" data-testid="arene-3d">
       <div ref={box} className="relative w-full overflow-hidden rounded border border-white/10">
+        {segni.map((s) => (
+          <div
+            key={s.chiave}
+            ref={(d) => {
+              etichette.current[s.chiave] = d;
+            }}
+            className="pointer-events-none absolute left-0 top-0 z-10"
+            style={{ visibility: "hidden" }}
+            data-testid={`segno-3d-${s.chiave}`}
+          >
+            {s.contenuto}
+          </div>
+        ))}
         {stato !== "pronto" && (
           <p className="absolute inset-0 grid place-items-center text-sm muted">
             {stato === "carico" ? it.prova.arena3d.carico : it.prova.arena3d.errore}

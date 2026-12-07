@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import Carta from "@/components/carta/Carta";
+import type { Segno3D } from "@/components/duello/Arene3D";
 import it from "@/i18n/it.json";
 import {
   CON_BERSAGLIO,
@@ -23,6 +25,78 @@ import {
 } from "@/lib/basi";
 
 const B = it.basi;
+
+// la vista 3D (three.js + modello) si scarica solo quando qualcuno la apre
+const Arene3D = dynamic(() => import("@/components/duello/Arene3D"), { ssr: false });
+/** poteri di corsia che hanno un'arena nel modello «Inkiri · Tre arene» → luogo del modello */
+export const ARENA_DEL_POTERE: Record<string, string> = {
+  vulcano: "vulcano",
+  fortezza: "ghiaccio",
+  sorgente: "nebbia",
+};
+
+function SegnoBase({
+  vita,
+  max,
+  caduta,
+  mia,
+}: {
+  vita: number;
+  max: number;
+  caduta: boolean;
+  mia: boolean;
+}) {
+  return (
+    <span
+      className={`whitespace-nowrap rounded-[3px] border-2 border-black px-1 text-[0.6rem] font-black uppercase leading-tight shadow-[2px_2px_0_#000] md:text-xs ${
+        caduta
+          ? "bg-[#3a1414] text-white"
+          : mia
+            ? "bg-[#3fa7ff] text-black"
+            : "bg-[#ffd21f] text-black"
+      }`}
+    >
+      {caduta ? (
+        "✕"
+      ) : (
+        <>
+          <span className="hidden sm:inline">{mia ? B.tu : B.lui} </span>
+          {vita}/{max}
+        </>
+      )}
+    </span>
+  );
+}
+
+function SegnoCarte({ carte, mia }: { carte: (IstanzaBasi | null)[]; mia: boolean }) {
+  const qui = carte.filter((x): x is IstanzaBasi => !!x);
+  if (!qui.length) return null;
+  return (
+    <span className="flex gap-0.5">
+      {qui.map((x) => (
+        <span
+          key={x.uid}
+          className={`relative grid size-7 place-items-center overflow-hidden rounded-full border-2 bg-black md:size-9 ${
+            mia ? "border-[#3fa7ff]" : "border-[#ffd21f]"
+          }`}
+          title={x.carta.nome}
+        >
+          {x.carta.immagine_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={x.carta.immagine_url}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+            />
+          )}
+          <span className="relative bg-black/70 px-0.5 text-[0.6rem] font-black leading-none text-white">
+            {x.vita}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
 export const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
@@ -92,6 +166,7 @@ export default function BasiBoard({
 }: Props) {
   const [piano, setPiano] = useState<PianoBasi>(PIANO_VUOTO);
   const [sel, setSel] = useState<Sel>(null);
+  const [arena3d, setArena3d] = useState(false);
   useEffect(() => {
     setPiano(PIANO_VUOTO);
     setSel(null);
@@ -189,6 +264,29 @@ export default function BasiBoard({
         : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
   const assedio = stato.turno >= stato.assedio_dal;
+  const luoghi3d = stato.corsie.map((c) => ARENA_DEL_POTERE[c.potere] ?? "");
+  const conArena = luoghi3d.some(Boolean);
+  const segni: Segno3D[] = stato.corsie.flatMap((c, k) => [
+    {
+      chiave: `base-1-${k}`,
+      corsia: k,
+      z: -7,
+      contenuto: <SegnoBase {...c.basi[1]} max={c.basi[1].vita_max} mia={false} />,
+    },
+    {
+      chiave: `carte-1-${k}`,
+      corsia: k,
+      z: -3.2,
+      contenuto: <SegnoCarte carte={c.posti[1]} mia={false} />,
+    },
+    { chiave: `carte-0-${k}`, corsia: k, z: 2.6, contenuto: <SegnoCarte carte={c.posti[0]} mia /> },
+    {
+      chiave: `base-0-${k}`,
+      corsia: k,
+      z: 6.6,
+      contenuto: <SegnoBase {...c.basi[0]} max={c.basi[0].vita_max} mia />,
+    },
+  ]);
 
   return (
     <div className="space-y-3" data-testid="basi-gioco">
@@ -214,6 +312,32 @@ export default function BasiBoard({
           )}
         </div>
       </header>
+
+      {conArena && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            className="btn px-2 py-1 text-xs"
+            data-testid="basi-arena3d"
+            aria-pressed={arena3d}
+            onClick={() => setArena3d(!arena3d)}
+          >
+            {arena3d ? it.prova.arena3d.nascondi : it.prova.arena3d.mostra}
+          </button>
+          {arena3d && (
+            <>
+              <Arene3D
+                luoghi={luoghi3d}
+                segni={segni}
+                proporzione={0.75}
+                altezzaMax={540}
+                inquadratura="campo"
+              />
+              <p className="text-xs muted">{B.arena3d}</p>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-3 gap-1.5 md:gap-3">
         {stato.corsie.map((corsia, c) => (

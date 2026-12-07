@@ -104,3 +104,37 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
     await expect(p.getByTestId("basi-energia")).toBeVisible();
   }
 });
+
+/** Fissa il seme della partita contro la CPU, così i poteri di corsia sono noti. */
+async function conSeme(page: Page, seed: number) {
+  await page.route("**/api/basi/start", (route) =>
+    route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), seed }) }),
+  );
+}
+
+test("Duello a basi: arena 3D con basi e carte sulle corsie che hanno un'arena", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-gioco")).toBeVisible();
+  await schieraUna(page);
+  await page.getByTestId("basi-conferma").click();
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
+
+  await page.getByTestId("basi-arena3d").click();
+  await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("segno-3d-base-1-0")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("segno-3d-base-0-2")).toContainText(/Tu \d+\/30/); // fortezza: +6
+  await expect(page.getByTestId("arene-3d")).not.toContainText("non si è caricata");
+});
+
+test("Duello a basi: senza poteri con un'arena il pulsante 3D non c'è", async ({ page }) => {
+  await conSeme(page, 7); // tempio, dojo, santuario
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-gioco")).toBeVisible();
+  await expect(page.getByTestId("basi-arena3d")).toHaveCount(0);
+});
