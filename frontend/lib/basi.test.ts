@@ -175,3 +175,51 @@ describe("Duello a basi: spiegazioni per l'interfaccia", () => {
     ]);
   });
 });
+
+describe("trasformazioni (milestone 67)", () => {
+  const forma = (supplemento: number, annuncio = false, attesa = 1) => ({
+    id: "mia--forma",
+    nome: "Forma",
+    supplemento,
+    aumento: 3,
+    potenza: 7,
+    annuncio,
+    attesa,
+    balzo: false,
+    testo_effetto: "",
+    testo_passiva: "",
+  });
+  const conForma = (f: ReturnType<typeof forma>) => {
+    const s = stato();
+    s.corsie[0].posti[0][0] = { ...ist(1, "mia"), forma: f };
+    return s;
+  };
+
+  test("il supplemento si toglie dall'energia; serve abbastanza energia", () => {
+    const s = conForma(forma(2));
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "trasforma")).toBe(true);
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "annuncia")).toBe(false);
+    const piano = { schiera: [], ordini: [{ tipo: "trasforma" as const, uid: 1 }] };
+    expect(energiaRimasta(s, piano)).toBe(1);
+    expect(motivoOrdine(conForma(forma(4)), PIANO_VUOTO, 1, "trasforma")).toBe("energia");
+  });
+
+  test("forme da annunciare e attesa in campo", () => {
+    const s = conForma(forma(1, true));
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "annuncia")).toBe(true);
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "trasforma")).toBe(false);
+    expect(motivoOrdine(conForma(forma(0, false, 2)), PIANO_VUOTO, 1, "trasforma")).toBe("presto");
+    // chi non ha forma non riceve l'ordine
+    expect(ordinePossibile(s, PIANO_VUOTO, 2, "trasforma")).toBe(false);
+  });
+
+  test("racconto di trasformazione e annuncio", () => {
+    const righe = raccontoRicco(stato(), [
+      { t: "trasforma", uid: 1, lato: 0, nome: "Gear 4", n: 4 },
+      { t: "annuncia", uid: 3, lato: 1, nome: "Gear 5" },
+    ]);
+    expect(righe.map((r) => r.tipo)).toEqual(["forma", "forma"]);
+    expect(righe[0].testo).toContain("si trasforma: Gear 4");
+    expect(righe[1].testo).toContain("Gear 5 al prossimo turno");
+  });
+});

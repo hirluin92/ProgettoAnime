@@ -14,12 +14,37 @@ export interface CartaBasi {
   forma: string | null;
 }
 
+/** Una forma di un campione (milestone 67). */
+export interface FormaBasi {
+  id: string;
+  nome: string;
+  supplemento: number;
+  aumento: number;
+  potenza: number;
+  annuncio: boolean;
+  attesa: number;
+  balzo: boolean;
+  testo_effetto: string;
+  testo_passiva: string;
+}
+
+export interface CampioneBasi {
+  id: string;
+  nome: string;
+  forme: FormaBasi[];
+}
+
 export interface IstanzaBasi {
   uid: number;
   carta: CartaBasi;
   vita: number;
   puo_schivare: boolean;
   entrata: number;
+  /** solo per le mie carte: la forma che può ancora prendere */
+  forma?: FormaBasi | null;
+  /** nome della forma annunciata, visibile a tutti e due */
+  annunciata?: string | null;
+  trasformata?: boolean;
 }
 
 export interface BaseBasi {
@@ -53,7 +78,8 @@ export interface StatoBasi {
 
 export type EventoBasi = Record<string, unknown> & { t: string };
 
-export type TipoOrdine = "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata";
+export type TipoOrdine =
+  "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata" | "trasforma" | "annuncia";
 export const TIPI_ORDINE: TipoOrdine[] = [
   "attacca",
   "difendi",
@@ -62,6 +88,8 @@ export const TIPI_ORDINE: TipoOrdine[] = [
   "passa",
   "ritirata",
 ];
+/** gli ordini della forma: si mostrano solo ai campioni (pulsante a parte) */
+export const ORDINI_FORMA: TipoOrdine[] = ["trasforma", "annuncia"];
 /** ordini che chiedono di toccare un bersaglio dopo averli scelti */
 export const CON_BERSAGLIO: TipoOrdine[] = ["attacca", "difendi", "passa", "sposta"];
 
@@ -86,6 +114,7 @@ export interface MazzoBasi {
   id: string;
   nome: string;
   carte: CartaBasi[];
+  campioni?: CampioneBasi[];
 }
 
 export interface BasiState {
@@ -126,7 +155,10 @@ export function dove(
 
 export function energiaRimasta(stato: StatoBasi, piano: PianoBasi): number {
   const costo = (id: string) => stato.mano.find((c) => c.id === id)?.costo ?? 0;
-  return stato.energia - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
+  const forme = piano.ordini
+    .filter((o) => ORDINI_FORMA.includes(o.tipo))
+    .reduce((s, o) => s + (trovaIstanza(stato, o.uid)?.forma?.supplemento ?? 0), 0);
+  return stato.energia - forme - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
 }
 
 /** Il mio posto è libero, tenendo conto del piano (chi esce o si sposta lo libera; chi arriva lo
@@ -138,13 +170,22 @@ export function postoLibero(
   posto: number,
 ): boolean {
   if (piano.schiera.some((x) => x.corsia === corsia && x.posto === posto)) return false;
-  if (piano.ordini.some((o) => o.tipo === "sposta" && o.corsia === corsia && o.posto === posto))
+  if (
+    piano.ordini.some(
+      (o) =>
+        (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia === corsia && o.posto === posto,
+    )
+  )
     return false;
   const qui = stato.corsie[corsia].posti[0][posto];
   if (!qui) return true;
   return piano.ordini.some(
     (o) =>
-      o.uid === qui.uid && (o.tipo === "sposta" || o.tipo === "passa" || o.tipo === "ritirata"),
+      o.uid === qui.uid &&
+      (o.tipo === "sposta" ||
+        o.tipo === "passa" ||
+        o.tipo === "ritirata" ||
+        (o.tipo === "trasforma" && o.corsia != null)),
   );
 }
 
@@ -173,7 +214,14 @@ export function puoSchierare(
 
 /** Perché un ordine non si può dare (chiave di `it.basi.motivi`), o null se si può. */
 export type MotivoOrdine =
-  "giaOrdinata" | "finiti" | "nessunNemico" | "nessunAlleato" | "schivaDiFila" | "nessunPosto";
+  | "giaOrdinata"
+  | "finiti"
+  | "nessunNemico"
+  | "nessunAlleato"
+  | "schivaDiFila"
+  | "nessunPosto"
+  | "presto"
+  | "energia";
 
 export function motivoOrdine(
   stato: StatoBasi,
@@ -192,9 +240,33 @@ export function motivoOrdine(
       return "nessunAlleato";
     case "schiva":
       return "schivaDiFila";
+    case "trasforma":
+    case "annuncia": {
+      const ist = trovaIstanza(stato, uid);
+      if (ist?.forma && stato.turno - ist.entrata < ist.forma.attesa) return "presto";
+      return "energia";
+    }
     default:
       return "nessunPosto";
   }
+}
+
+/** Il campione può prendere la sua forma in questo turno (ordine del tipo giusto)? */
+export function formaPossibile(stato: StatoBasi, piano: PianoBasi, ist: IstanzaBasi): boolean {
+  const f = ist.forma;
+  if (!f) return false;
+  if (stato.turno - ist.entrata < f.attesa) return false;
+  return f.supplemento <= energiaRimasta(stato, piano);
+}
+
+/** I posti liberi in cui la forma può balzare (Gear 4). */
+export function puoBalzare(stato: StatoBasi, piano: PianoBasi, uid: number): boolean {
+  const d = dove(stato, uid);
+  if (!d) return false;
+  return [d.corsia - 1, d.corsia + 1].some(
+    (c) =>
+      c >= 0 && c < stato.corsie.length && [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)),
+  );
 }
 
 /** Si può dare questo ordine (senza bersaglio) a questa carta? */
@@ -228,6 +300,13 @@ export function ordinePossibile(
       );
     case "ritirata":
       return true;
+    case "trasforma":
+    case "annuncia":
+      return (
+        !!ist.forma &&
+        ist.forma.annuncio === (tipo === "annuncia") &&
+        formaPossibile(stato, piano, ist)
+      );
   }
 }
 
@@ -250,7 +329,7 @@ export function bersaglioValido(
       !!bersaglio.uid &&
       bersaglio.uid !== uid
     );
-  if (tipo === "sposta")
+  if (tipo === "sposta" || tipo === "trasforma")
     return (
       bersaglio.lato === 0 &&
       Math.abs(bersaglio.corsia - d.corsia) === 1 &&
@@ -288,6 +367,7 @@ export interface RigaRacconto {
     | "cadutaBase"
     | "movimento"
     | "potere"
+    | "forma"
     | "fine";
   lato: number | null;
 }
@@ -375,6 +455,20 @@ export function raccontoRicco(
             potere: (it.basi.poteri as Record<string, string>)[String(e.potere)] ?? "",
           }),
           typeof e.lato === "number" ? e.lato : null,
+        );
+        break;
+      case "trasforma":
+        r(
+          "forma",
+          fmt(E.trasforma, { carta: nome(e.uid), forma: String(e.nome ?? ""), n: Number(e.n) }),
+          Number(e.lato),
+        );
+        break;
+      case "annuncia":
+        r(
+          "forma",
+          fmt(E.annuncia, { carta: nome(e.uid), forma: String(e.nome ?? "") }),
+          Number(e.lato),
         );
         break;
       case "fine":

@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { Interruttore } from "@/components/auction/SerieProva";
 import it from "@/i18n/it.json";
-import type { EventoBasi, StatoBasi } from "@/lib/basi";
+import { api } from "@/lib/api";
+import type { EventoBasi, MazzoBasi, StatoBasi } from "@/lib/basi";
 import type { RoomView } from "@/lib/messages";
 import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
 import BasiBoard, { fmt } from "./BasiBoard";
 import { RegoleBasi } from "./BasiGame";
+import SceltaForme from "./SceltaForme";
 
 const B = it.basi;
 
@@ -29,6 +31,20 @@ export function SceltaBasi({
   const ordine = (room.mazzi_basi_nomi ?? []).map(([id]) => id);
   const umani = room.players.filter((p) => !p.is_chat);
   const mazzoDi = (pid: string, k: number) => scelti[pid] ?? ordine[k] ?? "";
+  // le forme dei campioni: scelta segreta, resta qui e parte col mazzo
+  const [pronti, setPronti] = useState<MazzoBasi[]>([]);
+  const [forme, setForme] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!room.basi) return;
+    api<MazzoBasi[]>("/api/basi/mazzi")
+      .then(setPronti)
+      .catch(() => undefined);
+  }, [room.basi]);
+  const mio = mazzoDi(
+    me,
+    umani.findIndex((p) => p.id === me),
+  );
+  const campioni = pronti.find((m) => m.id === mio)?.campioni ?? [];
   return (
     <div className="space-y-1" data-testid="basi-lobby">
       <Interruttore
@@ -49,11 +65,8 @@ export function SceltaBasi({
             <select
               className="field"
               data-testid="basi-mazzo-lobby"
-              value={mazzoDi(
-                me,
-                umani.findIndex((p) => p.id === me),
-              )}
-              onChange={(e) => socket.send({ type: "mazzo_basi", mazzo: e.target.value })}
+              value={mio}
+              onChange={(e) => socket.send({ type: "mazzo_basi", mazzo: e.target.value, forme })}
             >
               {ordine.map((id) => (
                 <option key={id} value={id}>
@@ -62,6 +75,15 @@ export function SceltaBasi({
               ))}
             </select>
           </label>
+          <SceltaForme
+            campioni={campioni}
+            scelte={forme}
+            onScegli={(c, f) => {
+              const nuove = { ...forme, [c]: f };
+              setForme(nuove);
+              socket.send({ type: "mazzo_basi", mazzo: mio, forme: nuove });
+            }}
+          />
           <ul className="text-xs muted">
             {umani.map((p, k) => (
               <li key={p.id} data-testid={`basi-mazzo-di-${k}`}>

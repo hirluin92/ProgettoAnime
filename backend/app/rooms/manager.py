@@ -174,6 +174,7 @@ class Room:
     staffetta_svolte: dict[str, int] = field(default_factory=dict)  # ultima partita
     basi: bool = False  # prova: Duello a basi (milestone 62)
     mazzi_basi: dict[str, str] = field(default_factory=dict)  # giocatore -> mazzo pronto
+    forme_basi: dict[str, dict[str, str]] = field(default_factory=dict)  # segrete: non in view()
 
     def view(self) -> RoomView:
         a = self.auction
@@ -566,6 +567,7 @@ class RoomManager:
                 if msg.mazzo not in MAZZI_PRONTI_BASI:
                     raise RoomError("bad_deck", "Mazzo sconosciuto")
                 room.mazzi_basi[pid] = msg.mazzo
+                room.forme_basi[pid] = dict(msg.forme)
                 return [RoomState(room=room.view())]
             case BasiPiano():
                 return self._basi_piano(room, pid, msg)
@@ -690,6 +692,7 @@ class RoomManager:
             p.missione = None
         sb = StanzaBasi([p.id for p in humans], mazzi, room.seed,
                         float(room.settings.turno_duello + 30))  # fmt: skip
+        sb.forme = [dict(room.forme_basi.get(p.id, {})) for p in humans]
         sb.avvia(now())
         room.extras["basi"] = sb
         room.phase = "basi"

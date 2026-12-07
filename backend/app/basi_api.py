@@ -15,6 +15,7 @@ from app.album import mazzo_salvato
 from app.duello import basi as B
 from app.duello.ai_basi import piano_cpu, piano_pensato
 from app.duello.carte import Carta
+from app.duello.forme_basi import FORME_BASI, forma_basi, scheda
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI, in_basi
 from app.duello_api import _legami, _tutte
 from app.engine.models import Model
@@ -38,12 +39,38 @@ class CartaBasiView(Model):
     forma: str | None
 
 
+class FormaView(Model):
+    """Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati»."""
+
+    id: str
+    nome: str  # nome della forma (es. «Gear 4»)
+    supplemento: int
+    aumento: int
+    potenza: int  # potenza della forma (base + aumento)
+    annuncio: bool
+    attesa: int
+    balzo: bool  # può balzare in una corsia vicina (Gear 4)
+    testo_effetto: str
+    testo_passiva: str
+
+
+class CampioneView(Model):
+    """Un campione del mazzo con le forme fra cui scegliere (la prima è quella proposta)."""
+
+    id: str
+    nome: str
+    forme: list[FormaView]
+
+
 class IstanzaView(Model):
     uid: int
     carta: CartaBasiView
     vita: int
     puo_schivare: bool
     entrata: int
+    forma: FormaView | None = None  # solo per le proprie carte: la forma che può ancora prendere
+    annunciata: str | None = None  # nome della forma annunciata (visibile a tutti e due)
+    trasformata: bool = False
 
 
 class BaseView(Model):
@@ -79,6 +106,7 @@ class MazzoBasiView(Model):
     id: str
     nome: str
     carte: list[CartaBasiView]
+    campioni: list[CampioneView] = Field(default_factory=list)
 
 
 def vista_carta_basi(c: Carta) -> CartaBasiView:
@@ -96,16 +124,67 @@ def vista_carta_basi(c: Carta) -> CartaBasiView:
     )
 
 
-def _vista_istanza(s: B.Stato, i: B.Istanza | None) -> IstanzaView | None:
+def vista_forma(f: B.Forma) -> FormaView:
+    c = f.carta
+    return FormaView(
+        id=c.id,
+        nome=c.forma or c.nome,
+        supplemento=f.supplemento,
+        aumento=f.aumento,
+        potenza=c.potenza,
+        annuncio=f.annuncio,
+        attesa=f.attesa,
+        balzo=f.effetto == "salto",
+        testo_effetto=B.descr_effetto_forma(f),
+        testo_passiva=B.descr_passiva(c.passiva, c.magnitudo),
+    )
+
+
+def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | None:
     if i is None:
         return None
+    f = B.forma_di(s, i) if mia else None
+    annunciata = None
+    if i.annuncio is not None and i.base is None:
+        fa = s.forme[i.lato].get(i.carta.id)
+        annunciata = fa.carta.forma if fa else None
     return IstanzaView(
         uid=i.uid,
         carta=vista_carta_basi(i.carta),
         vita=i.vita,
         puo_schivare=i.schivato_al != s.turno - 1,
         entrata=i.entrata,
+        forma=vista_forma(f) if f else None,
+        annunciata=annunciata,
+        trasformata=i.base is not None,
     )
+
+
+def forme_per(carte: list[Carta], scelte: dict[str, str] | None = None) -> dict[str, B.Forma]:
+    """Le forme dei campioni presenti nel mazzo: quella scelta, altrimenti la prima."""
+    tutte = _tutte()
+    out = {}
+    for c in carte:
+        sc = scheda(c.id, (scelte or {}).get(c.id))
+        if sc is not None and sc.id in tutte:
+            out[c.id] = forma_basi(c, tutte[sc.id][0], sc)
+    return out
+
+
+def forme_a_caso(carte: list[Carta], rng: random.Random) -> dict[str, B.Forma]:
+    scelte = {c.id: rng.choice(FORME_BASI[c.id]).id for c in carte if c.id in FORME_BASI}
+    return forme_per(carte, scelte)
+
+
+def campioni_di(carte: list[Carta]) -> list[CampioneView]:
+    tutte = _tutte()
+    out = []
+    for c in carte:
+        if c.id not in FORME_BASI:
+            continue
+        forme = [forma_basi(c, tutte[sc.id][0], sc) for sc in FORME_BASI[c.id] if sc.id in tutte]
+        out.append(CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f) for f in forme]))
+    return out
 
 
 def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
@@ -118,7 +197,10 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
             b = L.basi[c]
             vmax = B.VITA_BASE + (6 if b.potere == "fortezza" else 0)
             basi.append(BaseView(vita=max(b.vita, 0), vita_max=vmax, caduta=b.caduta))
-        posti = [[_vista_istanza(s, x) for x in s.campo[c][la]] for la in (lato, B.altro(lato))]
+        posti = [
+            [_vista_istanza(s, x, la == lato) for x in s.campo[c][la]]
+            for la in (lato, B.altro(lato))
+        ]
         corsie.append(CorsiaView(potere=s.poteri[c], testo_potere=B.POTERI.get(s.poteri[c], ""),
                                  basi=basi, posti=posti))  # fmt: skip
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
@@ -140,7 +222,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 
 _CON_LATO = ("schiera", "cade", "ritirata", "ordine", "potere", "caduta_base", "base", "ripresa",
-             "barriera")  # fmt: skip
+             "barriera", "trasforma", "annuncia")  # fmt: skip
 
 
 def eventi_basi(eventi: list[dict[str, Any]], lato: int) -> list[dict[str, Any]]:
@@ -152,6 +234,8 @@ def eventi_basi(eventi: list[dict[str, Any]], lato: int) -> list[dict[str, Any]]
             e["lato"] = 0 if e["lato"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
+        if e["t"] == "trasforma":
+            e["carta_view"] = vista_carta_basi(_tutte()[e["forma"]][0]).model_dump()
         if e["t"] == "schiera":
             e["carta_view"] = vista_carta_basi(in_basi(_tutte()[e["carta"]][0])).model_dump()
         out.append(e)
@@ -164,11 +248,13 @@ def carte_di(ids: list[str]) -> list[Carta]:
 
 
 def mazzi_pronti() -> list[MazzoBasiView]:
-    return [
-        MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0],
-                      carte=[vista_carta_basi(c) for c in carte_di(MAZZI_PRONTI_BASI[k][1])])
-        for k in ORDINE_MAZZI_BASI
-    ]  # fmt: skip
+    out = []
+    for k in ORDINE_MAZZI_BASI:
+        carte = carte_di(MAZZI_PRONTI_BASI[k][1])
+        out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0],
+                                 carte=[vista_carta_basi(c) for c in carte],
+                                 campioni=campioni_di(carte)))  # fmt: skip
+    return out
 
 
 def mazzo_personale_basi(profile_id: str, indice: int) -> tuple[str, list[Carta]]:
@@ -193,7 +279,8 @@ class SchieraIn(Model):
 
 
 class OrdineIn(Model):
-    tipo: Literal["attacca", "difendi", "schiva", "sposta", "passa", "ritirata"]
+    tipo: Literal["attacca", "difendi", "schiva", "sposta", "passa", "ritirata", "trasforma",
+                  "annuncia"]  # fmt: skip
     uid: int
     bersaglio: int | None = None
     corsia: int | None = None
@@ -242,6 +329,7 @@ class StartBasiIn(Model):
     profile_id: str | None = None
     livello: str = "normale"
     seed: int | None = None
+    forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
 
 
 class BasiState(Model):
@@ -282,7 +370,9 @@ def start(body: StartBasiIn) -> BasiState:
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
     leg, riv = _legami()
-    stato = B.nuovo(seed, mio, carte_di(MAZZI_PRONTI_BASI[cpu][1]), leg, riv)
+    suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
+    forme = [forme_per(mio, body.forme), forme_a_caso(suo, rng)]
+    stato = B.nuovo(seed, mio, suo, leg, riv, forme=forme)
     _pulisci()
     p = PartitaBasi(secrets.token_urlsafe(9), stato, body.livello, rng)
     PARTITE[p.id] = p

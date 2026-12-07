@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import it from "@/i18n/it.json";
-import type { CartaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
+import type { CartaBasi, FormaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
 
 const B = it.basi;
 const U = it.basi.ui;
@@ -34,7 +34,14 @@ const TRATTI: Record<string, string> = {
   cade: "M5 5l10 10M15 5 5 15",
   schiera: "M10 3v14M3 10h14",
   fine: "M5 17V3m0 1h9l-2 3 2 3H5",
+  trasforma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
+  annuncia:
+    "M10 4.5c-4 0-6.8 3.4-7.5 5.5.7 2.1 3.5 5.5 7.5 5.5s6.8-3.4 7.5-5.5c-.7-2.1-3.5-5.5-7.5-5.5zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+  forma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
 };
+
+/** colore delle forme: oro acceso */
+export const ORO = "#ffd21f";
 
 export function Icona({ nome, className = "size-4" }: { nome: string; className?: string }) {
   return (
@@ -342,6 +349,15 @@ export function SchedaCarta({
           <strong className="font-serif text-lg leading-tight text-[#fff3d4] md:text-2xl">
             {carta.nome}
           </strong>
+          {carta.forma && (
+            <span
+              className="rounded-[3px] px-1.5 py-0.5 text-xs font-black text-[#1b1407]"
+              style={{ background: ORO }}
+              data-testid="basi-scheda-forma"
+            >
+              {carta.forma}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-black">
           {vita !== undefined && (
@@ -428,6 +444,109 @@ export function PulsanteOrdine({
   );
 }
 
+/** Il pulsante della forma di un campione: nome, supplemento, vita, effetto e passiva. */
+export function PulsanteForma({
+  forma,
+  vita,
+  tipo,
+  motivo,
+  max,
+  onClick,
+  balzo,
+}: {
+  forma: FormaBasi;
+  vita: number;
+  tipo: TipoOrdine;
+  motivo: MotivoOrdine | null;
+  max: number;
+  onClick: () => void;
+  /** il pulsante «Trasformati e balza» (Gear 4) */
+  balzo?: boolean;
+}) {
+  const F = U.forma;
+  const spenta = motivo !== null;
+  return (
+    <button
+      type="button"
+      className={`flex w-full items-start gap-2.5 rounded-[6px] border-2 p-2.5 text-left transition ${
+        spenta
+          ? "cursor-not-allowed border-[#ffffff1a] bg-[#0d181e] opacity-70"
+          : "border-[#ffd21f] bg-[linear-gradient(135deg,#3a2c08,#1a1606)] shadow-[0_0_14px_#ffd21f55] hover:brightness-110 active:translate-y-px"
+      }`}
+      disabled={spenta}
+      title={(B.spiegaOrdini as Record<string, string>)[tipo]}
+      aria-label={balzo ? F.balza : `${B.ordini[tipo]}: ${forma.nome}`}
+      data-testid={balzo ? "basi-ordine-balza" : `basi-ordine-${tipo}`}
+      onClick={onClick}
+    >
+      <span className={spenta ? "text-[#7d8a86]" : "text-[#ffd21f]"}>
+        <Icona nome={balzo ? "sposta" : tipo} className="mt-0.5 size-6" />
+      </span>
+      <span className="min-w-0 space-y-0.5">
+        <span className="block text-sm font-black leading-tight text-[#fff3d4]">
+          {balzo ? F.balza : B.ordini[tipo]} · <span style={{ color: ORO }}>{forma.nome}</span>
+        </span>
+        <span className="flex flex-wrap gap-1.5 text-[0.7rem] font-black">
+          <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]">
+            {fmt(F.supplemento, { n: forma.supplemento })}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#a3f4db]">
+            {fmt(F.vita, { n: forma.aumento, max: vita + forma.aumento })}
+          </span>
+        </span>
+        {spenta ? (
+          <span className="block text-[0.7rem] leading-snug text-[#ff9a8a]">
+            {fmt((U.motivi as Record<string, string>)[motivo], { max })}
+          </span>
+        ) : (
+          <span className="block space-y-0.5 text-[0.7rem] leading-snug text-[#e8e2cf]">
+            {balzo && <span className="block">{F.balzaBreve}</span>}
+            {forma.testo_effetto && (
+              <span className="block">
+                <b className="text-[#ffd21f]">{F.effetto}:</b> {forma.testo_effetto}
+              </span>
+            )}
+            {forma.testo_passiva && (
+              <span className="block">
+                <b className="text-[#ffd21f]">{F.passiva}:</b> {forma.testo_passiva}
+              </span>
+            )}
+            {forma.annuncio && <span className="block italic text-[#ffb494]">{F.annuncio}</span>}
+            {forma.attesa > 1 && (
+              <span className="block">{fmt(F.attesa, { n: forma.attesa })}</span>
+            )}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** Il segno sulla carta in campo: forma presa (oro) o annunciata (pulsa, vista da entrambi). */
+export function SegnoForma({
+  trasformata,
+  annunciata,
+  uid,
+}: {
+  trasformata?: boolean;
+  annunciata?: string | null;
+  uid: number;
+}) {
+  if (!trasformata && !annunciata) return null;
+  return (
+    <span
+      className={`pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-[3px] px-1 py-px text-[0.6rem] font-black leading-none text-[#1b1407] shadow-[0_0_10px_#ffd21f] ${
+        annunciata ? "animate-pulse" : ""
+      }`}
+      style={{ background: ORO }}
+      data-testid={annunciata ? `basi-annunciata-${uid}` : `basi-trasformata-${uid}`}
+    >
+      <Icona nome="trasforma" className="size-3" />
+      {annunciata ? fmt(U.forma.annunciata, { forma: annunciata }) : U.forma.trasformata}
+    </span>
+  );
+}
+
 const ICONA_RIGA: Record<RigaRacconto["tipo"], string> = {
   schiera: "schiera",
   colpo: "attacca",
@@ -439,6 +558,7 @@ const ICONA_RIGA: Record<RigaRacconto["tipo"], string> = {
   cadutaBase: "base",
   movimento: "sposta",
   potere: "passa",
+  forma: "trasforma",
   fine: "fine",
 };
 

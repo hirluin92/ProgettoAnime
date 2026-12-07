@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.basi_api import carte_di, eventi_basi, vista_basi
+from app.basi_api import carte_di, eventi_basi, forme_per, vista_basi
 from app.duello import basi as B
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
 from app.duello_api import _legami
@@ -24,11 +24,13 @@ class StanzaBasi:
     scadenza: float = 0.0
     rivincita: set[str] = field(default_factory=set)
     partita: int = 1
+    forme: list[dict[str, str]] = field(default_factory=lambda: [{}, {}])  # segrete, per lato
 
     def avvia(self, adesso: float) -> None:
         leg, riv = _legami()
         m0, m1 = (carte_di(MAZZI_PRONTI_BASI[m][1]) for m in self.mazzi)
-        self.stato = B.nuovo(self.seed, m0, m1, leg, riv)
+        forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
+        self.stato = B.nuovo(self.seed, m0, m1, leg, riv, forme=forme)
         self.piani = [None, None]
         self.eventi = [[], []]
         self.scadenza = adesso + self.durata

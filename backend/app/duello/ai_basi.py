@@ -30,6 +30,8 @@ from app.duello.basi import (
     colpo_base,
     di_fronte,
     entrata_energia,
+    forma_di,
+    motivo_forma,
     nemici,
 )
 from app.duello.carte import Carta
@@ -59,9 +61,12 @@ def _valore_posto(s: Stato, lato: int, carta: Carta, corsia: int, posto: int) ->
     return v
 
 
-def _schiera(s: Stato, lato: int, rng: random.Random, risparmia: bool) -> list[Schiera]:
+def _schiera(
+    s: Stato, lato: int, rng: random.Random, risparmia: bool, riserva: int = 0
+) -> list[Schiera]:
+    """Le carte da schierare; `riserva` è l'energia tenuta per le trasformazioni."""
     L = s.lati[lato]
-    budget = L.energia
+    budget = L.energia - riserva
     if risparmia:
         prossima = entrata_energia(s.turno + 1)
         grosse = [c for c in L.mano if budget < c.costo <= prossima + RISERVA_MAX]
@@ -90,10 +95,35 @@ def _in_arrivo(s: Stato, i: Istanza) -> int:
     return sum(colpo(s, e, i) for e in nemici(s, i) if bersaglio_naturale(s, e) is i)
 
 
+def _forme(s: Stato, lato: int) -> list[Ordine]:
+    """Gli ordini di trasformazione (o annuncio) possibili, se l'energia basta."""
+    out = []
+    for i in carte_in_campo(s, lato):
+        if (f := forma_di(s, i)) is None or f.supplemento > s.lati[lato].energia:
+            continue
+        tipo = "annuncia" if f.annuncio else "trasforma"
+        if motivo_forma(s, i, tipo) is None:
+            out.append(Ordine(tipo, i.uid))
+    return out
+
+
+def supplemento(s: Stato, ordini: list[Ordine] | tuple[Ordine, ...]) -> int:
+    return sum(
+        f.supplemento
+        for o in ordini
+        if o.tipo in B.ORDINI_FORMA and (i := B.trova(s, o.uid)) and (f := forma_di(s, i))
+    )
+
+
 def _ordini(s: Stato, lato: int, rng: random.Random, consentiti: tuple[str, ...]) -> list[Ordine]:
     cand: list[tuple[float, Ordine]] = []
     mie = carte_in_campo(s, lato)
     occupati = {(i.corsia, i.posto) for i in mie}
+    for o in _forme(s, lato):
+        i = B.trova(s, o.uid)
+        f = forma_di(s, i) if i else None
+        if i is not None and f is not None and _in_arrivo(s, i) < i.vita + f.aumento:
+            cand.append((f.aumento * 2.0 + 2, o))  # trasformarsi conviene se sopravvive
     for i in mie:
         arriva = _in_arrivo(s, i)
         minacciata = arriva >= i.vita
@@ -125,6 +155,8 @@ def _ordini(s: Stato, lato: int, rng: random.Random, consentiti: tuple[str, ...]
     for _, o in sorted(cand, key=lambda x: -x[0] * rng.uniform(0.7, 1.3)):
         if o.tipo not in consentiti or o.uid in usate:
             continue
+        if o.tipo in B.ORDINI_FORMA and supplemento(s, [*scelti, o]) > s.lati[lato].energia:
+            continue
         if o.tipo == "difendi" and o.bersaglio in usate:
             continue
         if o.tipo == "sposta" and (o.corsia, o.posto) in occupati:
@@ -148,7 +180,7 @@ def piano_cpu(
     o = _ordini(s, lato, rng, ordini)
     # i posti lasciati da chi si sposta, esce o si ritira non si riusano nello stesso turno:
     # la CPU schiera solo nei posti liberi all'inizio del turno, meno quelli presi da «sposta»
-    sch = _schiera(s, lato, rng, risparmia)
+    sch = _schiera(s, lato, rng, risparmia, supplemento(s, o))
     presi = {(x.corsia, x.posto) for x in o if x.tipo == "sposta"}
     return Piano(tuple(x for x in sch if (x.corsia, x.posto) not in presi), tuple(o))
 
@@ -167,6 +199,8 @@ def valuta(s: Stato, lato: int) -> float:
     for i in carte_in_campo(s):
         segno = 1 if i.lato == lato else -1
         v += segno * (i.vita * 0.8 + i.carta.costo * 0.5)
+        if i.annuncio is not None and i.base is None and (f := s.forme[i.lato].get(i.carta.id)):
+            v += segno * (f.aumento * 0.8 + f.supplemento * 0.5)  # la forma che arriva
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     if s.finita:
         v += 0 if s.vincitore is None else (500 if s.vincitore == lato else -500)
@@ -177,6 +211,7 @@ def _candidati(s: Stato, lato: int) -> list[Ordine]:
     out: list[Ordine] = []
     mie = carte_in_campo(s, lato)
     occupati = {(i.corsia, i.posto) for i in mie}
+    out += _forme(s, lato)
     for i in mie:
         if i.schivato_al != s.turno - 1:
             out.append(Ordine("schiva", i.uid))
@@ -236,4 +271,14 @@ def piano_pensato(
             v = _prova(s, lato, piano((a, b)), suoi)
             if v > valore:
                 valore, migliore = v, piano((a, b))
+    # trasformarsi: si tiene l'energia del supplemento e si schiera con il resto
+    for fo in (o for o in _forme(s, lato) if o.tipo in ordini):
+        sch = tuple(_schiera(s, lato, random.Random(rng.random()), risparmia, supplemento(s, [fo])))
+        altri = [o for _, o in singoli[:3] if o.uid != fo.uid and o.tipo not in B.ORDINI_FORMA]
+        for os in [(fo,), *((fo, o) for o in altri)]:
+            sp = {(o.corsia, o.posto) for o in os if o.tipo == "sposta"}
+            p = Piano(tuple(x for x in sch if (x.corsia, x.posto) not in sp), os)
+            v = _prova(s, lato, p, suoi)
+            if v > valore:
+                valore, migliore = v, p
     return migliore

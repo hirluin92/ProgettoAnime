@@ -10,7 +10,9 @@ import {
   Gettoni,
   PANNELLO,
   PalliniBasi,
+  PulsanteForma,
   PulsanteOrdine,
+  SegnoForma,
   Racconto,
   RigaGiocatore,
   SchedaCarta,
@@ -23,6 +25,8 @@ import {
   CON_BERSAGLIO,
   PIANO_VUOTO,
   TIPI_ORDINE,
+  formaPossibile,
+  puoBalzare,
   ordinePossibile,
   bersaglioValido,
   energiaRimasta,
@@ -58,6 +62,8 @@ interface PostoProps {
   attenuato?: boolean;
   bersaglio?: boolean;
   rivale?: boolean;
+  /** la carta si è appena trasformata: lampo dorato */
+  lampo?: boolean;
   testId: string;
   onClick: () => void;
 }
@@ -72,6 +78,7 @@ function Posto3D({
   attenuato,
   bersaglio,
   rivale,
+  lampo,
   testId,
   onClick,
 }: PostoProps) {
@@ -81,7 +88,11 @@ function Posto3D({
     : scelto
       ? "ring-2 ring-white ring-offset-1 ring-offset-black"
       : "";
-  const bordo = rivale ? "border-[#ffb494]" : "border-[#a3f4db]";
+  const bordo = ist?.trasformata
+    ? "border-2 border-[#ffd21f] shadow-[0_0_12px_#ffd21f]"
+    : rivale
+      ? "border-[#ffb494]"
+      : "border-[#a3f4db]";
   return (
     <button
       type="button"
@@ -114,6 +125,10 @@ function Posto3D({
         </span>
       )}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
+      {ist && (
+        <SegnoForma uid={ist.uid} trasformata={ist.trasformata} annunciata={ist.annunciata} />
+      )}
+      {lampo && <span className="basi-lampo" aria-hidden="true" />}
       {etichetta && (
         <span
           className="absolute -top-3 left-1/2 max-w-24 -translate-x-1/2 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.5rem] font-black uppercase text-[#12282b] shadow md:text-[0.65rem]"
@@ -196,7 +211,9 @@ export default function BasiBoard({
     piano.schiera.find((x) => x.corsia === c && x.posto === p);
   const cartaDi = (id: string) => stato.mano.find((c) => c.id === id);
   const arrivaIn = (c: number, p: number) =>
-    piano.ordini.find((o) => o.tipo === "sposta" && o.corsia === c && o.posto === p);
+    piano.ordini.find(
+      (o) => (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia === c && o.posto === p,
+    );
 
   const aggiungiOrdine = (o: PianoBasi["ordini"][number]) => {
     setPiano((p) => ({ ...p, ordini: [...p.ordini, o] }));
@@ -223,8 +240,8 @@ export default function BasiBoard({
       })
     ) {
       aggiungiOrdine(
-        sel.tipo === "sposta"
-          ? { tipo: "sposta", uid: sel.uid, corsia: c, posto: p }
+        sel.tipo === "sposta" || sel.tipo === "trasforma"
+          ? { tipo: sel.tipo, uid: sel.uid, corsia: c, posto: p }
           : { tipo: sel.tipo, uid: sel.uid, bersaglio: ist!.uid },
       );
       return;
@@ -262,12 +279,19 @@ export default function BasiBoard({
     if (CON_BERSAGLIO.includes(tipo)) setSel({ k: "ordine", uid, tipo });
     else aggiungiOrdine({ tipo, uid });
   };
+  // la forma che balza (Gear 4): prima si sceglie il posto libero nella corsia vicina
+  const balza = (uid: number) => setSel({ k: "ordine", uid, tipo: "trasforma" });
 
   const etichettaOrdine = (uid: number) => {
     const o = ordineDi(uid);
     if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
-    const dove = o.tipo === "sposta" ? ` → ${Number(o.corsia) + 1}` : bers ? ` → ${bers}` : "";
+    const dove =
+      (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia != null
+        ? ` → ${Number(o.corsia) + 1}`
+        : bers
+          ? ` → ${bers}`
+          : "";
     return `${B.ordini[o.tipo]}${dove}`;
   };
 
@@ -280,6 +304,8 @@ export default function BasiBoard({
           ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
           : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
+  // le carte che si sono appena trasformate (lampo dorato sull'arena)
+  const trasformate = new Set(eventi.filter((e) => e.t === "trasforma").map((e) => Number(e.uid)));
   const assedio = stato.turno >= stato.assedio_dal;
   /** proprietà del posto (lato 0 = mio), uguali per la plancia piatta e per quella 3D */
   const infoPosto = (lato: number, c: number, p: number): PostoProps => {
@@ -299,11 +325,16 @@ export default function BasiBoard({
             posto: p,
             lato: 1,
           }),
+        lampo: !!ist && trasformate.has(ist.uid),
         onClick: () => toccaSuo(c, p, ist),
       };
     const nuova = nuovaIn(c, p);
     const arriva = arrivaIn(c, p);
-    const via = ist && ["sposta", "passa", "ritirata"].includes(ordineDi(ist.uid)?.tipo ?? "");
+    const suo = ist ? ordineDi(ist.uid) : undefined;
+    const via =
+      !!suo &&
+      (["sposta", "passa", "ritirata"].includes(suo.tipo) ||
+        (suo.tipo === "trasforma" && suo.corsia != null));
     const valido =
       (sel?.k === "mano" && puoSchierare(stato, piano, sel.carta, c, p)) ||
       (sel?.k === "ordine" &&
@@ -322,6 +353,7 @@ export default function BasiBoard({
       scelto: sel?.k !== "mano" && !!ist && sel?.uid === ist.uid,
       attenuato: !!via,
       bersaglio: !!valido,
+      lampo: !!ist && trasformate.has(ist.uid),
       onClick: () => toccaMio(c, p, ist),
     };
   };
@@ -330,7 +362,10 @@ export default function BasiBoard({
     piano.ordini.length === 0 &&
     stato.corsie.some((c) =>
       c.posti[0].some(
-        (ist) => ist && TIPI_ORDINE.some((t) => ordinePossibile(stato, piano, ist.uid, t)),
+        (ist) =>
+          ist &&
+          (TIPI_ORDINE.some((t) => ordinePossibile(stato, piano, ist.uid, t)) ||
+            formaPossibile(stato, piano, ist)),
       ),
     );
   const conferma = () => {
@@ -500,6 +535,42 @@ export default function BasiBoard({
           {selCampo && (
             <div className="space-y-2.5" data-testid="basi-menu-ordini">
               <SchedaCarta carta={selCampo.carta} vita={selCampo.vita} />
+              {selCampo.forma && (
+                <div className="space-y-1.5" data-testid="basi-forma">
+                  {(() => {
+                    const f = selCampo.forma;
+                    const tipo: TipoOrdine = f.annuncio ? "annuncia" : "trasforma";
+                    const motivo = motivoOrdine(stato, piano, selCampo.uid, tipo);
+                    const conBalzo = f.balzo;
+                    return (
+                      <>
+                        <PulsanteForma
+                          forma={f}
+                          vita={selCampo.vita}
+                          tipo={tipo}
+                          motivo={motivo}
+                          max={stato.ordini_max}
+                          onClick={() => scegliOrdine(selCampo.uid, tipo)}
+                        />
+                        {conBalzo && (
+                          <PulsanteForma
+                            forma={f}
+                            vita={selCampo.vita}
+                            tipo="trasforma"
+                            motivo={
+                              motivo ??
+                              (puoBalzare(stato, piano, selCampo.uid) ? null : "nessunPosto")
+                            }
+                            max={stato.ordini_max}
+                            balzo
+                            onClick={() => balza(selCampo.uid)}
+                          />
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
               <p className="text-xs font-black uppercase tracking-wider text-[#c7cabc]">
                 {fmt(B.ordineSu, { nome: selCampo.carta.nome })}
               </p>
@@ -591,6 +662,7 @@ function Posto({
   attenuato,
   bersaglio,
   rivale,
+  lampo,
   testId,
   onClick,
 }: PostoProps) {
@@ -622,6 +694,10 @@ function Posto({
           {etichetta}
         </span>
       )}
+      {ist && (
+        <SegnoForma uid={ist.uid} trasformata={ist.trasformata} annunciata={ist.annunciata} />
+      )}
+      {lampo && <span className="basi-lampo" aria-hidden="true" />}
       <Carta
         nome={carta.nome}
         anime={carta.anime}
