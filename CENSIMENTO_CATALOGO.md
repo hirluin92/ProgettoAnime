@@ -130,3 +130,41 @@ Così cercare o evitare il rivale diventa una decisione. Si prova al tavolo, com
 4. Rivedere amicizie e rivalità con le proposte sopra, e provarle al tavolo insieme agli upgrade.
 5. Aggiungere le forme a piccoli gruppi, partendo dalle famiglie già nel Duello sperimentale
    (Gear 2 e 3, Super Saiyan 3, Sei Sentieri).
+
+---
+
+# Dopo le decisioni del 7 dicembre 2026
+
+Decisioni: voto per l'asta e scheda del Duello propria per ogni carta; via le forme identiche
+alla base; risolvere gli effetti che non contano; amicizie a metà tra combo e sostegno a
+distanza; rivalità da chiarire; forme mancanti da inserire; le 15 funzioni prima nel Duello
+sperimentale.
+
+## Milestone 56: schede proprie e forme doppione ritirate
+
+Vedi `STATO.md`. Le schede stanno in `backend/data/duello.json`.
+
+## Milestone 57: effetti che non contavano
+
+Nuova misura, con mazzi veri: `scripts/misura_effetti.py` (7 carte a caso dal catalogo più la
+carta in prova, stesso mazzo per i due lati, uno con l'effetto e uno senza; 2000 partite).
+Nei mazzi veri le difese incontrano gli effetti nemici, quindi la misura è più giusta di quella
+coi «fanti». Prima delle modifiche erano a zero critico (48-50), ultima difesa (50),
+rianimazione (50) ed esecuzione (50-52); spine e schivata valevano poco (51-54).
+
+| Effetto | Prima | Ora | Nuova regola |
+| --- | --- | --- | --- |
+| crit | 48 · 50 | 52 · 55 | +m sempre; +2m se è la sola tua carta nella corsia |
+| dodge | 54 · 52 | 52 · 54 | +m finché ha la schivata pronta; ignora il primo effetto nemico |
+| laststand | 50 · 50 | 55 · 55 | dal turno 5: +m; resiste una volta alla distruzione |
+| thorns | 53 · 51 | 62 · 54 | chi entra nella sua corsia perde 1; chi la riduce perde 1 |
+| revive | 50 · 50 | 57 · 53 | riprende la prima carta distrutta, altrimenti +1 energia |
+| execute | 50 · 52 | 53 · 54 | se il più debole è troppo forte per essere distrutto, perde m+1 |
+
+(prima cifra costo 2, seconda costo 4.) Ultra Istinto, nel Duello sperimentale, tiene la sola
+schivata (passiva «schivata», senza bonus): la sua scheda era già tarata.
+
+**Da decidere: il furto di vita (lifesteal) è fuori scala**: 73-74 a costo 2, il valore più alto
+di tutto il catalogo. Non dipende dal costo (−1 e +1 a ogni fine turno), quindi conviene
+soprattutto sulle carte economiche. Proposta: farlo scattare solo se la corsia sta perdendo, o
+limitarlo a m volte. Lo stesso, più leggero, per la barriera a costo 2 (65).
