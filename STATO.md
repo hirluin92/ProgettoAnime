@@ -374,3 +374,10 @@ Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi p
 - Stanza: `Giocatore.membri`, `Duello.membro_di`; chi non è di turno riceve la plancia con la sua mano e niente azioni; le mosse fuori turno sono rifiutate («tocca al tuo compagno»). In classifica e sul podio compare il capitano di ogni squadra; il riepilogo dice chi sta con chi.
 - Verificato nel browser con quattro origini (localhost, 127.0.0.1, 127.0.0.2, 127.0.0.3; per la prova servono `next dev -H 0.0.0.0` e i quattro indirizzi in `CORS_ORIGINS`): squadre giuste in lobby, mani separate, Anna passa Nami e al turno 2 Carlo la trova in mano, partita finita con il resoconto. Test `test_duello_staffetta.py` (7), racconti in Vitest.
 - Limiti noti: la serie a mercato in staffetta usa il mazzo del capitano (solo lui fa il cambio); il testo della rivincita dice ancora «tutti e due».
+
+## Milestone 55 — Censimento del catalogo e revisione del roster (branch `milestone/55-censimento-catalogo`, sopra la 54)
+Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
+- `scripts/censimento_catalogo.py` (dalla cartella backend, ~10 minuti): motore vero, CPU euristica, mazzi di prova da 8 carte, 1000 partite per misura, semi giocati a lati invertiti (due versioni uguali = 50 esatto). Scrive `CENSIMENTO_CATALOGO_DATI.md`.
+- `CENSIMENTO_CATALOGO.md`: la lettura. Voto, costo e potenza oggi coincidono (L Lawliet 95 = 5⚡ 10 come Goku Super Saiyan); 42 gruppi di doppioni (113 carte, il più grande da 10); 108 carte con un effetto che nelle prove non incide (dodge, crit, laststand, thorns, revive); il legame vale da +1 a +9 ma unire la coppia conviene di rado (Luffy + Zoro −10); le rivalità non cambiano nessuna decisione perché il +2 a entrambi si annulla.
+- `CENSIMENTO_PROPOSTE.md`: 24 forme mancanti nelle famiglie, 49 forme candidate per i personaggi senza varianti, 15 funzioni di ingegno, sostegno o tecnica. Serie e arco dalla conoscenza delle opere, **da verificare** sulle wiki indicate.
+- Trappola: lo script sovrascrive `CENSIMENTO_CATALOGO_DATI.md` anche con `--partite` basso; per le prove veloci copiare prima il file.
