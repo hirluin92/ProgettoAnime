@@ -194,7 +194,10 @@ test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario
   await page.goto("/duello/basi");
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
+  // gli effetti delle piste stanno nel pannello «i» sopra l'arena
+  await page.getByTestId("basi-apri-piste").click();
   await expect(page.getByTestId("basi-corsia-0")).toContainText("Tempio");
+  await page.getByTestId("basi-chiudi-pannello").click();
   expect(await schieraUna(page)).toBe(true);
 });
 
@@ -242,4 +245,43 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
     await tanjiro.click();
     await expect(page.getByTestId("basi-ordine-trasforma")).toHaveCount(0);
   }
+});
+
+test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", async ({ page }) => {
+  test.setTimeout(120_000);
+  await conSeme(page, 11);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-mazzo-cacciatori").check();
+  await page.getByTestId("basi-inizia").click();
+  const gioco = page.getByTestId("basi-gioco");
+  await expect(gioco).toHaveAttribute("data-grande", "");
+  // rivale: energia e carte in mano sempre in vista
+  await expect(page.getByTestId("basi-carte-rivale")).toContainText("Mano 4");
+  await confermaTurno(page);
+  await page.getByRole("button", { name: /^Tanjiro Kamado, Costa/ }).click();
+  await page.locator("[data-testid^='basi-posto-0-'][aria-label='Posto libero']").first().click();
+  await confermaTurno(page);
+  // dopo il turno si apre il racconto sopra l'arena; la × lo chiude, l'icona lo riapre
+  await expect(page.getByTestId("basi-racconto")).toContainText("Tanjiro Kamado");
+  await page.getByTestId("basi-chiudi-pannello").click();
+  await expect(page.getByTestId("basi-racconto")).toHaveCount(0);
+  await page.getByTestId("basi-apri-racconto").click();
+  await expect(page.getByTestId("basi-racconto")).toBeVisible();
+  await page.locator("[data-testid^='basi-posto-0-'][aria-label^='Tanjiro']").click();
+  await expect(page.getByTestId("basi-racconto")).toHaveCount(0); // toccare una carta lo chiude
+  // icone sull'arena: un'icona spenta, toccata, dice il perché
+  await expect(page.getByTestId("basi-menu-ordini")).toBeVisible();
+  await page.getByTestId("basi-ordine-attacca").click({ force: true });
+  await expect(page.getByTestId("basi-istruzione")).toContainText("Nessun nemico");
+  await expect(page.getByTestId("basi-ordini")).toContainText("Ordini: 0 di 2");
+  // i dettagli della carta si aprono dal nome
+  await page.getByTestId("basi-dettagli").click();
+  await expect(page.getByTestId("basi-pannello-carta")).toContainText("Tanjiro Kamado");
+  await page.getByTestId("basi-chiudi-pannello").click();
+  await page.getByTestId("basi-annulla").click();
+  await expect(page.getByTestId("basi-menu-ordini")).toHaveCount(0);
+  // si può tornare alla pagina con il sito intorno
+  await page.getByTestId("basi-grande").click();
+  await expect(gioco).not.toHaveAttribute("data-grande", "");
 });

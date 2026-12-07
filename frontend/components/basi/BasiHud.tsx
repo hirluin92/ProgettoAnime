@@ -38,6 +38,10 @@ const TRATTI: Record<string, string> = {
   annuncia:
     "M10 4.5c-4 0-6.8 3.4-7.5 5.5.7 2.1 3.5 5.5 7.5 5.5s6.8-3.4 7.5-5.5c-.7-2.1-3.5-5.5-7.5-5.5zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
   forma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
+  racconto: "M5 3h10v14H5zM7.5 6.5h5m-5 3h5m-5 3h3",
+  info: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 9v5m0-7.5v.5",
+  schermo: "M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5",
+  riduci: "M7.5 3v4.5H3M17 7.5h-4.5V3M12.5 17v-4.5H17M3 12.5h4.5V17",
 };
 
 /** colore delle forme: oro acceso */
@@ -576,36 +580,43 @@ function conNumeri(testo: string) {
 }
 
 /** Il racconto dell'ultimo turno, riga per riga con icona e colore di squadra. */
-export function Racconto({ righe }: { righe: RigaRacconto[] }) {
+export function Racconto({ righe, nudo }: { righe: RigaRacconto[]; nudo?: boolean }) {
+  const lista = (
+    <ul
+      className={`space-y-1 text-[0.8rem] leading-snug text-[#d5dccf] ${nudo ? "" : "max-h-56 overflow-y-auto pr-1"}`}
+      data-testid={nudo ? "basi-racconto" : undefined}
+    >
+      {righe.map((r, k) => {
+        const colore = r.lato === 0 ? TU : r.lato === 1 ? RIVALE : "#c7cabc";
+        const grave = r.tipo === "cadutaBase" || r.tipo === "base" || r.tipo === "cade";
+        return (
+          <li
+            key={k}
+            className={`flex items-start gap-2 rounded-[4px] px-1.5 py-0.5 ${
+              r.tipo === "cadutaBase" ? "bg-[#e0301f2e]" : ""
+            }`}
+          >
+            <span style={{ color: grave && r.tipo !== "cade" ? "#ff8a7a" : colore }}>
+              <Icona nome={ICONA_RIGA[r.tipo]} className="mt-px size-4" />
+            </span>
+            <span>
+              <span
+                className="mr-1 inline-block size-1.5 -translate-y-px rounded-full align-middle"
+                style={{ background: colore }}
+                aria-hidden="true"
+              />
+              {conNumeri(r.testo)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  if (nudo) return lista;
   return (
     <div className={`${PANNELLO} p-3`} data-testid="basi-racconto">
       <p className="mb-2 font-serif text-base font-bold text-[#fff3d4]">{B.racconto}</p>
-      <ul className="max-h-56 space-y-1 overflow-y-auto pr-1 text-[0.8rem] leading-snug text-[#d5dccf]">
-        {righe.map((r, k) => {
-          const colore = r.lato === 0 ? TU : r.lato === 1 ? RIVALE : "#c7cabc";
-          const grave = r.tipo === "cadutaBase" || r.tipo === "base" || r.tipo === "cade";
-          return (
-            <li
-              key={k}
-              className={`flex items-start gap-2 rounded-[4px] px-1.5 py-0.5 ${
-                r.tipo === "cadutaBase" ? "bg-[#e0301f2e]" : ""
-              }`}
-            >
-              <span style={{ color: grave && r.tipo !== "cade" ? "#ff8a7a" : colore }}>
-                <Icona nome={ICONA_RIGA[r.tipo]} className="mt-px size-4" />
-              </span>
-              <span>
-                <span
-                  className="mr-1 inline-block size-1.5 -translate-y-px rounded-full align-middle"
-                  style={{ background: colore }}
-                  aria-hidden="true"
-                />
-                {conNumeri(r.testo)}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      {lista}
     </div>
   );
 }
