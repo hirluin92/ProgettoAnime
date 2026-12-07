@@ -158,9 +158,11 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
 });
 
-test("Duello a basi: le corsie senza arena sono piattaforme su cui si gioca", async ({ page }) => {
+test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il modello e ci si gioca", async ({
+  page,
+}) => {
   test.setTimeout(120_000);
-  await conSeme(page, 7); // tempio, dojo, santuario: nessuna arena nel modello
+  await conSeme(page, 7); // tempio, dojo, santuario: poteri scritti sopra le arene del modello
   await page.goto("/duello/basi");
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
