@@ -405,3 +405,8 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 - Mazzi pronti: Ciurma con Kenma al posto di Winry; Presidio con Orihime e Todo al posto di Broly e Piccolo (L e Urahara sono leggendarie e i mazzi ne ammettono 2).
 - Trappola risolta: Urahara può annullare un Gear 5 nel turno in cui scatta (`_movimenti` controlla che il preavviso esista ancora).
 - Verifica: 495 pytest, 30 Vitest, e2e del Duello, del torneo, di album, negozio, asta e Specchio verdi. Nel browser a mano non provato (estensione non collegata). Per gli e2e in locale serve un database aggiornato: il vecchio `backend/local.db` non ha le colonne nuove; usare `DATABASE_URL` su un file nuovo e `DEV_TOOLS=1`.
+
+## Milestone 61 — Energia da 2 (branch `milestone/61-energia-da-2`, sopra la 60)
+- Al turno N si hanno N+1 energia (`motore.ENERGIA_IN_PIU = 1`): 27 in sei turni invece di 21, il turno 1 non è più vuoto. Vale per Duello normale e sperimentale. Testi delle regole, guida e `ENERGIA_TOTALE` (27) aggiornati.
+- Misura (300 partite, mazzi pronti, CPU che usa forme e tecniche quando può): forme per partita da 0,03 a 1,2; tecniche da 1,2 a 1,7; turni senza giocare da 1 a 0; mazzo giocato tutto.
+- Test: i test che verificano altre regole con conti esatti di energia usano la fixture `energia_vecchia` (conftest); la regola nuova ha il suo test. 495 pytest, 30 Vitest, e2e del Duello verdi. Da collaudare al tavolo; i bilanciamenti delle milestone 57-60 erano misurati con la regola vecchia.
