@@ -323,6 +323,24 @@
       "title": "QuizRisposta",
       "type": "object"
     },
+    "RisveglioProva": {
+      "description": "Duello sperimentale, in lobby (host): le forme annunciate si conquistano perdendo corsie\n(upgrade B) invece che col preavviso.",
+      "properties": {
+        "type": {
+          "const": "risveglio_prova",
+          "default": "risveglio_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attivo": {
+          "title": "Attivo",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attivo"],
+      "title": "RisveglioProva",
+      "type": "object"
+    },
     "Rivincita": {
       "description": "A fine duello 1 contro 1: chiedo la rivincita (parte quando la chiedono tutti e due).",
       "properties": {
@@ -626,6 +644,7 @@
       "plan": "#/$defs/Plan",
       "quiz_lobby": "#/$defs/QuizLobby",
       "quiz_risposta": "#/$defs/QuizRisposta",
+      "risveglio_prova": "#/$defs/RisveglioProva",
       "rivincita": "#/$defs/Rivincita",
       "serie_prova": "#/$defs/SerieProva",
       "spectate": "#/$defs/Spectate",
@@ -687,6 +706,9 @@
     },
     {
       "$ref": "#/$defs/TecnicheProva"
+    },
+    {
+      "$ref": "#/$defs/RisveglioProva"
     },
     {
       "$ref": "#/$defs/CambioMercato"

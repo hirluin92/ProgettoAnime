@@ -220,6 +220,8 @@ export type Mercato = boolean;
 export type Rinforzi = CartaView[];
 export type Pronti = string[];
 export type Tecniche = boolean;
+export type Risveglio = boolean;
+export type RisveglioSoglia = number;
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -309,6 +311,8 @@ export type Corsie2 = number[];
 export type Costo3 = number;
 export type Danno = number;
 export type Restanti = number;
+export type Soglia = number;
+export type Punti2 = number[];
 export type Eventi = {
   [k: string]: unknown;
 }[];
@@ -323,7 +327,7 @@ export type Giusto1 = boolean;
 export type Blocco = number;
 export type StessaSerie = boolean;
 export type Componente = string;
-export type Punti2 = number;
+export type Punti3 = number;
 export type Type13 = "error";
 export type Code1 = string;
 export type Message = string;
@@ -361,6 +365,8 @@ export interface RoomView {
   serie_tipo: SerieTipo;
   serie: SerieView | null;
   tecniche: Tecniche;
+  risveglio: Risveglio;
+  risveglio_soglia: RisveglioSoglia;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -749,6 +755,7 @@ export interface StatoView {
   azioni: Azioni;
   tecniche: Tecniche1;
   tecnica: TecnicaPossibileView | null;
+  risveglio: RisveglioView | null;
 }
 export interface LuogoView {
   id: Id9;
@@ -817,6 +824,13 @@ export interface TecnicaPossibileView {
   restanti: Restanti;
 }
 /**
+ * Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale).
+ */
+export interface RisveglioView {
+  soglia: Soglia;
+  punti: Punti2;
+}
+/**
  * Esito della risposta di un giocatore (messaggio privato).
  */
 export interface QuizEsito {
@@ -825,7 +839,7 @@ export interface QuizEsito {
   blocco: Blocco;
   stessa_serie: StessaSerie;
   componente: Componente;
-  punti: Punti2;
+  punti: Punti3;
 }
 export interface ErrorMsg {
   type: Type13;

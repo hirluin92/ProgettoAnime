@@ -49,7 +49,56 @@ export function SceltaSerie({
   );
 }
 
-/** Lobby del Duello sperimentale: l'host attiva o spegne le tecniche dichiarate e finte. */
+/** Lobby del Duello sperimentale: un interruttore dell'host (con il testo che lo spiega). */
+function Interruttore({
+  nome,
+  titolo,
+  spiega,
+  si,
+  no,
+  stato,
+  attivo,
+  isHost,
+  onCambia,
+}: {
+  nome: string;
+  titolo: string;
+  spiega: string;
+  si: string;
+  no: string;
+  stato: string;
+  attivo: boolean;
+  isHost: boolean;
+  onCambia: (v: boolean) => void;
+}) {
+  return (
+    <fieldset className="panel space-y-2 p-4" data-testid={`scelta-${nome}`}>
+      <legend className="text-sm font-bold">{titolo}</legend>
+      {isHost ? (
+        <div className="flex gap-2">
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              className={`btn min-h-11 px-3 text-sm ${v === attivo ? "btn-primary" : ""}`}
+              aria-pressed={v === attivo}
+              onClick={() => onCambia(v)}
+              data-testid={`${nome}-${v ? "si" : "no"}`}
+            >
+              {v ? si : no}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="font-bold" data-testid={`${nome}-stato`}>
+          {fmt(stato, { stato: attivo ? si : no })}
+        </p>
+      )}
+      <p className="text-sm muted">{spiega}</p>
+    </fieldset>
+  );
+}
+
+/** Upgrade A: tecniche dichiarate e finte, accese o spente dall'host. */
 export function SceltaTecniche({
   room,
   isHost,
@@ -60,31 +109,44 @@ export function SceltaTecniche({
   socket: RoomSocket;
 }) {
   const T = it.prova.tecnica;
-  const attive = !!room.tecniche;
   return (
-    <fieldset className="panel space-y-2 p-4" data-testid="scelta-tecniche">
-      <legend className="text-sm font-bold">{T.lobby}</legend>
-      {isHost ? (
-        <div className="flex gap-2">
-          {[true, false].map((v) => (
-            <button
-              key={String(v)}
-              className={`btn min-h-11 px-3 text-sm ${v === attive ? "btn-primary" : ""}`}
-              aria-pressed={v === attive}
-              onClick={() => socket.send({ type: "tecniche_prova", attive: v })}
-              data-testid={`tecniche-${v ? "si" : "no"}`}
-            >
-              {v ? T.attive : T.spente}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="font-bold" data-testid="tecniche-stato">
-          {fmt(T.statoLobby, { stato: attive ? T.attive : T.spente })}
-        </p>
-      )}
-      <p className="text-sm muted">{T.lobbySpiega}</p>
-    </fieldset>
+    <Interruttore
+      nome="tecniche"
+      titolo={T.lobby}
+      spiega={T.lobbySpiega}
+      si={T.attive}
+      no={T.spente}
+      stato={T.statoLobby}
+      attivo={!!room.tecniche}
+      isHost={isHost}
+      onCambia={(attive) => socket.send({ type: "tecniche_prova", attive })}
+    />
+  );
+}
+
+/** Upgrade B: risveglio conquistato al posto del preavviso, acceso o spento dall'host. */
+export function SceltaRisveglio({
+  room,
+  isHost,
+  socket,
+}: {
+  room: RoomView;
+  isHost: boolean;
+  socket: RoomSocket;
+}) {
+  const R = it.prova.risveglio;
+  return (
+    <Interruttore
+      nome="risveglio"
+      titolo={R.lobby}
+      spiega={fmt(R.lobbySpiega, { soglia: room.risveglio_soglia ?? 3 })}
+      si={R.attivo}
+      no={R.spento}
+      stato={R.statoLobby}
+      attivo={!!room.risveglio}
+      isHost={isHost}
+      onCambia={(attivo) => socket.send({ type: "risveglio_prova", attivo })}
+    />
   );
 }
 

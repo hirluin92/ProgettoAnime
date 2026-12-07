@@ -30,3 +30,15 @@ describe("racconto delle tecniche dichiarate e finte", () => {
     );
   });
 });
+
+describe("racconto del risveglio conquistato", () => {
+  const conRisveglio = { ...stato, risveglio: { soglia: 3, punti: [2, 1] } } as StatoView;
+  it("conta i punti e annuncia quando è pronto", () => {
+    expect(eventoProva({ t: "risveglio" })).toBe(true);
+    const e = { t: "risveglio", lato: 0, punti: 2, perse: 2, pronto: false };
+    expect(testoEvento(e, conRisveglio, "Bruno")).toBe("Tu: +2 al risveglio (2/3)");
+    expect(testoEvento({ ...e, lato: 1, pronto: true }, conRisveglio, "Bruno")).toContain(
+      "Bruno: risveglio pronto",
+    );
+  });
+});

@@ -55,6 +55,7 @@ export interface StatoView {
   preavvisi?: PreavvisoView[];
   azioni?: AzioneFormaView[];
   tecniche?: TecnicaView[]; // upgrade A: tecniche preparate in attesa
+  risveglio?: { soglia: number; punti: number[] } | null; // upgrade B: [tuoi, del rivale]
   tecnica?: { corsie: number[]; costo: number; danno: number; restanti: number } | null;
 }
 export interface SegnaleView {

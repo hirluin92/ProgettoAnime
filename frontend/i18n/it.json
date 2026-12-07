@@ -1397,7 +1397,9 @@
       "tecnicaSchivata": "{chi}: la tecnica era vera, ma {bers} schiva",
       "tecnicaVuota": "{chi}: la tecnica era vera, ma non c'è nessuno da colpire",
       "finta": "{chi}: la tecnica sulla corsia {n} era una finta!",
-      "tecnicaSvanita": "{chi}: la tecnica svanisce, nella corsia {n} non c'è più nessuno"
+      "tecnicaSvanita": "{chi}: la tecnica svanisce, nella corsia {n} non c'è più nessuno",
+      "risveglio": "{chi}: +{perse} al risveglio ({punti}/{soglia})",
+      "risveglioPronto": "{chi}: risveglio pronto! Le forme annunciate ora si attivano subito"
     },
     "tu": "Tu",
     "unaCarta": "una carta",
@@ -1504,6 +1506,16 @@
       "carico": "Carico l'arena…",
       "errore": "L'arena 3D non si è caricata.",
       "senzaModello": "Alcuni luoghi di questa partita non hanno ancora un modello 3D: le loro corsie restano vuote."
-    }
+    },
+    "risveglio": {
+      "lobby": "Risveglio conquistato",
+      "lobbySpiega": "Al posto dell'annuncio: a fine turno ognuno prende un punto pubblico per ogni corsia in cui è in svantaggio. A {soglia} punti le forme che di solito si annunciano (Gear 5, Ultra Istinto) si attivano subito, senza preavviso né turno minimo, pagando il loro supplemento.",
+      "attivo": "Attivo",
+      "spento": "Spento",
+      "statoLobby": "Risveglio conquistato: {stato}",
+      "contatore": "Risveglio: tu {mio}/{soglia} · {nome} {suo}/{soglia}",
+      "pronto": "Risveglio pronto"
+    },
+    "pendScambioSubito": "{nome} subito: scambio {a} ↔ {b} (+{costo} energia)"
   }
 }

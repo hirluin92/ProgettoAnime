@@ -186,10 +186,10 @@ export default function DuelloBoard({
           tipo: az.forma,
           nome: az.nome ?? az.forma,
           effetto: az.effetto ?? "-",
-          preavviso: true,
+          preavviso: !!az.preavviso,
           uid: pannello,
           corsia: corsiaUid(stato, pannello) ?? 0,
-          costo: 0,
+          costo: az.preavviso ? 0 : az.costo,
           scambio: [a, b],
         });
       setScambio(null);
@@ -641,7 +641,9 @@ export default function DuelloBoard({
                       <>
                         <button
                           className="btn min-h-9 px-2 text-xs"
-                          onClick={() => scegli(corsiaUid(stato, a.uid) ?? 0, 0)}
+                          onClick={() =>
+                            scegli(corsiaUid(stato, a.uid) ?? 0, a.preavviso ? 0 : a.costo)
+                          }
                           data-testid={`${a.forma}-solo`}
                         >
                           {it.prova.soloTrasformazione}
@@ -743,26 +745,47 @@ export default function DuelloBoard({
           {forma && (
             <div className="flex items-center justify-between gap-2" data-testid="forma-scelta">
               <p className="text-xs font-black text-[#ffd21f]">
-                {forma.scambio
-                  ? fmt(it.prova.pendScambio, {
+                {forma.scambio && !forma.preavviso
+                  ? fmt(it.prova.pendScambioSubito, {
                       nome: forma.nome,
                       a: nomeUid(stato, forma.scambio[0]),
                       b: nomeUid(stato, forma.scambio[1]),
+                      costo: forma.costo,
                     })
-                  : forma.preavviso
-                    ? fmt(it.prova.pendAnnuncio, { nome: forma.nome })
-                    : forma.effetto === "salto"
-                      ? fmt(it.prova.pendSalto, {
-                          nome: forma.nome,
-                          n: forma.corsia + 1,
-                          costo: forma.costo,
-                        })
-                      : fmt(it.prova.pendForma, { nome: forma.nome, costo: forma.costo })}
+                  : forma.scambio
+                    ? fmt(it.prova.pendScambio, {
+                        nome: forma.nome,
+                        a: nomeUid(stato, forma.scambio[0]),
+                        b: nomeUid(stato, forma.scambio[1]),
+                      })
+                    : forma.preavviso
+                      ? fmt(it.prova.pendAnnuncio, { nome: forma.nome })
+                      : forma.effetto === "salto"
+                        ? fmt(it.prova.pendSalto, {
+                            nome: forma.nome,
+                            n: forma.corsia + 1,
+                            costo: forma.costo,
+                          })
+                        : fmt(it.prova.pendForma, { nome: forma.nome, costo: forma.costo })}
               </p>
               <button className="btn min-h-9 px-2 text-xs" onClick={() => setForma(null)}>
                 {it.prova.annulla}
               </button>
             </div>
+          )}
+          {stato.risveglio && (
+            <p className="text-xs font-bold" data-testid="risveglio">
+              {fmt(it.prova.risveglio.contatore, {
+                // il motore conta tutto (dato per la prova); qui basta arrivare alla soglia
+                mio: Math.min(stato.risveglio.punti[0], stato.risveglio.soglia),
+                suo: Math.min(stato.risveglio.punti[1], stato.risveglio.soglia),
+                soglia: stato.risveglio.soglia,
+                nome: avversario,
+              })}
+              {stato.risveglio.punti[0] >= stato.risveglio.soglia && (
+                <span className="ml-2 text-[#ffd21f]">{it.prova.risveglio.pronto}</span>
+              )}
+            </p>
           )}
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center text-sm font-black" data-testid="duello-energia">

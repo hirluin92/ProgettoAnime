@@ -1525,6 +1525,25 @@
       "title": "RaidView",
       "type": "object"
     },
+    "RisveglioView": {
+      "description": "Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale).",
+      "properties": {
+        "soglia": {
+          "title": "Soglia",
+          "type": "integer"
+        },
+        "punti": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Punti",
+          "type": "array"
+        }
+      },
+      "required": ["soglia", "punti"],
+      "title": "RisveglioView",
+      "type": "object"
+    },
     "RoomArena": {
       "properties": {
         "id": {
@@ -1946,6 +1965,16 @@
           "title": "Tecniche",
           "type": "boolean"
         },
+        "risveglio": {
+          "default": false,
+          "title": "Risveglio",
+          "type": "boolean"
+        },
+        "risveglio_soglia": {
+          "default": 0,
+          "title": "Risveglio Soglia",
+          "type": "integer"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -1986,6 +2015,8 @@
         "serie_tipo",
         "serie",
         "tecniche",
+        "risveglio",
+        "risveglio_soglia",
         "streamer_channel",
         "server_time"
       ],
@@ -2361,6 +2392,17 @@
             }
           ],
           "default": null
+        },
+        "risveglio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RisveglioView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2384,7 +2426,8 @@
         "preavvisi",
         "azioni",
         "tecniche",
-        "tecnica"
+        "tecnica",
+        "risveglio"
       ],
       "title": "StatoView",
       "type": "object"
