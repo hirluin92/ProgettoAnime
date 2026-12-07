@@ -18,3 +18,15 @@ Per ogni partita, una riga per voce (basta una frase):
 Alla fine: **avete scelto la rivincita senza che nessuno ve lo chiedesse?** Sì / No
 
 È una prova di comprensione, non di bilanciamento: servono le frasi, non i numeri.
+
+## Dopo il punto 2: le tre strade di Luffy (quando sarà online)
+In lobby ognuno sceglie il suo Luffy. Stessi sette compagni, poi rivincita (lati invertiti):
+
+| Partita | Anna | Bruno |
+| --- | --- | --- |
+| 1 | Luffy base | Gear 5 dalla mano |
+| 2 (rivincita) | Gear 5 dalla mano | Luffy base |
+| 3 | Gear 4 dalla mano (+ una comune da 1) | Gear 5 dalla mano |
+| 4 (rivincita) | Gear 5 dalla mano | Gear 4 dalla mano |
+
+Per ogni partita: **in che turno e perché** avete giocato o trasformato Luffy, e se a posteriori un'altra strada sarebbe stata meglio. La domanda è se ognuna delle tre ha almeno una situazione in cui la scegliereste.

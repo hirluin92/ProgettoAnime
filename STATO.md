@@ -291,3 +291,15 @@ Dalla Revisione 5 di «Inkiri. Abilità e trasformazioni» (docx del committente
 - Test: `test_porzione_vale_anche_all_ultimo_turno`, `test_il_racconto_non_consuma_il_turno_dopo`.
 - `PROVA_DUELLO_SCHEDA.md`: la scheda da compilare durante la partita fra amici.
 - Prossimo passo del piano: punto 2 (Luffy base evolvibile oppure forma giocata direttamente dalla mano). Va proposto e confermato prima di cominciare.
+
+## Milestone 46 — Le due strade per la forma (branch `milestone/46-forme-due-strade`, piano del Duello punto 2)
+Confermato dal committente il 2026-12-07: costi diretti 5 e 6, Gear 5 diretto a potenza 10 (da collaudare), scambio solo per il Gear 5 annunciato.
+- **Scheda generica** (`backend/app/duello/prova.py`): `Famiglia(base, costo, potenza, forme)` e `Forma(id, azione, dal_turno, supplemento, preavviso, potenza_evoluta, effetto_evoluzione, costo_diretto, potenza_diretta, effetto_diretto)`. Il motore legge solo da qui (`AZIONI`, `FORME`, `FAMIGLIA_DI`): per Goku, Vegeta e Naruto basta aggiungere una voce a `FAMIGLIE` (e, se serve un effetto nuovo oltre «salto»/«scambio», implementarlo una volta in `_movimenti`).
+- Luffy: base 3/4 (evolve: Gear 4 +2 → 8 con salto; Gear 5 annunciato, +3 il turno dopo → 7 con scambio). Gear 4 diretto 5/8 dal turno 4, Gear 5 diretto 6/10 dal turno 5: entrano già trasformati, senza salto, preavviso né scambio; il rivale non vede nulla prima della rivelazione.
+- `carta_prova` dà la versione diretta (dalla mano), `carta_evoluta` quella raggiunta sul campo; l'evento «forma» mostra la scheda evoluta. Gli id sono quelli della collezione; `Preavviso.forma` dice quale forma è annunciata.
+- **Formato**: una sola versione per famiglia (`conflitti`, con la spiegazione); `adatta(ids, tieni, sostituti)` dà una copia valida da 8 carte senza toccare il mazzo originale. Oggi le stanze di prova usano solo i mazzi pronti: `adatta` serve quando si potranno portare i mazzi salvati.
+- **Lobby**: ognuno sceglie il suo Luffy (messaggio `versione_prova`, `Room.versioni_prova`); l'altro lo vede; la scelta resta al giocatore anche quando la rivincita inverte i mazzi.
+- Controllati: legami dopo la trasformazione (usano `base_id`), nessun secondo ingresso, possesso/rarità/costo dei mazzi pronti con ogni versione. La riconnessione non è stata riprovata in questa milestone (la scelta sta nella stanza, come i mazzi: dovrebbe reggere, da verificare).
+- **Accettazione** (`tests/test_duello_forme.py`): tre posizioni al turno 6, una per strada, verificate anche a lati invertiti. Il Gear 5 diretto è la scelta migliore solo dove conta il posto (Arena di ghiaccio con un solo posto libero): altrove Gear 4 + una comune da 1 fa gli stessi 10 punti con due carte. Da osservare nelle partite vere.
+- Verificato nel browser in due finestre: scelta in lobby vista dall'altro, Gear 5 annunciato visto dal rivale, Gear 5 diretto a 6 energie e potenza 10 senza annuncio.
+- Non ancora online: il committente voleva tenere online il punto 1 per la partita fra amici. Dopo il merge: Manual Deploy su Render.
