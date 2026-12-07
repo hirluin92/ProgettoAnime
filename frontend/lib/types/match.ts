@@ -33,6 +33,8 @@ export type Gruppi = string[];
 export type Costo = number;
 export type Forma = string | null;
 export type BaseId = string | null;
+export type DuelloCosto = number | null;
+export type DuelloPotenza = number | null;
 export type BonusMissione = number;
 export type BonusAtk = number;
 export type BonusHp = number;
@@ -144,6 +146,8 @@ export interface Character {
   costo: Costo;
   forma: Forma;
   base_id: BaseId;
+  duello_costo: DuelloCosto;
+  duello_potenza: DuelloPotenza;
 }
 export interface Mossa {
   nome: Nome2;

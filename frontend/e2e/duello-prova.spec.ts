@@ -36,6 +36,11 @@ test("Duello sperimentale: mazzi pronti, segnale visto dal rivale, mosse in due 
   await page.getByTestId("inverti-mazzi").click();
   await expect(guest.page.getByTestId("mazzo-ciurma-di")).toContainText("Anna");
 
+  // ognuno sceglie il suo Luffy: l'ospite prende Gear 5 dalla mano, l'host lo vede
+  await guest.page.getByTestId("versione-monkey-d-luffy--gear-5").click();
+  await expect(page.getByTestId("versione-presidio")).toContainText("Gear 5 dalla mano");
+  await expect(page.getByTestId("versioni-ciurma")).toBeVisible();
+
   await page.getByTestId("avvia").click();
   for (const p of [page, guest.page]) await expect(p.getByTestId("duello-gioco")).toBeVisible();
 

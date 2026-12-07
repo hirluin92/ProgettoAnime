@@ -39,6 +39,9 @@ class Character(Model):
     # Forme alternative (V3): stesso personaggio, scheda diversa
     forma: str | None = None
     base_id: str | None = None
+    # Scheda del Duello (milestone 56, da duello.json): separata dal voto
+    duello_costo: int | None = None
+    duello_potenza: int | None = None
 
 
 class Duo(Model):

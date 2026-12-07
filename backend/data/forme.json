@@ -61,21 +61,6 @@
   "arch": "BRU"
  },
  {
-  "base": "freezer",
-  "slug": "golden",
-  "forma": "Golden Freezer",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Death Ball Dorata",
-   "effetto": "aoe"
-  },
-  "passiva": {
-   "nome": "Armatura Aurea",
-   "effetto": "armor"
-  },
-  "costo_delta": 1
- },
- {
   "base": "trunks",
   "slug": "super-saiyan",
   "forma": "Super Saiyan",
@@ -458,36 +443,6 @@
   "costo_delta": 1
  },
  {
-  "base": "natsu-dragneel",
-  "slug": "dragon-force",
-  "forma": "Dragon Force",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Pugno Fiamma Esplosiva",
-   "effetto": "strike"
-  },
-  "passiva": {
-   "nome": "Forza del Drago",
-   "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
-  "base": "erza-scarlet",
-  "slug": "armatura-purgatorio",
-  "forma": "Armatura Purgatorio",
-  "rating_delta": 2,
-  "mossa": {
-   "nome": "Lama Infuocata",
-   "effetto": "multi"
-  },
-  "passiva": {
-   "nome": "Armatura Purgatorio",
-   "effetto": "armor"
-  },
-  "costo_delta": 1
- },
- {
   "base": "asta",
   "slug": "demone",
   "forma": "Forma Demone",
@@ -499,21 +454,6 @@
   "passiva": {
    "nome": "Forma Demone",
    "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
-  "base": "denji",
-  "slug": "chainsaw-man",
-  "forma": "Chainsaw Man",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Demone Motosega",
-   "effetto": "multi"
-  },
-  "passiva": {
-   "nome": "Rigenerazione Infernale",
-   "effetto": "regen"
   },
   "costo_delta": 1
  },
@@ -578,21 +518,6 @@
   "costo_delta": 1
  },
  {
-  "base": "meliodas",
-  "slug": "assalto",
-  "forma": "Modalità Assalto",
-  "rating_delta": 3,
-  "mossa": {
-   "nome": "Hellblaze Finale",
-   "effetto": "strike"
-  },
-  "passiva": {
-   "nome": "Furia Demoniaca",
-   "effetto": "rage"
-  },
-  "costo_delta": 1
- },
- {
   "base": "shinra-kusakabe",
   "slug": "adolla",
   "forma": "Adolla Burst",
@@ -606,5 +531,290 @@
    "effetto": "firststrike"
   },
   "costo_delta": 1
+ },
+ {
+  "base": "son-goku",
+  "slug": "super-saiyan-3",
+  "forma": "Super Saiyan 3",
+  "rating_delta": 0,
+  "mossa": {
+   "nome": "Kamehameha Super Saiyan 3",
+   "effetto": "pierce"
+  },
+  "passiva": {
+   "nome": "Energia Instabile",
+   "effetto": "crit"
+  },
+  "costo_delta": 0
+ },
+ {
+  "base": "son-goku",
+  "slug": "super-saiyan-god",
+  "forma": "Super Saiyan God",
+  "rating_delta": 1,
+  "mossa": {
+   "nome": "Pugno Divino",
+   "effetto": "pierce"
+  },
+  "passiva": {
+   "nome": "Ki Divino",
+   "effetto": "regen"
+  },
+  "costo_delta": 1
+ },
+ {
+  "base": "vegeta",
+  "slug": "majin",
+  "forma": "Majin Vegeta",
+  "rating_delta": 0,
+  "mossa": {
+   "nome": "Esplosione Finale",
+   "effetto": "aoe"
+  },
+  "passiva": {
+   "nome": "Marchio di Babidi",
+   "effetto": "laststand"
+  },
+  "costo_delta": 0
+ },
+ {
+  "base": "vegeta",
+  "slug": "ultra-ego",
+  "forma": "Ultra Ego",
+  "rating_delta": 3,
+  "mossa": {
+   "nome": "Colpo Distruttore",
+   "effetto": "drain"
+  },
+  "passiva": {
+   "nome": "Più colpi, più forza",
+   "effetto": "rage"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "son-gohan",
+  "slug": "mistico",
+  "forma": "Gohan Mistico",
+  "rating_delta": 3,
+  "mossa": {
+   "nome": "Colpo del Potenziale",
+   "effetto": "pierce"
+  },
+  "passiva": {
+   "nome": "Potenziale Liberato",
+   "effetto": "firststrike"
+  },
+  "costo_delta": 1
+ },
+ {
+  "base": "son-gohan",
+  "slug": "super-saiyan-2",
+  "forma": "Super Saiyan 2",
+  "rating_delta": 2,
+  "mossa": {
+   "nome": "Kamehameha Padre e Figlio",
+   "effetto": "snipe"
+  },
+  "passiva": {
+   "nome": "Rabbia Esplosa",
+   "effetto": "rage"
+  },
+  "costo_delta": 0
+ },
+ {
+  "base": "trunks",
+  "slug": "super-saiyan-rage",
+  "forma": "Super Saiyan Rage",
+  "rating_delta": 5,
+  "mossa": {
+   "nome": "Spada della Speranza",
+   "effetto": "strike"
+  },
+  "passiva": {
+   "nome": "Rabbia del Futuro",
+   "effetto": "crit"
+  },
+  "costo_delta": 1
+ },
+ {
+  "base": "naruto-uzumaki",
+  "slug": "sei-sentieri",
+  "forma": "Modalità dei Sei Sentieri",
+  "rating_delta": 5,
+  "mossa": {
+   "nome": "Rasenshuriken dei Sei Sentieri",
+   "effetto": "aoe"
+  },
+  "passiva": {
+   "nome": "Chakra dei Sei Sentieri",
+   "effetto": "aura_atk"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "sasuke-uchiha",
+  "slug": "segno-maledetto",
+  "forma": "Segno Maledetto",
+  "rating_delta": -3,
+  "mossa": {
+   "nome": "Chidori Nagashi",
+   "effetto": "stun"
+  },
+  "passiva": {
+   "nome": "Sigillo del Cielo",
+   "effetto": "rage"
+  },
+  "costo_delta": -1
+ },
+ {
+  "base": "kakashi-hatake",
+  "slug": "susanoo-perfetto",
+  "forma": "Susanoo Perfetto",
+  "rating_delta": 6,
+  "mossa": {
+   "nome": "Kamui Raikiri",
+   "effetto": "snipe"
+  },
+  "passiva": {
+   "nome": "Occhi di Obito",
+   "effetto": "armor"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "madara-uchiha",
+  "slug": "dieci-code",
+  "forma": "Jinchūriki del Dieci Code",
+  "rating_delta": 3,
+  "mossa": {
+   "nome": "Tsukuyomi Infinito",
+   "effetto": "debuff"
+  },
+  "passiva": {
+   "nome": "Rinne Sharingan",
+   "effetto": "armor"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "monkey-d-luffy",
+  "slug": "gear-2",
+  "forma": "Gear 2",
+  "rating_delta": -4,
+  "mossa": {
+   "nome": "Jet Gatling",
+   "effetto": "multi"
+  },
+  "passiva": {
+   "nome": "Velocità Jet",
+   "effetto": "firststrike"
+  },
+  "costo_delta": -2
+ },
+ {
+  "base": "monkey-d-luffy",
+  "slug": "gear-3",
+  "forma": "Gear 3",
+  "rating_delta": -3,
+  "mossa": {
+   "nome": "Gigant Pistol",
+   "effetto": "strike"
+  },
+  "passiva": {
+   "nome": "Ossa Giganti",
+   "effetto": "regen"
+  },
+  "costo_delta": -1
+ },
+ {
+  "base": "roronoa-zoro",
+  "slug": "asura",
+  "forma": "Asura",
+  "rating_delta": 2,
+  "mossa": {
+   "nome": "Asura Makyusen",
+   "effetto": "aoe"
+  },
+  "passiva": {
+   "nome": "Spirito Demoniaco",
+   "effetto": "firststrike"
+  },
+  "costo_delta": 1
+ },
+ {
+  "base": "ichigo-kurosaki",
+  "slug": "mugetsu",
+  "forma": "Getsuga Tenshō finale",
+  "rating_delta": 4,
+  "mossa": {
+   "nome": "Mugetsu",
+   "effetto": "execute"
+  },
+  "passiva": {
+   "nome": "Ultimo Getsuga",
+   "effetto": "laststand"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "ichigo-kurosaki",
+  "slug": "fullbring",
+  "forma": "Fullbring",
+  "rating_delta": -3,
+  "mossa": {
+   "nome": "Getsuga del Fullbring",
+   "effetto": "strike"
+  },
+  "passiva": {
+   "nome": "Badge da Sostituto",
+   "effetto": "energy"
+  },
+  "costo_delta": -1
+ },
+ {
+  "base": "natsu-dragneel",
+  "slug": "fuoco-fulmine",
+  "forma": "Drago di fuoco e fulmine",
+  "rating_delta": 1,
+  "mossa": {
+   "nome": "Ruggito di fuoco e fulmine",
+   "effetto": "snipe"
+  },
+  "passiva": {
+   "nome": "Fulmine di Laxus",
+   "effetto": "firststrike"
+  },
+  "costo_delta": 1
+ },
+ {
+  "base": "natsu-dragneel",
+  "slug": "end",
+  "forma": "END",
+  "rating_delta": 3,
+  "mossa": {
+   "nome": "Fiamma di Etherious",
+   "effetto": "drain"
+  },
+  "passiva": {
+   "nome": "Libro di END",
+   "effetto": "regen"
+  },
+  "costo_delta": 2
+ },
+ {
+  "base": "meliodas",
+  "slug": "re-dei-demoni",
+  "forma": "Re dei demoni",
+  "rating_delta": 4,
+  "mossa": {
+   "nome": "Rivoluzione Infernale",
+   "effetto": "debuff"
+  },
+  "passiva": {
+   "nome": "Potere del Re",
+   "effetto": "armor"
+  },
+  "costo_delta": 2
  }
 ]

@@ -25,6 +25,19 @@ export interface AlbumOut {
   };
 }
 
+/** Duello sperimentale: come entra un mazzo salvato nel formato di prova (anteprima). */
+export interface AdattamentoProva {
+  nome: string;
+  originale: string[];
+  carte: CartaView[];
+  conflitti: string[];
+  versioni: string[];
+  tenuta: string | null;
+  tolte: string[];
+  aggiunte: string[];
+  nomi: Record<string, string>;
+}
+
 /** Quanto pesa un mazzo rispetto ai tetti (per mostrarlo mentre lo si compone). */
 export function riepilogoMazzo(carte: AlbumCarta[], ids: string[]) {
   const per = new Map(carte.map((c) => [c.carta.id, c]));

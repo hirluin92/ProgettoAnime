@@ -8,7 +8,8 @@ import { AffinityChip, AffinityLegend } from "@/components/draft/Affinity";
 import it from "@/i18n/it.json";
 import { fmt } from "@/components/duello/DuelloBoard";
 import { potenza, toneOf } from "@/lib/draft";
-import { potenzaCostoDaVoto } from "@/lib/duello";
+import { schedaDuello } from "@/lib/duello";
+import type { Character } from "@/lib/types/server";
 import { ROLES, type RoomView } from "@/lib/messages";
 import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
@@ -16,8 +17,8 @@ import { TimerRing } from "./Countdown";
 import { TONE_CLASS } from "@/components/draft/Affinity";
 
 /** Quanto costa e quanto vale la carta nel Duello a corsie. */
-function CostoDuello({ rating, corto }: { rating: number; corto?: boolean }) {
-  const v = potenzaCostoDaVoto(rating);
+function CostoDuello({ character, corto }: { character: Character; corto?: boolean }) {
+  const v = schedaDuello(character);
   return (
     <span className="flex flex-wrap items-center justify-center gap-x-1.5 text-xs font-bold">
       <span className="text-[#ffd21f]">
@@ -123,7 +124,7 @@ export default function SpecchioView({
                 } ${on ? "z-20 -translate-y-3 scale-105 outline outline-[3px] outline-offset-2 outline-carta" : ""}`}
               >
                 <CharacterCard character={c.character} fluid />
-                {duello && <CostoDuello rating={c.character.rating} />}
+                {duello && <CostoDuello character={c.character} />}
                 {taken && owner && (
                   <span className="chip text-gold">
                     {it.specchio.scelta.replace("{nome}", owner)}
@@ -152,7 +153,7 @@ export default function SpecchioView({
                     {mazzo(p).map((c) => (
                       <li key={c.id} className="grid min-w-0 gap-1" data-testid="spec-mazzo-carta">
                         <CharacterCard character={c} fluid />
-                        <CostoDuello rating={c.rating} corto />
+                        <CostoDuello character={c} corto />
                       </li>
                     ))}
                   </ul>

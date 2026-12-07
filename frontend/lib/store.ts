@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type {
+  BasiAggiornamento,
   DuelloAggiornamento,
   PlayerView,
   QuizEsito,
@@ -14,6 +15,8 @@ interface RoomStore {
   tournament: TournamentView | null;
   /** il tuo duello in corso (messaggio privato), con gli eventi dell'ultimo turno */
   duello: DuelloAggiornamento | null;
+  /** il tuo Duello a basi in corso (messaggio privato) */
+  basi: BasiAggiornamento | null;
   /** esito della tua ultima risposta al quiz (con l'istante di arrivo) */
   quizEsito: (QuizEsito & { at: number }) | null;
   /** missione segreta (messaggio privato) */
@@ -39,6 +42,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
   me: null,
   tournament: null,
   duello: null,
+  basi: null,
   quizEsito: null,
   mission: null,
   status: "idle",
@@ -54,6 +58,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
       me: null,
       tournament: null,
       duello: null,
+      basi: null,
       quizEsito: null,
       mission: null,
       feed: [],
@@ -78,6 +83,9 @@ export const useRoom = create<RoomStore>((set, get) => ({
         return;
       case "duello":
         set({ duello: m, offset: m.now - Date.now() / 1000 });
+        return;
+      case "basi":
+        set({ basi: m, offset: m.now - Date.now() / 1000 });
         return;
       case "quiz_esito":
         set({ quizEsito: { ...m, at: Date.now() } });

@@ -149,6 +149,30 @@
           ],
           "default": null,
           "title": "Base Id"
+        },
+        "duello_costo": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duello Costo"
+        },
+        "duello_potenza": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duello Potenza"
         }
       },
       "required": [
@@ -165,7 +189,9 @@
         "gruppi",
         "costo",
         "forma",
-        "base_id"
+        "base_id",
+        "duello_costo",
+        "duello_potenza"
       ],
       "title": "Character",
       "type": "object"

@@ -1,5 +1,23 @@
 {
   "$defs": {
+    "AreneProva": {
+      "description": "Duello sperimentale, in lobby (host): arene trasformabili (upgrade C).",
+      "properties": {
+        "type": {
+          "const": "arene_prova",
+          "default": "arene_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attive": {
+          "title": "Attive",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attive"],
+      "title": "AreneProva",
+      "type": "object"
+    },
     "AssignRole": {
       "properties": {
         "type": {
@@ -34,6 +52,54 @@
       "title": "Ban",
       "type": "object"
     },
+    "BasiPiano": {
+      "description": "Duello a basi: il mio piano del turno (segreto fino alla risoluzione).",
+      "properties": {
+        "type": {
+          "const": "basi_piano",
+          "default": "basi_piano",
+          "title": "Type",
+          "type": "string"
+        },
+        "schiera": {
+          "items": {
+            "$ref": "#/$defs/SchieraIn"
+          },
+          "maxItems": 7,
+          "title": "Schiera",
+          "type": "array"
+        },
+        "ordini": {
+          "items": {
+            "$ref": "#/$defs/OrdineIn"
+          },
+          "maxItems": 2,
+          "title": "Ordini",
+          "type": "array"
+        }
+      },
+      "required": ["type", "schiera", "ordini"],
+      "title": "BasiPiano",
+      "type": "object"
+    },
+    "BasiProva": {
+      "description": "Duello sperimentale, in lobby (host): Duello a basi al posto delle corsie (milestone 62).",
+      "properties": {
+        "type": {
+          "const": "basi_prova",
+          "default": "basi_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attivo": {
+          "title": "Attivo",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attivo"],
+      "title": "BasiProva",
+      "type": "object"
+    },
     "Bid": {
       "properties": {
         "type": {
@@ -49,6 +115,44 @@
       },
       "required": ["type", "amount"],
       "title": "Bid",
+      "type": "object"
+    },
+    "CambioMercato": {
+      "description": "Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno\n(entrambi None). Vale anche come \u00abpronto per la partita dopo\u00bb.",
+      "properties": {
+        "type": {
+          "const": "cambio_mercato",
+          "default": "cambio_mercato",
+          "title": "Type",
+          "type": "string"
+        },
+        "tolta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tolta"
+        },
+        "presa": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Presa"
+        }
+      },
+      "required": ["type", "tolta", "presa"],
+      "title": "CambioMercato",
       "type": "object"
     },
     "DuelloMosse": {
@@ -104,6 +208,67 @@
       "title": "Join",
       "type": "object"
     },
+    "MazzoBasi": {
+      "description": "Duello a basi, in lobby: il mio mazzo pronto.",
+      "properties": {
+        "type": {
+          "const": "mazzo_basi",
+          "default": "mazzo_basi",
+          "title": "Type",
+          "type": "string"
+        },
+        "mazzo": {
+          "title": "Mazzo",
+          "type": "string"
+        }
+      },
+      "required": ["type", "mazzo"],
+      "title": "MazzoBasi",
+      "type": "object"
+    },
+    "MazzoProprio": {
+      "description": "Duello sperimentale, in lobby: gioco con un mio mazzo salvato (adattato al formato:\nuna versione per famiglia; l'originale resta com'\u00e8). `indice` None: torno al mazzo pronto.",
+      "properties": {
+        "type": {
+          "const": "mazzo_proprio",
+          "default": "mazzo_proprio",
+          "title": "Type",
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "",
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "indice": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indice"
+        },
+        "tieni": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tieni"
+        }
+      },
+      "required": ["type", "profile_id", "indice", "tieni"],
+      "title": "MazzoProprio",
+      "type": "object"
+    },
     "MossaIn": {
       "properties": {
         "carta": {
@@ -125,6 +290,58 @@
       },
       "required": ["carta", "corsia", "opzione"],
       "title": "MossaIn",
+      "type": "object"
+    },
+    "OrdineIn": {
+      "properties": {
+        "tipo": {
+          "enum": ["attacca", "difendi", "schiva", "sposta", "passa", "ritirata"],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "bersaglio": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bersaglio"
+        },
+        "corsia": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Corsia"
+        },
+        "posto": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Posto"
+        }
+      },
+      "required": ["tipo", "uid", "bersaglio", "corsia", "posto"],
+      "title": "OrdineIn",
       "type": "object"
     },
     "Pass": {
@@ -240,6 +457,24 @@
       },
       "required": ["type", "risposta_id", "tipo"],
       "title": "QuizRisposta",
+      "type": "object"
+    },
+    "RisveglioProva": {
+      "description": "Duello sperimentale, in lobby (host): le forme annunciate si conquistano perdendo corsie\n(upgrade B) invece che col preavviso.",
+      "properties": {
+        "type": {
+          "const": "risveglio_prova",
+          "default": "risveglio_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attivo": {
+          "title": "Attivo",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attivo"],
+      "title": "RisveglioProva",
       "type": "object"
     },
     "Rivincita": {
@@ -433,6 +668,44 @@
       "title": "RoomSettings",
       "type": "object"
     },
+    "SchieraIn": {
+      "properties": {
+        "carta": {
+          "title": "Carta",
+          "type": "string"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "posto": {
+          "title": "Posto",
+          "type": "integer"
+        }
+      },
+      "required": ["carta", "corsia", "posto"],
+      "title": "SchieraIn",
+      "type": "object"
+    },
+    "SerieProva": {
+      "description": "Duello sperimentale, in lobby (host): partita singola o serie al meglio delle tre,\na mazzi fissi oppure con il mercato fra una partita e l'altra.",
+      "properties": {
+        "type": {
+          "const": "serie_prova",
+          "default": "serie_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "tipo": {
+          "enum": ["singola", "fissi", "mercato"],
+          "title": "Tipo",
+          "type": "string"
+        }
+      },
+      "required": ["type", "tipo"],
+      "title": "SerieProva",
+      "type": "object"
+    },
     "Spectate": {
       "properties": {
         "type": {
@@ -446,6 +719,24 @@
       "title": "Spectate",
       "type": "object"
     },
+    "StaffettaProva": {
+      "description": "Duello sperimentale, in lobby (host): staffetta due contro due (upgrade E).",
+      "properties": {
+        "type": {
+          "const": "staffetta_prova",
+          "default": "staffetta_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attiva": {
+          "title": "Attiva",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attiva"],
+      "title": "StaffettaProva",
+      "type": "object"
+    },
     "Start": {
       "properties": {
         "type": {
@@ -457,6 +748,24 @@
       },
       "required": ["type"],
       "title": "Start",
+      "type": "object"
+    },
+    "TecnicheProva": {
+      "description": "Duello sperimentale, in lobby (host): attiva o spegne le tecniche dichiarate e finte.",
+      "properties": {
+        "type": {
+          "const": "tecniche_prova",
+          "default": "tecniche_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "attive": {
+          "title": "Attive",
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attive"],
+      "title": "TecnicheProva",
       "type": "object"
     },
     "UpdateSettings": {
@@ -474,24 +783,53 @@
       "required": ["type", "settings"],
       "title": "UpdateSettings",
       "type": "object"
+    },
+    "VersioneProva": {
+      "description": "Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto\n(es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano).",
+      "properties": {
+        "type": {
+          "const": "versione_prova",
+          "default": "versione_prova",
+          "title": "Type",
+          "type": "string"
+        },
+        "carta": {
+          "title": "Carta",
+          "type": "string"
+        }
+      },
+      "required": ["type", "carta"],
+      "title": "VersioneProva",
+      "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
+      "arene_prova": "#/$defs/AreneProva",
       "assign_role": "#/$defs/AssignRole",
       "ban": "#/$defs/Ban",
+      "basi_piano": "#/$defs/BasiPiano",
+      "basi_prova": "#/$defs/BasiProva",
       "bid": "#/$defs/Bid",
+      "cambio_mercato": "#/$defs/CambioMercato",
       "duello_mosse": "#/$defs/DuelloMosse",
       "join": "#/$defs/Join",
+      "mazzo_basi": "#/$defs/MazzoBasi",
+      "mazzo_proprio": "#/$defs/MazzoProprio",
       "pass": "#/$defs/Pass",
       "pick": "#/$defs/Pick",
       "plan": "#/$defs/Plan",
       "quiz_lobby": "#/$defs/QuizLobby",
       "quiz_risposta": "#/$defs/QuizRisposta",
+      "risveglio_prova": "#/$defs/RisveglioProva",
       "rivincita": "#/$defs/Rivincita",
+      "serie_prova": "#/$defs/SerieProva",
       "spectate": "#/$defs/Spectate",
+      "staffetta_prova": "#/$defs/StaffettaProva",
       "start": "#/$defs/Start",
-      "update_settings": "#/$defs/UpdateSettings"
+      "tecniche_prova": "#/$defs/TecnicheProva",
+      "update_settings": "#/$defs/UpdateSettings",
+      "versione_prova": "#/$defs/VersioneProva"
     },
     "propertyName": "type"
   },
@@ -534,6 +872,39 @@
     },
     {
       "$ref": "#/$defs/Rivincita"
+    },
+    {
+      "$ref": "#/$defs/VersioneProva"
+    },
+    {
+      "$ref": "#/$defs/MazzoProprio"
+    },
+    {
+      "$ref": "#/$defs/SerieProva"
+    },
+    {
+      "$ref": "#/$defs/TecnicheProva"
+    },
+    {
+      "$ref": "#/$defs/RisveglioProva"
+    },
+    {
+      "$ref": "#/$defs/AreneProva"
+    },
+    {
+      "$ref": "#/$defs/StaffettaProva"
+    },
+    {
+      "$ref": "#/$defs/BasiProva"
+    },
+    {
+      "$ref": "#/$defs/MazzoBasi"
+    },
+    {
+      "$ref": "#/$defs/BasiPiano"
+    },
+    {
+      "$ref": "#/$defs/CambioMercato"
     },
     {
       "$ref": "#/$defs/UpdateSettings"

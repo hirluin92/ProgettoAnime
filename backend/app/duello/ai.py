@@ -6,6 +6,7 @@ carte che potrebbe avere (`pool`), così non bara.
 
 import random
 
+from . import prova as P
 from .carte import Carta
 from .motore import (
     CORSIE,
@@ -14,9 +15,11 @@ from .motore import (
     Mossa,
     Stato,
     altro,
+    arena_da_scegliere,
     costo_in,
     energia,
     gioca_turno,
+    mano_giocabile,
     totali,
 )
 
@@ -33,7 +36,7 @@ def _liberi(stato: Stato, lato: int, nuove: list[int]) -> list[int]:
 
 
 def mosse_casuali(stato: Stato, lato: int, rng: random.Random) -> list[Mossa]:
-    mano = list(stato.lati[lato].mano)
+    mano = mano_giocabile(stato, lato)
     rng.shuffle(mano)
     budget = energia(stato, lato)
     nuove = [0] * CORSIE
@@ -44,7 +47,7 @@ def mosse_casuali(stato: Stato, lato: int, rng: random.Random) -> list[Mossa]:
         corsie = [c for c in range(CORSIE) if _liberi(stato, lato, nuove)[c] > 0]
         rng.shuffle(corsie)
         for c in corsie:
-            costo = costo_in(stato, carta, c)
+            costo = costo_in(stato, carta, c, lato)
             if costo <= budget:
                 mosse.append((carta.id, c))
                 budget -= costo
@@ -73,7 +76,9 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
     """Spende l'energia mettendo ogni carta dove migliora di più il quadro delle corsie."""
     budget = energia(stato, lato)
     nuove = [0] * CORSIE
-    mano = sorted(stato.lati[lato].mano, key=lambda c: (-c.potenza / c.costo, -c.potenza, c.id))
+    mano = sorted(
+        mano_giocabile(stato, lato), key=lambda c: (-c.potenza / c.costo, -c.potenza, c.id)
+    )
     mosse: list[Mossa] = []
     # il quadro con le carte già scelte in questo turno (approssimato inserendole davvero)
     s = stato.copia()
@@ -86,7 +91,7 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
             for c in range(CORSIE):
                 if _liberi(stato, lato, nuove)[c] <= 0:
                     continue
-                costo = costo_in(stato, carta, c)
+                costo = costo_in(stato, carta, c, lato)
                 if costo > budget:
                     continue
                 guadagno = _prova(s, lato, carta, c) - base
@@ -98,11 +103,14 @@ def mosse_euristiche(stato: Stato, lato: int, rng: random.Random | None = None) 
             break
         _, carta, c = migliore
         mosse.append((carta.id, c))
-        budget -= costo_in(stato, carta, c)
+        budget -= costo_in(stato, carta, c, lato)
         nuove[c] += 1
         rimaste.remove(carta)
         uid += 1
         s.corsie[c][lato].append(Istanza(uid=uid, carta=carta, lato=lato, corsia=c, turno=s.turno))
+    if arena_da_scegliere(stato, lato):  # upgrade C: centro saldo → porto, altrimenti ponte
+        t = totali(stato)[P.CENTRO]
+        mosse.append((f"!arena|{1 if t[lato] - t[altro(lato)] >= 3 else 0}", P.CENTRO))
     return mosse
 
 
@@ -147,8 +155,8 @@ def mosse_simulate(
     for c in range(CORSIE):
         piano: list[Mossa] = []
         budget = energia(stato, lato)
-        for carta in sorted(stato.lati[lato].mano, key=lambda x: -x.potenza):
-            costo = costo_in(stato, carta, c)
+        for carta in sorted(mano_giocabile(stato, lato), key=lambda x: -x.potenza):
+            costo = costo_in(stato, carta, c, lato)
             if costo <= budget and len(piano) + len(stato.corsie[c][lato]) < POSTI:
                 piano.append((carta.id, c))
                 budget -= costo

@@ -14,27 +14,32 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.data_loader import load_characters, load_forms, load_ruleset
+from app.data_loader import load_carte_duello, load_characters, load_forms, load_ruleset
 from app.db.models import DuelloGiorno
 from app.db.session import session_scope
 from app.draft import build_deck, forms_by_base, hand
 from app.duello import ai
-from app.duello.carte import Carta, carta_da, descr_mossa, descr_passiva
+from app.duello.carte import Carta, descr_mossa, descr_passiva
 from app.duello.luoghi import LUOGHI
 from app.duello.motore import (
     CORSIE,
     MossaNonValida,
     Stato,
+    arena_da_scegliere,
     azioni_forma,
     corsie_vinte,
+    costo_in,
     energia,
     gioca_turno,
+    membro_attivo,
     nuovo,
+    ponte_possibile,
     potenze_corsia,
     riserva,
+    tecnica_possibile,
     totali,
 )
-from app.duello.prova import carta_prova
+from app.duello.prova import ARENA, FORME, RISVEGLIO, STAFFETTA, TECNICA, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -51,8 +56,9 @@ RUN_TTL = 2 * 3600
 @lru_cache
 def _tutte() -> dict[str, tuple[Carta, str | None]]:
     out: dict[str, tuple[Carta, str | None]] = {}
+    carte = load_carte_duello()
     for c in [*load_characters().values(), *load_forms().values()]:
-        out[c.id] = (carta_da(c), c.immagine_url)
+        out[c.id] = (carte[c.id], c.immagine_url)
     return out
 
 
@@ -83,6 +89,8 @@ class CartaView(Model):
     forma: str | None
     rating: int
     immagine_url: str | None
+    dal_turno: int | None = None  # Duello sperimentale: forma giocabile dalla mano da questo turno
+    costi: list[int] | None = None  # carte in mano: energia per corsia (Gravità, amico in campo)
 
 
 class LuogoView(Model):
@@ -114,22 +122,74 @@ class SegnaleView(Model):
 
 
 class PreavvisoView(Model):
-    """Duello sperimentale: Gear 5 annunciato (pubblico)."""
+    """Duello sperimentale: una forma annunciata, es. Gear 5 (pubblico)."""
 
     lato: int
     uid: int
     turno: int
     scambio: list[int] | None
+    forma: str = ""  # id della forma annunciata
+    nome_forma: str = ""  # es. «Gear 5»
 
 
 class AzioneFormaView(Model):
     """Duello sperimentale: un'azione di forma che puoi fare in questo turno."""
 
     uid: int
-    forma: str  # gear4 | gear5
+    forma: str  # azione della scheda: gear4, gear5, super_saiyan, ...
     costo: int
-    corsie: list[int] = []  # gear4: dove può stare dopo la trasformazione
-    bersagli: list[int] = []  # gear5: carte che si possono scambiare
+    nome: str = ""  # nome della forma, es. «Super Saiyan»
+    potenza: int = 0  # potenza della forma raggiunta
+    effetto: str = "-"  # salto | scambio | colpo | orgoglio | condivisione | energia | -
+    preavviso: bool = False  # si annuncia e si completa il turno dopo
+    corsie: list[int] = []  # salto: dove può stare dopo la trasformazione
+    bersagli: list[int] = []  # scambio: carte che si possono scambiare
+
+
+class TecnicaView(Model):
+    """Upgrade A: una tecnica preparata. Il rivale vede dove e quando, non se è vera."""
+
+    lato: int  # 0 = tua, 1 = del rivale
+    corsia: int
+    turno: int  # quando scatta (a fine turno)
+    vera: bool | None = None  # solo per chi l'ha preparata
+
+
+class TecnicaPossibileView(Model):
+    corsie: list[int]  # dove puoi prepararla ora
+    costo: int
+    danno: int
+    restanti: int  # quante altre ne puoi preparare in questa partita
+
+
+class ArenaView(Model):
+    """Upgrade C: chi sceglie la forma dell'arena centrale e cosa puoi fare ora."""
+
+    turno_scelta: int  # a fine di questo turno chi tiene il centro sceglie
+    sceglie: int | None = None  # 0 = tu, 1 = il rivale (nel turno della scelta)
+    da_scegliere: bool = False  # tocca a te, ora
+    ponte: list[int] = []  # le tue carte che possono attraversare il ponte
+    costo_ponte: int
+    energia_porto: int
+
+
+class StaffettaView(Model):
+    """Upgrade E: la squadra di chi guarda. Membri: 0 = chi gioca i turni dispari, 1 i pari."""
+
+    membro: int  # chi guarda
+    attivo: int  # chi della squadra gioca questo turno
+    tocca_a_te: bool
+    carte_compagno: int  # quante carte ha in mano il compagno
+    costo_passaggio: int
+    nomi: list[list[str]] = []  # [[tua squadra], [squadra rivale]], dalla stanza
+    svolte: list[list[int]]  # corsie girate: [[tua squadra per membro], [rivale per membro]]
+
+
+class RisveglioView(Model):
+    """Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale)."""
+
+    soglia: int
+    punti: list[int]
 
 
 class StatoView(Model):
@@ -152,6 +212,11 @@ class StatoView(Model):
     segnali: list[SegnaleView] = []
     preavvisi: list[PreavvisoView] = []
     azioni: list[AzioneFormaView] = []
+    tecniche: list[TecnicaView] = []  # upgrade A: tecniche preparate in attesa
+    tecnica: TecnicaPossibileView | None = None  # upgrade A: se e dove puoi prepararne una
+    risveglio: RisveglioView | None = None  # upgrade B: contatore pubblico (se attivo)
+    arena: ArenaView | None = None  # upgrade C: arene trasformabili (se attive)
+    staffetta: StaffettaView | None = None  # upgrade E: staffetta due contro due
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -169,6 +234,7 @@ def vista_carta(c: Carta) -> CartaView:
         forma=c.forma,
         rating=c.rating,
         immagine_url=(_tutte().get(c.id) or (None, None))[1],
+        dal_turno=FORME[c.id].dal_turno if c.mossa == "diretta" and c.id in FORME else None,
     )
 
 
@@ -177,8 +243,17 @@ def _flip(lato: int, x: int) -> int:
     return x if lato == 0 else 1 - x
 
 
-def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
-    """La plancia vista da `lato` (0 = chi guarda sempre a sinistra). Mano e mazzo: solo i suoi."""
+def vista_stato(
+    stato: Stato, lato: int = 0, membro: int | None = None, nomi: list[list[str]] | None = None
+) -> StatoView:
+    """La plancia vista da `lato` (0 = chi guarda sempre a sinistra). Mano e mazzo: solo i suoi.
+
+    Nella staffetta `membro` dice chi della squadra guarda: chi aspetta vede la sua mano e
+    nessuna azione possibile."""
+    attivo = membro_attivo(stato)
+    aspetta = stato.staffetta and membro is not None and membro != attivo
+    L = stato.lati[lato]
+    mia_mano = (L.compagno or []) if aspetta else L.mano
     altro = 1 - lato
     corsie: list[list[list[IstanzaView]]] = []
     for c in range(CORSIE):
@@ -205,7 +280,12 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
         turni=6,
         energia=energia(stato, lato),
         energia_cpu=energia(stato, altro),
-        mano=[vista_carta(c) for c in stato.lati[lato].mano],
+        mano=[
+            vista_carta(c).model_copy(
+                update={"costi": [costo_in(stato, c, k, lato) for k in range(CORSIE)]}
+            )
+            for c in mia_mano
+        ],
         mano_cpu=len(stato.lati[altro].mano),
         mazzo=len(stato.lati[lato].mazzo),
         mazzo_cpu=len(stato.lati[altro].mazzo),
@@ -243,10 +323,70 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
                 uid=p.uid,
                 turno=p.turno,
                 scambio=list(p.scambio) if p.scambio else None,
+                forma=p.forma,
+                nome_forma=_tutte()[p.forma][0].forma or "" if p.forma in _tutte() else "",
             )
             for p in stato.preavvisi
         ],
-        azioni=[AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
+        azioni=[] if aspetta else [AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
+        risveglio=(
+            RisveglioView(
+                soglia=RISVEGLIO.soglia,
+                punti=[stato.risveglio_punti[lato], stato.risveglio_punti[1 - lato]],
+            )
+            if stato.risveglio
+            else None
+        ),
+        tecniche=[
+            TecnicaView(
+                lato=0 if d.lato == lato else 1,
+                corsia=d.corsia,
+                turno=d.turno,
+                vera=d.vera if d.lato == lato or lato in stato.svela else None,
+            )
+            for d in stato.dichiarazioni
+        ],
+        arena=(
+            ArenaView(
+                turno_scelta=ARENA.turno_scelta,
+                sceglie=(
+                    None
+                    if stato.arena_di is None or stato.turno != ARENA.turno_scelta + 1
+                    else (0 if stato.arena_di == lato else 1)
+                ),
+                da_scegliere=arena_da_scegliere(stato, lato),
+                ponte=ponte_possibile(stato, lato),
+                costo_ponte=ARENA.costo_ponte,
+                energia_porto=ARENA.energia_porto,
+            )
+            if stato.arene
+            else None
+        ),
+        staffetta=(
+            StaffettaView(
+                membro=attivo if membro is None else membro,
+                attivo=attivo,
+                tocca_a_te=not aspetta,
+                carte_compagno=len(L.mano if aspetta else (L.compagno or [])),
+                costo_passaggio=STAFFETTA.costo_passaggio,
+                nomi=nomi or [],
+                svolte=[list(stato.svolte[lato]), list(stato.svolte[1 - lato])],
+            )
+            if stato.staffetta
+            else None
+        ),
+        tecnica=None
+        if aspetta
+        else (
+            TecnicaPossibileView(
+                corsie=corsie_t,
+                costo=TECNICA.preparazione,
+                danno=TECNICA.danno,
+                restanti=TECNICA.massimo - stato.tecniche_usate[lato],
+            )
+            if (corsie_t := tecnica_possibile(stato, lato))
+            else None
+        ),
     )
 
 
@@ -257,13 +397,17 @@ def eventi_per_lato(
     out: list[dict[str, Any]] = []
     for e in eventi:
         e = dict(e)
-        if "lato" in e:
+        if e.get("lato") is not None:  # arena_pronta senza chi tiene il centro: None
             e["lato"] = _flip(lato, e["lato"])
         if "primo" in e:
             e["primo"] = _flip(lato, e["primo"])
         if e.get("t") in ("rivela", "forma"):
             c = _tutte()[e["carta"]][0]
-            e["carta_view"] = vista_carta(carta_prova(c) if prova else c).model_dump()
+            if prova:  # la forma raggiunta sul campo ha la scheda evoluta, non quella diretta
+                c = carta_evoluta(c) if e["t"] == "forma" else carta_prova(c)
+            e["carta_view"] = vista_carta(c).model_dump()
+        if prova and isinstance(e.get("forma"), str) and e["forma"] in FORME:
+            e["nome_forma"] = _tutte()[e["forma"]][0].forma or ""
         if e.get("t") == "punteggi":
             e["corsie"] = [[t[lato], t[1 - lato]] for t in e["corsie"]]
         if e.get("t") == "fine":

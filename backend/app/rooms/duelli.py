@@ -19,6 +19,7 @@ from app.duello.motore import (
     costo_in,
     energia,
     gioca_turno,
+    membro_attivo,
     nuovo,
     totali,
     valida,
@@ -44,6 +45,20 @@ EVENTI_RACCONTATI = frozenset(
         "preavviso",
         "decaduto",
         "temporale",
+        "dichiara",
+        "tecnica",
+        "finta",
+        "tecnica_svanita",
+        "risveglio",
+        "arena_pronta",
+        "arena",
+        "porto",
+        "passaggio",
+        "svolta",
+        "colpo",
+        "orgoglio",
+        "condivisione",
+        "chakra",
     }
 )
 
@@ -61,6 +76,7 @@ class Giocatore:
     mazzo: list[Carta]
     bot: bool = False  # la chat e chi non c'è più giocano con la CPU
     chat: bool = False  # le mosse le sceglie la chat (voto) invece della CPU
+    membri: list[str] = field(default_factory=list)  # staffetta: i due della squadra (id = primo)
 
 
 @dataclass
@@ -75,11 +91,16 @@ class Duello:
     vincitore: str | None = None  # id del vincitore, None = pareggio
 
     def lato_di(self, pid: str) -> int | None:
-        if pid == self.a.id:
+        if pid == self.a.id or pid in self.a.membri:
             return 0
-        if self.b is not None and pid == self.b.id:
+        if self.b is not None and (pid == self.b.id or pid in self.b.membri):
             return 1
         return None
+
+    def membro_di(self, pid: str) -> int | None:
+        """Staffetta: 0 o 1 dentro la squadra (None fuori dalla staffetta)."""
+        g = self.giocatore(self.lato_di(pid) or 0)
+        return g.membri.index(pid) if g is not None and pid in g.membri else None
 
     def giocatore(self, lato: int) -> Giocatore | None:
         return self.a if lato == 0 else self.b
@@ -99,6 +120,10 @@ class TorneoDuelli:
         rivalita: frozenset[frozenset[str]] = frozenset(),
         pool: list[Carta] | None = None,
         forme: dict[str, Carta] | None = None,
+        tecniche: bool = False,
+        risveglio: bool = False,
+        arene: bool = False,
+        staffetta: bool = False,
     ) -> None:
         self.seed = seed
         self.giocatori = giocatori
@@ -108,8 +133,13 @@ class TorneoDuelli:
         self.rivalita = rivalita
         self.pool = pool or []
         self.forme = forme  # Duello sperimentale: le forme di Luffy (None = regole di sempre)
+        self.tecniche = tecniche  # upgrade A: tecniche dichiarate e finte
+        self.risveglio = risveglio  # upgrade B: risveglio conquistato
+        self.arene = arene  # upgrade C: arene trasformabili
+        self.staffetta = staffetta  # upgrade E: squadre di due a turni alternati
         self.rounds: list[list[MatchRef]] = []  # giornate concluse
         self.corrente: list[Duello] = []
+        self.ultimi: list[Duello] = []  # i duelli dell'ultima giornata chiusa
         self.finito = False
         self.campione: str | None = None
         self._giornate = tournament.schedule(len(giocatori)) if formato != "eliminazione" else []
@@ -150,6 +180,10 @@ class TorneoDuelli:
                 self.rivalita,
                 prova=self.forme is not None,
                 forme=self.forme,
+                tecniche=self.tecniche,
+                risveglio=self.risveglio,
+                arene=self.arene,
+                staffetta=self.staffetta,
             )
             d = Duello(a=pa, b=pb, stato=stato, scadenza=adesso + self.durata)
             self.corrente.append(d)
@@ -167,6 +201,9 @@ class TorneoDuelli:
             raise MossaNonValida("non stai giocando un duello")
         lato = d.lato_di(pid)
         assert lato is not None
+        k = d.membro_di(pid)
+        if d.stato.staffetta and k is not None and k != membro_attivo(d.stato):
+            raise MossaNonValida("tocca al tuo compagno: tu giochi il turno dopo")
         valida(d.stato, lato, mosse)
         d.mosse[lato] = list(mosse)
         return self._risolvi_se_pronto(d, adesso)
@@ -266,6 +303,11 @@ class TorneoDuelli:
                     self.chat_voti = {}
                 else:
                     d.mosse[lato] = ai.mosse_euristiche(d.stato, lato)
+                # una mossa automatica non valida non deve fermare la stanza: si passa il turno
+                try:
+                    valida(d.stato, lato, d.mosse[lato] or [])
+                except MossaNonValida:
+                    d.mosse[lato] = []
         m0, m1 = d.mosse[0], d.mosse[1]
         assert m0 is not None and m1 is not None
         eventi = gioca_turno(d.stato, m0, m1)
@@ -321,6 +363,7 @@ class TorneoDuelli:
                 )
             )
         self.rounds.append(refs)
+        self.ultimi = list(self.corrente)
         vincitori = [d.a if d.vincitore == d.a.id else d.b for d in self.corrente]
         if self.formato == "eliminazione":
             chi = [g for g in vincitori if g is not None]
@@ -344,5 +387,6 @@ class TorneoDuelli:
         for lato in (0, 1):
             g = d.giocatore(lato)
             if g is not None and not g.bot:
-                out.append((g.id, d, eventi, nuovo_duello))
+                for pid in g.membri or [g.id]:
+                    out.append((pid, d, eventi, nuovo_duello))
         return out

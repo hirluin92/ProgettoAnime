@@ -2,13 +2,12 @@ import random
 
 import pytest
 
-from app.data_loader import load_characters, load_forms
+from app.data_loader import load_carte_duello
 from app.duello import ai
-from app.duello.carte import carta_da
 from app.duello.motore import MossaNonValida
 from app.rooms.duelli import Giocatore, TorneoDuelli
 
-CARTE = [carta_da(c) for c in [*load_characters().values(), *load_forms().values()]]
+CARTE = list(load_carte_duello().values())
 
 
 def giocatori(n: int, bots: int = 0) -> list[Giocatore]:

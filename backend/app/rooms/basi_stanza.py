@@ -1,0 +1,95 @@
+"""Duello a basi fra due amici in una stanza (milestone 62): piani segreti, timer, rivincita."""
+
+import random
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.basi_api import carte_di, eventi_basi, vista_basi
+from app.duello import basi as B
+from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+from app.duello_api import _legami
+
+MARGINE_RACCONTO = 6.0  # secondi in più dopo un turno, per leggere il racconto
+
+
+@dataclass
+class StanzaBasi:
+    giocatori: list[str]  # [lato 0, lato 1]
+    mazzi: list[str]  # id dei mazzi pronti
+    seed: int
+    durata: float  # secondi per turno
+    stato: B.Stato = field(init=False)
+    piani: list[B.Piano | None] = field(init=False)
+    eventi: list[list[dict[str, Any]]] = field(init=False)
+    scadenza: float = 0.0
+    rivincita: set[str] = field(default_factory=set)
+    partita: int = 1
+
+    def avvia(self, adesso: float) -> None:
+        leg, riv = _legami()
+        m0, m1 = (carte_di(MAZZI_PRONTI_BASI[m][1]) for m in self.mazzi)
+        self.stato = B.nuovo(self.seed, m0, m1, leg, riv)
+        self.piani = [None, None]
+        self.eventi = [[], []]
+        self.scadenza = adesso + self.durata
+        self.rivincita = set()
+
+    def lato(self, pid: str) -> int:
+        return self.giocatori.index(pid)
+
+    def invia(self, pid: str, piano: B.Piano, adesso: float) -> bool:
+        """Consegna il piano del giocatore; True se il turno si è risolto."""
+        if self.stato.finita:
+            raise B.MossaNonValida("la partita è finita")
+        lato = self.lato(pid)
+        B.valida(self.stato, lato, piano)
+        self.piani[lato] = piano
+        if all(p is not None for p in self.piani):
+            self._risolvi(adesso)
+            return True
+        return False
+
+    def tick(self, adesso: float) -> bool:
+        if self.stato.finita or adesso < self.scadenza:
+            return False
+        self._risolvi(adesso)
+        return True
+
+    def _risolvi(self, adesso: float) -> None:
+        piani = [p or B.Piano() for p in self.piani]
+        ev = B.gioca_turno(self.stato, piani[0], piani[1])
+        self.eventi = [eventi_basi(ev, 0), eventi_basi(ev, 1)]
+        self.piani = [None, None]
+        self.scadenza = adesso + self.durata + MARGINE_RACCONTO
+
+    def chiedi_rivincita(self, pid: str, adesso: float) -> bool:
+        """Quando la chiedono entrambi riparte con i mazzi scambiati; True se è ripartita."""
+        if not self.stato.finita:
+            raise B.MossaNonValida("la partita non è finita")
+        self.rivincita.add(pid)
+        if len(self.rivincita) < 2:
+            return False
+        self.mazzi = self.mazzi[::-1]
+        self.seed = random.Random(self.seed).randrange(2**31)
+        self.partita += 1
+        self.avvia(adesso)
+        return True
+
+    def messaggio(self, pid: str, nomi: dict[str, str], adesso: float) -> dict[str, Any]:
+        lato = self.lato(pid)
+        altro = self.giocatori[1 - lato]
+        return {
+            "vista": vista_basi(self.stato, lato),
+            "eventi": self.eventi[lato],
+            "scadenza": self.scadenza,
+            "now": adesso,
+            "inviato": self.piani[lato] is not None,
+            "avversario_pronto": self.piani[1 - lato] is not None,
+            "avversario": nomi.get(altro, ""),
+            "mazzi": [
+                MAZZI_PRONTI_BASI[self.mazzi[lato]][0],
+                MAZZI_PRONTI_BASI[self.mazzi[1 - lato]][0],
+            ],  # fmt: skip
+            "rivincita": sorted(nomi.get(p, "") for p in self.rivincita),
+            "partita": self.partita,
+        }

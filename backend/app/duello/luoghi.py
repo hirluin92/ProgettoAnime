@@ -52,4 +52,20 @@ LUOGHI: dict[str, Luogo] = {
         ),
     )
 }
-ORDINE: tuple[str, ...] = tuple(LUOGHI)
+ORDINE: tuple[str, ...] = tuple(LUOGHI)  # quelli estratti a inizio partita
+
+# Upgrade C (Duello sperimentale): le due forme dell'arena centrale trasformata.
+# Non si estraggono a inizio partita: le sceglie chi tiene il centro a fine turno 3.
+TRASFORMATI: tuple[str, ...] = ("ponte", "porto")
+LUOGHI["ponte"] = Luogo(
+    "ponte",
+    "Ponte",
+    "Ogni turno puoi spostare una tua carta tra il centro e una corsia laterale (1 energia).",
+    frozenset(),
+)
+LUOGHI["porto"] = Luogo(
+    "porto",
+    "Porto",
+    "A fine turno chi è in vantaggio qui riceve +1 energia al turno dopo.",
+    frozenset(),
+)

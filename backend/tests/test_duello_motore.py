@@ -2,12 +2,11 @@ import random
 
 import pytest
 
-from app.data_loader import load_characters, load_forms, load_ruleset
+from app.data_loader import load_carte_duello, load_characters, load_forms, load_ruleset
 from app.duello import ai
 from app.duello.carte import (
     COSTO_PER_POTENZA,
     Carta,
-    carta_da,
     descr_mossa,
     descr_passiva,
     potenza_da_voto,
@@ -65,10 +64,10 @@ def tot(s: Stato, corsia: int = 0) -> tuple[int, int]:
 # ---------- carte ----------
 def test_cards_from_all_characters_and_forms() -> None:
     tutte = [*load_characters().values(), *load_forms().values()]
-    carte = [carta_da(x) for x in tutte]
+    carte = list(load_carte_duello().values())
     assert len(carte) == len(tutte) and len({x.id for x in carte}) == len(carte)
     for x in carte:
-        assert 1 <= x.potenza <= 11 and 1 <= x.costo <= 6 and 1 <= x.magnitudo <= 3
+        assert 1 <= x.potenza <= 12 and 1 <= x.costo <= 6 and 1 <= x.magnitudo <= 3
         assert descr_mossa(x.mossa, x.magnitudo) and descr_passiva(x.passiva, x.magnitudo), x.id
 
 
@@ -94,6 +93,7 @@ def test_new_game_is_deterministic_and_deals_hands() -> None:
         nuovo(1, [], e)
 
 
+@pytest.mark.usefixtures("energia_vecchia")
 def test_validation_rules() -> None:
     s = partita([c("a", 3, 2), c("b", 1, 1), c("z", 1, 1)], [c("x", 1, 1)])
     for bad in ([("nope", 0)], [("a", 0)], [("b", 5)], [("b", 0), ("b", 1)]):
@@ -107,13 +107,13 @@ def test_validation_rules() -> None:
         valida(s, 0, [("a", 0), ("b", 1)])  # 3 energia con 2 a disposizione
 
 
-def test_energy_is_the_turn_and_does_not_accumulate() -> None:
+def test_energy_is_the_turn_plus_one_and_does_not_accumulate() -> None:
     s = partita([c(f"a{i}", 1, 1) for i in range(6)], [c("x", 1)])
-    assert energia(s, 0) == 1
+    assert energia(s, 0) == 2  # milestone 61: al turno N si hanno N+1 energia
     gioca(s, [], [])
-    assert s.turno == 2 and energia(s, 0) == 2
+    assert s.turno == 2 and energia(s, 0) == 3
     gioca(s, [], [])
-    assert energia(s, 0) == 3  # 1 non speso al turno 1 non si somma
+    assert energia(s, 0) == 4  # quella non spesa al turno 1 non si somma
 
 
 def test_hand_grows_by_one_each_turn() -> None:
@@ -213,6 +213,7 @@ def test_execute_destroys_the_weakest_if_small_enough() -> None:
     assert len(s.corsie[0][1]) == 1
 
 
+@pytest.mark.usefixtures("energia_vecchia")
 def test_revive_haste_energy_barrier() -> None:
     s = partita(
         [c("k", 3, 1, "execute", m=2), c("rev", 2, 1, "revive")], [c("v", 2, 1), c("w", 2, 1)]
@@ -225,6 +226,9 @@ def test_revive_haste_energy_barrier() -> None:
     s.lati[0].distrutte.append(c("morta", 4, 2))
     gioca(s, [("rev", 0)], [])
     assert any(x.id == "morta" for x in s.lati[0].mano)
+    s = partita([c("rev", 2, 1, "revive")], [c("v", 2, 1)])  # nessuna distrutta: +1 energia
+    gioca(s, [("rev", 0)], [])
+    assert energia(s, 0) == 2 + 1
     s = partita([c("h", 1, 1, "haste")], [c("x", 1)])
     gioca(s, [("h", 0)], [])
     assert energia(s, 0) == 2 + 1
@@ -249,9 +253,9 @@ def test_continuous_passives() -> None:
     s = partita([c("cr", 2, 1, passiva="crit", m=2), c("b", 1, 1)], [c("x", 1)])
     s.turno = 2
     gioca(s, [("cr", 0)], [])
-    assert tot(s)[0] == 4  # sola nella corsia: +2
+    assert tot(s)[0] == 6  # sola nella corsia: +4
     gioca(s, [("b", 0)], [])
-    assert tot(s)[0] == 2 + 1
+    assert tot(s)[0] == 2 + 2 + 1  # in compagnia: +2
     s = partita([c("rg", 2, 1, passiva="rage", m=2)], [c("big", 8, 1)])
     s.turno = 2
     gioca(s, [("rg", 0)], [("big", 0)])
@@ -282,16 +286,26 @@ def test_defensive_passives() -> None:
         assert potenza(s, s.corsie[0][0][0]) == 4 and len(s.corsie[0][0]) == 1
     s = partita([c("a", 4, 1, passiva="dodge")], [c("st", 5, 1, "stun", m=2)])
     s.turno = 3
-    gioca(s, [("a", 0)], [("st", 0)])
-    assert potenza(s, s.corsie[0][0][0]) == 4  # ignora il primo effetto
+    gioca(s, [("a", 0)], [])
+    assert potenza(s, s.corsie[0][0][0]) == 4 + 1  # agile finché la schivata è pronta
+    gioca(s, [], [("st", 0)])
+    assert potenza(s, s.corsie[0][0][0]) == 4  # ignora il primo effetto, perde il bonus
     s = partita([c("a", 4, 1, passiva="laststand")], [c("ex", 5, 1, "execute", m=3)])
     s.turno = 3
     gioca(s, [("a", 0)], [("ex", 0)])
     assert len(s.corsie[0][0]) == 1 and potenza(s, s.corsie[0][0][0]) == 1  # resta con 1
-    s = partita([c("a", 4, 1, passiva="thorns")], [c("st", 5, 1, "stun", m=2)])
+    s = partita([c("a", 4, 1, passiva="laststand", m=2)], [c("x", 1)])
+    s.turno = 3
+    gioca(s, [("a", 0)], [])
+    assert s.turno == 4 and potenza(s, s.corsie[0][0][0]) == 4
+    gioca(s, [], [])
+    assert s.turno == 5 and potenza(s, s.corsie[0][0][0]) == 4 + 2  # dal turno 5: +2
+    s = partita([c("a", 4, 1, passiva="thorns")], [c("st", 5, 1, "stun", m=2), c("n", 3, 1)])
     s.turno = 3
     gioca(s, [("a", 0)], [("st", 0)])
-    assert potenza(s, s.corsie[0][1][0]) == 5 - 1
+    assert potenza(s, s.corsie[0][1][0]) == 5 - 1 - 1  # entra (−1) e la riduce (−1)
+    gioca(s, [], [("n", 0)])
+    assert potenza(s, s.corsie[0][1][1]) == 3 - 1  # chi entra dopo perde 1
 
 
 def test_end_of_turn_passives() -> None:
@@ -308,6 +322,7 @@ def test_end_of_turn_passives() -> None:
 
 
 # ---------- luoghi ----------
+@pytest.mark.usefixtures("energia_vecchia")
 def test_places() -> None:
     s = partita([c("a", 5, 1, arch="MAG")], [c("x", 1)], luoghi=("vulcano", "nebbia", "luna"))
     gioca(s, [("a", 0)], [])
@@ -347,6 +362,7 @@ def test_archetype_favoured_by_the_place() -> None:
 
 
 # ---------- sinergie ----------
+@pytest.mark.usefixtures("energia_vecchia")
 def test_synergies() -> None:
     legami = frozenset({frozenset({"naruto", "sasuke"})})
     rivali = frozenset({frozenset({"goku", "vegeta"})})
@@ -355,10 +371,31 @@ def test_synergies() -> None:
     )
     s.turno = 2
     gioca(s, [("n", 0), ("s", 0)], [])
-    assert tot(s)[0] == 2 + 2 + 2 + 2
+    assert tot(s)[0] == 2 + 2 + 2 + 2  # amici nella stessa corsia: +2 a testa
+    s = partita(
+        [c("n", 2, 2, base="naruto"), c("s", 2, 2, base="sasuke")], [c("x", 1)], legami=legami
+    )
+    s.turno = 2
+    gioca(s, [("n", 0)], [])
+    gioca(s, [("s", 1)], [])
+    assert tot(s, 0)[0] == 2 and tot(s, 1)[0] == 3  # in corsie diverse: +1 a chi arriva dopo
+    # il secondo amico costa 1 in meno nella corsia dove il primo è già in campo
+    s = partita(
+        [c("n", 2, 2, base="naruto"), c("s", 2, 2, base="sasuke")], [c("x", 1)], legami=legami
+    )
+    s.turno = 2
+    gioca(s, [("n", 0)], [])
+    s.turno = 1  # 1 energia: basta solo con lo sconto
+    s.lati[0].energia_prossima = 0
+    with pytest.raises(MossaNonValida, match="energia"):
+        gioca(s, [("s", 1)], [])
+    gioca(s, [("s", 0)], [])
+    assert tot(s)[0] == 4 + 4
+    # rivalità: solo chi arriva dopo nella corsia del rivale prende +3
     s = partita([c("g", 2, 1, base="goku")], [c("v", 2, 1, base="vegeta")], rivalita=rivali)
-    gioca(s, [("g", 0)], [("v", 0)])
-    assert tot(s)[0] == 4 and tot(s)[1] == 4
+    gioca(s, [("g", 0)], [])
+    gioca(s, [], [("v", 0)])
+    assert tot(s)[0] == 2 and tot(s)[1] == 2 + 3
     s = partita([c(f"u{i}", 1, 1, anime="naruto") for i in range(3)], [c("x", 1)])
     s.turno = 3
     gioca(s, [(f"u{i}", 0) for i in range(3)], [])
@@ -385,7 +422,7 @@ def test_leader_reveals_first_and_trailing_player_has_last_word() -> None:
 
 # ---------- invarianti e determinismo ----------
 def _carte_vere() -> list[Carta]:
-    return [carta_da(x) for x in [*load_characters().values(), *load_forms().values()]]
+    return list(load_carte_duello().values())
 
 
 def _legami():  # type: ignore[no-untyped-def]
@@ -481,3 +518,11 @@ def test_skill_beats_luck_at_equal_decks() -> None:
             gioca_turno(s, ai.mosse_euristiche(s, 0), ai.mosse_casuali(s, 1, r), registra=False)
         vinte += s.vincitore == 0
     assert vinte / n > 0.62
+
+
+def test_execute_senza_bersaglio_debole_toglie_potenza() -> None:
+    s = partita([c("ex", 3, 1, "execute", m=1)], [c("grosso", 6, 1)])
+    s.turno = 2
+    gioca(s, [], [("grosso", 0)])
+    gioca(s, [("ex", 0)], [])
+    assert len(s.corsie[0][1]) == 1 and potenza(s, s.corsie[0][1][0]) == 6 - 2

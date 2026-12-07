@@ -291,3 +291,139 @@ Dalla Revisione 5 di «Inkiri. Abilità e trasformazioni» (docx del committente
 - Test: `test_porzione_vale_anche_all_ultimo_turno`, `test_il_racconto_non_consuma_il_turno_dopo`.
 - `PROVA_DUELLO_SCHEDA.md`: la scheda da compilare durante la partita fra amici.
 - Prossimo passo del piano: punto 2 (Luffy base evolvibile oppure forma giocata direttamente dalla mano). Va proposto e confermato prima di cominciare.
+
+## Milestone 46 — Le due strade per la forma (branch `milestone/46-forme-due-strade`, piano del Duello punto 2)
+Confermato dal committente il 2026-12-07: costi diretti 5 e 6, Gear 5 diretto a potenza 10 (da collaudare), scambio solo per il Gear 5 annunciato.
+- **Scheda generica** (`backend/app/duello/prova.py`): `Famiglia(base, costo, potenza, forme)` e `Forma(id, azione, dal_turno, supplemento, preavviso, potenza_evoluta, effetto_evoluzione, costo_diretto, potenza_diretta, effetto_diretto)`. Il motore legge solo da qui (`AZIONI`, `FORME`, `FAMIGLIA_DI`): per Goku, Vegeta e Naruto basta aggiungere una voce a `FAMIGLIE` (e, se serve un effetto nuovo oltre «salto»/«scambio», implementarlo una volta in `_movimenti`).
+- Luffy: base 3/4 (evolve: Gear 4 +2 → 8 con salto; Gear 5 annunciato, +3 il turno dopo → 7 con scambio). Gear 4 diretto 5/8 dal turno 4, Gear 5 diretto 6/10 dal turno 5: entrano già trasformati, senza salto, preavviso né scambio; il rivale non vede nulla prima della rivelazione.
+- `carta_prova` dà la versione diretta (dalla mano), `carta_evoluta` quella raggiunta sul campo; l'evento «forma» mostra la scheda evoluta. Gli id sono quelli della collezione; `Preavviso.forma` dice quale forma è annunciata.
+- **Formato**: una sola versione per famiglia (`conflitti`, con la spiegazione); `adatta(ids, tieni, sostituti)` dà una copia valida da 8 carte senza toccare il mazzo originale. Oggi le stanze di prova usano solo i mazzi pronti: `adatta` serve quando si potranno portare i mazzi salvati.
+- **Lobby**: ognuno sceglie il suo Luffy (messaggio `versione_prova`, `Room.versioni_prova`); l'altro lo vede; la scelta resta al giocatore anche quando la rivincita inverte i mazzi.
+- Controllati: legami dopo la trasformazione (usano `base_id`), nessun secondo ingresso, possesso/rarità/costo dei mazzi pronti con ogni versione. La riconnessione non è stata riprovata in questa milestone (la scelta sta nella stanza, come i mazzi: dovrebbe reggere, da verificare).
+- **Accettazione** (`tests/test_duello_forme.py`): tre posizioni al turno 6, una per strada, verificate anche a lati invertiti. Il Gear 5 diretto è la scelta migliore solo dove conta il posto (Arena di ghiaccio con un solo posto libero): altrove Gear 4 + una comune da 1 fa gli stessi 10 punti con due carte. Da osservare nelle partite vere.
+- Verificato nel browser in due finestre: scelta in lobby vista dall'altro, Gear 5 annunciato visto dal rivale, Gear 5 diretto a 6 energie e potenza 10 senza annuncio.
+- Non ancora online: il committente voleva tenere online il punto 1 per la partita fra amici. Dopo il merge: Manual Deploy su Render.
+
+## Milestone 47 — Mazzi salvati nel Duello di prova e riconnessione (branch `milestone/47-mazzi-salvati-prova`, sopra la 46)
+Chiude il punto 2 del piano del Duello.
+- In lobby «Usa un mio mazzo salvato» (`MazzoSalvato.tsx`): sceglie un mazzo dell'album, mostra l'anteprima (`GET /api/album/{profilo}/mazzi/{i}/prova?tieni=`) con il conflitto spiegato, la versione da tenere, le carte tolte e quelle aggiunte (comuni possedute più economiche, entro i limiti del mazzo); poi messaggio `mazzo_proprio` (indice `null` = torna al mazzo pronto). **L'album non cambia**: si usa una copia (`Room.mazzi_propri`).
+- Il server rifà sempre il controllo (possesso, limiti, una versione per famiglia); senza carte per sostituire risponde con la spiegazione.
+- Riconnessione verificata: test (`test_duello_mazzi_salvati.py`) e nel browser (ricarica a metà partita: stesso turno, stessa mano).
+
+## Milestone 48 — Goku, Vegeta, Naruto nel Duello di prova (branch `milestone/48-goku-vegeta-naruto`, sopra la 47)
+Punto 3 del piano, prima parte. Stesse regole generiche di Luffy: tutto sta nelle schede (`prova.py`, `FAMIGLIE`), nessuna eccezione per personaggio nel motore.
+In lobby ognuno sceglie la carta con le forme per il suo mazzo pronto tra le 11 versioni (Luffy, Goku, Vegeta, Naruto: base o forma dalla mano).
+
+| Versione | Base | Evoluta sul campo | Dalla mano | Effetto |
+|---|---|---|---|---|
+| Goku | 3⚡ 4 | — | — | — |
+| Super Saiyan | | +2⚡ → 7, dal turno 3 | 5⚡ 7 | −2 al nemico più forte della corsia (al trasformarsi) |
+| Ultra Istinto | | annuncio, poi +3⚡ → 8, turno 4-5 | 6⚡ 9, dal turno 5 | schiva la prima riduzione (passiva, entrambe le strade) |
+| Vegeta | 3⚡ 5 | | | |
+| Super Saiyan Blue | | +2⚡ → 8, dal turno 4 | 5⚡ 8 | +2 se nella corsia c'è un nemico più forte |
+| Naruto | 2⚡ 3 | | | |
+| Modalità Eremita | | gratis → 6, dopo **2 turni** in campo, dal turno 3 | 4⚡ 6 | +1 energia al turno dopo |
+| Modalità Kurama | | +3⚡ → 8, dal turno 5 | 5⚡ 8 | +1 agli altri alleati della corsia |
+
+**Tutti valori di prova, da collaudare.** Nuovi campi della scheda: `attesa` (turni in campo prima di evolvere), `passiva`, `mossa` della base. Effetti nuovi: colpo, orgoglio, condivisione, energia (eventi raccontati).
+Interfaccia: il pannello «Forme» è generico (nome, potenza, effetto letti dall'azione); i racconti di annuncio, scambio e annullamento usano il nome della forma.
+Verificato nel browser: Super Saiyan di Goku al turno 4 (10 sulla Luna rossa), Ultra Istinto proposto come annuncio, Eremita di Naruto al turno 4 con 6/6 energia al turno 5. Vegeta solo nei test.
+Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi pronti, partite intere con la CPU per ogni versione).
+**Da fare nel punto 3:** collaudo dei numeri con persone vere; arte delle forme leggibile su mobile; controgioco con le comuni; censimento del catalogo e revisione delle 325 carte (passo 8 dell'ordine).
+
+## Milestone 49 — Upgrade D «Rivincita e mercato» (branch `milestone/49-rivincita-mercato`, sopra la 48)
+- In lobby del Duello di prova l'host sceglie: partita singola (come prima), serie al meglio delle tre **a mazzi fissi**, o serie **con mercato**.
+- Mercato: dopo ogni partita (se la serie non è decisa) tre rinforzi visibili a entrambi, comuni senza forme scelte a caso fuori dai due mazzi; ognuno fa al massimo un cambio (toglie una sua carta, prende un rinforzo) oppure nessuno. La scelta è segreta fino alla partita dopo; «X ha già scelto» si vede.
+- Nella serie i lati restano gli stessi; a serie finita «Nuova serie» inverte i mazzi. I cambi valgono solo nella serie (copia del mazzo).
+- Schermata di fine partita: punteggio, storico «Partita N: vince X · fuori A, dentro B», esito della serie.
+- Regole pure in `app/duello/serie.py` (`PARTITE`, `RINFORZI`, `CAMBI_PER_PAUSA`); stanza in `manager.py` (`Room.serie`, messaggi `serie_prova`, `cambio_mercato`). Interfaccia `SerieProva.tsx`.
+- Verificato nel browser: serie con mercato giocata fino a 2–1, con un cambio di Bruno nello storico. Test `test_duello_serie.py`. Scheda di prova aggiornata con il confronto fissi/mercato.
+
+## Milestone 50 — Upgrade A «Tecniche dichiarate e finte» (branch `milestone/50-tecniche-finte`, sopra la 49)
+- In lobby l'host attiva o spegne le tecniche (confronto con/senza). Regole nella scheda `P.TECNICA`: dal turno 2 al 5, su una corsia dove hai già una carta, 1 energia, al massimo 2 a partita e una alla volta.
+- Il rivale vede il segnale («Tecnica di Anna: a fine turno N −3 al tuo più forte qui… se è vera») ma non se è vera. Vera: a fine del turno dopo −3 al nemico più forte della corsia. Finta: stesso costo, nessun effetto. Contro: nebbia, schivata, e se chi attacca non ha più carte in quella corsia la tecnica svanisce.
+- Motore: azione `!tecnica|1` (vera) / `!tecnica|0` (finta), `Stato.dichiarazioni`, eventi `dichiara`, `tecnica`, `finta`, `tecnica_svanita`. Vista: `tecniche` (con `vera` solo per chi l'ha preparata) e `tecnica` (dove puoi prepararla).
+- Verificato nel browser: preparazione al turno 3, Anna vede «la tua tecnica (vera)», Bruno vede solo il segnale. L'effetto a fine turno è verificato con i test e con una stanza simulata (eventi arrivano a entrambi); il racconto con Vitest (`lib/duelloProva.test.ts`, alias `@/` aggiunto a `vitest.config.ts`).
+
+## Milestone 51 — Arena 3D «Inkiri · Tre arene» (branch `milestone/51-arene-3d`, sopra la 50)
+- Modello del Founder (`frontend/public/modelli/inkiri-tre-arene.glb`, 5,4 MB, ~57.000 triangoli, colori per vertice, nessuna immagine, luci `KHR_lights_punctual`, camera «Visuale di gioco»). Le tre corsie hanno `extras.laneId` volcano/ice/mist → luoghi `vulcano`, `ghiaccio`, `nebbia`.
+- Nel Duello di prova, se in partita c'è almeno uno di quei luoghi, il pulsante «Arena 3D» apre la plancia 3D (`components/duello/Arene3D.tsx`, three.js 0.187, caricata solo all'apertura con `next/dynamic`). Ogni corsia della partita mostra il modello del suo luogo al posto giusto; i luoghi senza modello restano vuoti (con avviso).
+- Verificato nel browser (Luna rossa / Ghiaccio / Nebbia: prima corsia vuota, ghiacciaio al centro, guado a destra). Build di produzione ok.
+- **Da fare:** modelli per gli altri luoghi; comprimere il file (es. quantizzazione/meshopt) prima di metterlo online su mobile; decidere se la vista 3D diventa la plancia vera (oggi è affiancata a quella 2D).
+- Nota: in sviluppo Next segnala un avviso di idratazione già presente in `CardArt` (id dei gradienti SVG), non legato al 3D.
+
+## Milestone 52 — Upgrade B «Risveglio conquistato» (branch `milestone/52-risveglio`, sopra la 51)
+- In lobby l'host accende il risveglio. A fine turno (turni 1-5) ognuno prende un punto pubblico per ogni corsia in cui è in svantaggio (`P.RISVEGLIO`: soglia 3, 1 a corsia). Il contatore si vede sulla plancia per entrambi («Risveglio: tu 2/3 · Bruno 1/3»).
+- A soglia raggiunta, le forme che di solito si annunciano (Gear 5, Ultra Istinto) si attivano **subito**: niente preavviso né turno minimo, si paga il supplemento nel turno; lo scambio di Gear 5 avviene nello stesso turno. Le altre forme e le forme dalla mano non cambiano.
+- Motore: `annunciata()`, `risvegliato()`, `_conta_risveglio()`, scambio estratto in `_scambia()`; evento `risveglio`. Il motore conta anche oltre la soglia (dato per «conviene perdere apposta?»), l'interfaccia mostra al massimo la soglia.
+- Verificato nel browser: Anna, in svantaggio, arriva a 3/3 al turno 3; Luffy entra al turno 3 e diventa Gear 5 al turno 4 senza annuncio. Test `test_duello_risveglio.py`, racconti in Vitest.
+
+## Milestone 53 — Upgrade C «Arene trasformabili» (branch `milestone/53-arene-trasformabili`, sopra la 52)
+- In lobby l'host accende le arene. A fine turno 3 chi è in vantaggio nella corsia centrale ottiene la scelta; al turno 4 sceglie (azione `!arena|0` ponte, `|1` porto) e il centro cambia luogo per tutti e due, prima delle giocate. Centro pari o nessuna scelta: l'arena resta.
+- **Ponte**: ogni turno ognuno può spostare una propria carta (in campo da prima del turno) tra il centro e una corsia laterale, per 1 energia (`!ponte|uid`, corsia = arrivo). Usabile dal turno dopo la scelta, perché le mosse del turno 4 sono già decise.
+- **Porto**: a fine turno chi è in vantaggio al centro riceve +1 energia al turno dopo (vale già dal turno 4).
+- Regole in `P.ARENA` (turno 3, costo 1, energia 1); luoghi `ponte`/`porto` in `luoghi.py`, esclusi dall'estrazione iniziale. La CPU euristica sceglie porto se è avanti al centro di 3 o più, altrimenti ponte.
+- Verificato nel browser: Anna tiene il centro, sceglie il ponte al turno 4, il centro diventa «Ponte», Lee attraversa al turno 5 e torna al turno 6. Test `test_duello_arene.py` (10), racconti in Vitest.
+- Da decidere col collaudo: se il ponte debba valere già nel turno della scelta; se 1 energia è il prezzo giusto.
+
+## Milestone 54 — Upgrade E «Staffetta 2 contro 2» (branch `milestone/54-staffetta`, sopra la 53)
+- In lobby l'host accende la staffetta: servono 4 giocatori esatti. Squadre in ordine di ingresso: host e terzo contro secondo e quarto. Il mazzo della squadra lo sceglie il primo dei due (i mazzi pronti vanno ai capitani).
+- Motore (resta a due lati): ogni lato ha due mani separate (`Lato.mano` di chi è di turno, `Lato.compagno` dell'altro), 3 carte a testa. Ai turni dispari gioca il primo, ai pari il secondo (`membro_attivo`); a ogni cambio entra il compagno con la sua mano e pesca lui.
+- Passaggio: `!passa|indice` dà una carta della propria mano al compagno per 1 energia (`P.STAFFETTA`), una per turno, non all'ultimo turno, non insieme alla stessa carta giocata. Il rivale vede solo che c'è stato un passaggio.
+- Criterio del piano («ognuno deve poter cambiare l'esito di una corsia»): il motore conta le corsie girate a favore della squadra nel turno di ognuno (`Stato.svolte`, evento `svolta`). Le mostra la plancia durante la partita e il riepilogo finale per ognuno dei quattro.
+- Stanza: `Giocatore.membri`, `Duello.membro_di`; chi non è di turno riceve la plancia con la sua mano e niente azioni; le mosse fuori turno sono rifiutate («tocca al tuo compagno»). In classifica e sul podio compare il capitano di ogni squadra; il riepilogo dice chi sta con chi.
+- Verificato nel browser con quattro origini (localhost, 127.0.0.1, 127.0.0.2, 127.0.0.3; per la prova servono `next dev -H 0.0.0.0` e i quattro indirizzi in `CORS_ORIGINS`): squadre giuste in lobby, mani separate, Anna passa Nami e al turno 2 Carlo la trova in mano, partita finita con il resoconto. Test `test_duello_staffetta.py` (7), racconti in Vitest.
+- Limiti noti: la serie a mercato in staffetta usa il mazzo del capitano (solo lui fa il cambio); il testo della rivincita dice ancora «tutti e due».
+
+## Milestone 55 — Censimento del catalogo e revisione del roster (branch `milestone/55-censimento-catalogo`, sopra la 54)
+Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
+- `scripts/censimento_catalogo.py` (dalla cartella backend, ~10 minuti): motore vero, CPU euristica, mazzi di prova da 8 carte, 1000 partite per misura, semi giocati a lati invertiti (due versioni uguali = 50 esatto). Scrive `CENSIMENTO_CATALOGO_DATI.md`.
+- `CENSIMENTO_CATALOGO.md`: la lettura. Voto, costo e potenza oggi coincidono (L Lawliet 95 = 5⚡ 10 come Goku Super Saiyan); 42 gruppi di doppioni (113 carte, il più grande da 10); 108 carte con un effetto che nelle prove non incide (dodge, crit, laststand, thorns, revive); il legame vale da +1 a +9 ma unire la coppia conviene di rado (Luffy + Zoro −10); le rivalità non cambiano nessuna decisione perché il +2 a entrambi si annulla.
+- `CENSIMENTO_PROPOSTE.md`: 24 forme mancanti nelle famiglie, 49 forme candidate per i personaggi senza varianti, 15 funzioni di ingegno, sostegno o tecnica. Serie e arco dalla conoscenza delle opere, **da verificare** sulle wiki indicate.
+- Trappola: lo script sovrascrive `CENSIMENTO_CATALOGO_DATI.md` anche con `--partite` basso; per le prove veloci copiare prima il file.
+
+## Milestone 56 — Scheda del Duello propria e forme doppione ritirate (branch `milestone/56-schede-duello`, sopra la 55)
+- `backend/data/duello.json`: costo, potenza, mossa e passiva di ogni carta nel Duello. Il voto resta per asta, album e rarità; non cambia più la forza nel Duello. `data_loader.load_carte_duello()` è l'unica fonte delle carte del Duello; `validate()` controlla che ogni carta abbia la scheda. Un personaggio nuovo senza scheda usa la vecchia formula dal voto (`carte.scheda_da_voto`).
+- Ritirate le forme identiche alla base: Natsu Dragon Force, Meliodas Modalità Assalto, Golden Freezer, Erza Armatura Purgatorio, Denji Chainsaw Man (`app/ritirate.py`). Chi le possedeva riceve la base; nei mazzi salvati la forma diventa la base o sparisce se la base c'era già (il mazzo va completato). La pulizia avviene alla lettura del profilo, dell'album, dei mazzi e all'apertura dei pacchetti. Vegeta Super Saiyan Blue resta (ha la scheda propria nel Duello sperimentale): la base di Vegeta scende a 4⚡8.
+- Schede cambiate (valori di prova, da collaudare): personaggi di ingegno e sostegno con poca forza (L, Light, Erwin, Kageyama, Shikamaru 3⚡5; Armin 2⚡4; Kenma 2⚡3; Urahara 4⚡7); il gruppo di doppioni da 10 ha un tratto per carta (Gon ultima difesa, Ichigo assorbimento, Full Cowl colpo per primo, Meliodas spine, Natsu ad area, Gohan Bestia colpo multiplo, Goku Super Saiyan stordimento).
+
+## Milestone 57 — Effetti che non contavano (branch `milestone/57-effetti`, sopra la 56)
+- Nuove regole nel Duello (motore e testi): critico +m sempre e +2m da solo; schivata +m finché è pronta; ultima difesa +m dal turno 5; spine: chi entra nella corsia perde 1; rianimazione: senza carte distrutte dà +1 energia; esecuzione: se il bersaglio è troppo forte gli toglie m+1. Ultra Istinto (sperimentale) usa la passiva «schivata», cioè la sola schivata senza bonus.
+- `scripts/misura_effetti.py`: valore di ogni effetto in mazzi veri (dalla cartella backend, ~2 minuti). Tabella prima/dopo in `CENSIMENTO_CATALOGO.md`. Da decidere: furto di vita fuori scala (74 a costo 2).
+
+## Milestone 58 — Amicizie e rivalità (branch `milestone/58-amicizie-rivalita`, sopra la 57)
+- Amicizie (`motore.py`, costanti in testa): chi entra quando il suo amico è già in campo prende +1 ovunque; stessa corsia +2 a testa; il secondo amico costa 1 energia in meno nella corsia del primo (`costo_in(..., lato)`; la vista manda alla mano `costi` per corsia, il frontend li usa). Valore della coppia 57 su 100 (prima 51), massimo 61.
+- Rivalità: +3 solo a chi arriva dopo nella corsia del rivale (lo sfidante). Ora la CPU cerca lo scontro: faccia a faccia molto più spesso che senza rivalità (prima identico).
+- Regole del Duello (it.json `duello.regoleLista`) spiegano amicizie e rivalità. `scripts/misura_legami.py` (con `--valori` per provare altre combinazioni). Correzione della 56: asta e Specchio mostrano costo e potenza dalla scheda (`Character.duello_costo/duello_potenza`).
+
+## Milestone 59 — Forme mancanti (branch `milestone/59-forme`, sopra la 58)
+- 19 forme nuove in `forme.json` e `duello.json` (elenco in `CENSIMENTO_PROPOSTE.md`, sezione 5): 54 forme in tutto. Immagine della base (hotlink AniList), entrano da sole in album e pacchetti. Serie e archi da verificare. Escluse Freezer forma finale e quattro forme che coincidono con la mossa della base.
+- Nel Duello sperimentale non hanno ancora regole di evoluzione: sono carte normali.
+
+## Milestone 60 — Funzioni di ingegno, sostegno e tecnica nel Duello sperimentale (branch `milestone/60-funzioni-ingegno`, sopra la 59)
+- 13 funzioni nuove (tabella in `CENSIMENTO_PROPOSTE.md`, sezione 6): `prova.SCHEDE`, motore `_funzione`, `_quaderni`, passive `straordinario`/`comando`/`cura`, segnali `quaderno` (corsia a scelta) e `alzata` (+3), `Istanza.ombra_fino`, `Stato.scudi` e `Stato.svela`. Evento unico «funzione» con `cosa`; testi in it.json `prova.ev.funzioni`.
+- Mazzi pronti: Ciurma con Kenma al posto di Winry; Presidio con Orihime e Todo al posto di Broly e Piccolo (L e Urahara sono leggendarie e i mazzi ne ammettono 2).
+- Trappola risolta: Urahara può annullare un Gear 5 nel turno in cui scatta (`_movimenti` controlla che il preavviso esista ancora).
+- Verifica: 495 pytest, 30 Vitest, e2e del Duello, del torneo, di album, negozio, asta e Specchio verdi. Nel browser a mano non provato (estensione non collegata). Per gli e2e in locale serve un database aggiornato: il vecchio `backend/local.db` non ha le colonne nuove; usare `DATABASE_URL` su un file nuovo e `DEV_TOOLS=1`.
+
+## Milestone 61 — Energia da 2 (branch `milestone/61-energia-da-2`, sopra la 60)
+- Al turno N si hanno N+1 energia (`motore.ENERGIA_IN_PIU = 1`): 27 in sei turni invece di 21, il turno 1 non è più vuoto. Vale per Duello normale e sperimentale. Testi delle regole, guida e `ENERGIA_TOTALE` (27) aggiornati.
+- Misura (300 partite, mazzi pronti, CPU che usa forme e tecniche quando può): forme per partita da 0,03 a 1,2; tecniche da 1,2 a 1,7; turni senza giocare da 1 a 0; mazzo giocato tutto.
+- Test: i test che verificano altre regole con conti esatti di energia usano la fixture `energia_vecchia` (conftest); la regola nuova ha il suo test. 495 pytest, 30 Vitest, e2e del Duello verdi. Da collaudare al tavolo; i bilanciamenti delle milestone 57-60 erano misurati con la regola vecchia.
+
+## Milestone 62 — Duello a basi, parte 1: motore, CPU e misure (branch `milestone/62-duello-basi`, sopra la 61)
+- Nuovo motore puro `backend/app/duello/basi.py` (non tocca il Duello attuale): 3 corsie × 3 posti di fronte, una base per corsia per lato (24 di vita), vince chi ne distrugge 2. Potenza = forza e vita; colpo = 75% della potenza; la base si colpisce solo a corsia vuota, ma il colpo che elimina con forza in eccesso sfonda sulla base. Energia 2→6 con riserva di 3; rimonta (+2 energia e una carta quando cade una base); assedio dal turno 10 (danni alle basi ×2), fine al 12 a vita delle basi. 8 poteri di corsia (uguali per le due basi della corsia, 3 a partita). Amici +1 al colpo nella stessa corsia, rivali +2 quando si colpiscono. Effetti delle carte riletti come danni e cure (ora possono eliminare).
+- Ordini (2 per turno, sulle carte già in campo): attacca, difendi, schiva (il colpo schivato va alla base; non due turni di fila), sposta (quel turno non attacca), passa il potere (tutta la vita a un amico, metà agli altri), ritirata (+1 energia).
+- CPU: `ai_basi.piano_cpu` (euristica) e `piano_pensato` (simula il turno contro due ipotesi sul rivale; batte l'euristica 75 a 25).
+- Misure (`scripts/misura_basi.py`, mazzi da 12 a caso, CPU che ragiona): 8,5 turni medi, 9 su 10 entro il 10, 2% al limite; rimonte 38%; 13 carte cadute; 11 carte pescate su 12 (mazzo da 12 confermato). Nessun ordine domina (toglierne uno: 50-53 punti); con gli ordini contro senza: 58. Correzioni fatte dalle misure: base colpibile solo a corsia vuota (prima partite da 4,7 turni), vita 24 (con 14 meno di 6 turni), schiva (dominava: 70), sposta (dominava: 70).
+- Da fare: parte 2 (mazzi da 12, mazzi pronti), parte 3 (plancia, API, stanze). Forme in campo, tecniche e funzioni di ingegno del Duello sperimentale non ancora adattate. Il risparmio di energia alla CPU non conviene (46): va giudicato al tavolo.
+
+## Milestone 62 — parti 2 e 3: mazzi, API, stanze e plancia del Duello a basi
+- Mazzi pronti da 12 (`backend/app/duello/mazzi_basi.py`): Ciurma, Shinobi, Saiyan, Cacciatori di demoni. Fra loro (CPU che ragiona, 240 partite a mazzo): 51, 55, 50, 43. Limite: tutti i personaggi di Naruto costano almeno 3, quindi con Shinobi il turno 1 (2 energia) resta vuoto e l'energia va in riserva.
+- Mazzo personale: il mazzo salvato da 8 completato a 12 con carte possedute (prima quelle da 2-3 energia); servono almeno 12 carte nell'album. Non c'è ancora un editor di mazzi da 12 nell'album.
+- API `backend/app/basi_api.py` (`/api/basi`: `mazzi`, `start`, `{id}`, `{id}/turno`; CPU «facile» euristica o «normale» che ragiona). Descrizioni degli effetti riscritte per il formato (`basi.descr_mossa/descr_passiva`).
+- Stanze: nel Duello sperimentale l'host attiva «Duello a basi» (`basi_prova`), ognuno sceglie il mazzo (`mazzo_basi`), i piani sono segreti (`basi_piano`), il turno parte quando consegnano tutti e due o allo scadere (`turno_duello` + 30 s, più 6 s per il racconto), rivincita con i mazzi scambiati. Fase stanza `basi`, messaggio privato `basi` (`app/rooms/basi_stanza.py`).
+- Frontend: `/duello/basi` (scelta mazzo e CPU, regole), plancia `components/basi/BasiBoard.tsx` (tocca carta → posto; tocca carta in campo → ordine → bersaglio; etichette degli ordini sulle carte; racconto del turno), stanza `BasiStanza.tsx`, scelta in lobby. Link dalla home sotto «Crea una stanza di prova». Testi in `it.json` → `basi`.
+- Test: `test_duello_basi.py` (20), `test_basi_api.py` (5), `test_rooms_basi.py`, `lib/basi.test.ts` (5), `e2e/basi.spec.ts` (contro la CPU fino alla fine; due finestre in stanza). Animazioni dei colpi non ancora fatte: c'è il racconto scritto.
+- **Si gioca sull'arena 3D** (modello «Inkiri · Tre arene» della milestone 51): è la plancia principale del Duello a basi, contro la CPU e fra amici. Vulcano → ponte di basalto, Fortezza → ghiacciaio, Sorgente → guado nella nebbia; le corsie con gli altri poteri sono piattaforme nel colore del potere. Sopra ogni corsia: 3 posti del rivale in fondo, 3 tuoi davanti (cerchi da toccare, con faccia e vita; bersagli che pulsano; etichetta dell'ordine), basi alle estremità (✕ se caduta), nome del potere al centro; sotto, i testi dei poteri. Visuale ferma, la scena si ridisegna solo quando cambia la misura. «Plancia piatta» resta come alternativa (scelta ricordata) e scatta da sola se manca WebGL o il modello non si carica. `Arene3D` ha `segni` (con `x`), `tinte`, `inquadratura`, `onErrore`. Il racconto ricorda i nomi delle carte uscite dal campo. Da fare: arene vere per tempio, torre, accademia, dojo, santuario.
+- **Modello compresso per andare online:** `scripts/comprimi_modello.py` (solo Python standard) quantizza con `KHR_mesh_quantization` (posizioni int16, normali int8, colori uint8; la mesh scende su un nodo figlio con spostamento e scala, il nodo con nome ed `extras` resta) → da 5,47 a 3,01 MB, a vista identico (SSIM 0,9986). In più `inkiri-tre-arene.glb.gz` (0,72 MB) che il browser decomprime con `DecompressionStream`; senza, carica il .glb. Per rigenerarli: `python scripts/comprimi_modello.py originale.glb frontend/public/modelli/inkiri-tre-arene.glb` e poi gzip (`gzip.compress(..., 9, mtime=0)`). Lo strumento `gltf-transform` (compressione meshopt, più spinta) non è stato usato: scaricarlo con npx non è stato permesso.

@@ -53,6 +53,20 @@ const LINEA: Record<string, ReactNode> = {
       <ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-24 12 12)" />
     </>
   ),
+  bridge: (
+    <>
+      <path d="M2 17h20M2 10h20" />
+      <path d="M2 10c3 0 7 3 10 7M22 10c-3 0-7 3-10 7" />
+      <path d="M6 10v7M18 10v7" />
+    </>
+  ),
+  anchor: (
+    <>
+      <circle cx="12" cy="5" r="2" />
+      <path d="M12 7v14M8 11h8" />
+      <path d="M4 14c0 4 4 7 8 7s8-3 8-7" />
+    </>
+  ),
   moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
   skull: (
     <>

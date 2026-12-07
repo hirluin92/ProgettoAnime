@@ -235,13 +235,53 @@ class MazzoProvaView(Model):
     id: str
     nome: str
     giocatore: str | None  # id del giocatore che lo usa
-    carte: list[CartaView]
+    carte: list[CartaView]  # con la versione scelta da chi lo gioca
+    versione: str = ""  # id della versione della famiglia nel mazzo («» se non ce n'è)
+    proprio: str | None = None  # nome del mazzo salvato usato al posto di quello pronto
+    tolte: list[str] = []  # adattandolo al formato: nomi delle carte tolte
+    aggiunte: list[str] = []  # e di quelle aggiunte al loro posto
+    versioni: list[CartaView] = []  # le versioni fra cui scegliere (base e forme dirette)
+
+
+class CambioSerieView(Model):
+    giocatore: str
+    tolta: CartaView
+    presa: CartaView
+
+
+class PartitaSerieView(Model):
+    numero: int
+    vincitore: str | None  # None = pareggio
+    cambi: list[CambioSerieView] = []  # fatti prima di questa partita
+
+
+class SerieView(Model):
+    """Duello sperimentale: la serie al meglio delle tre in corso (upgrade D)."""
+
+    tipo: Literal["fissi", "mercato"]
+    vittorie: dict[str, int]
+    partite: list[PartitaSerieView]
+    finita: bool
+    vincitore: str | None = None
+    mercato: bool = False  # siamo nella pausa con i rinforzi
+    rinforzi: list[CartaView] = []
+    pronti: list[str] = []  # chi ha già scelto (la scelta resta segreta)
+    mazzi: dict[str, list[CartaView]] = {}  # mazzi attuali della serie
 
 
 class RoomView(Model):
     code: str
     phase: Literal[
-        "lobby", "ban", "auction", "draft", "plan", "duelli", "tournament", "raid_result", "quiz"
+        "lobby",
+        "ban",
+        "auction",
+        "draft",
+        "plan",
+        "duelli",
+        "tournament",
+        "raid_result",
+        "quiz",
+        "basi",
     ]
     host_id: str
     settings: RoomSettings
@@ -261,6 +301,21 @@ class RoomView(Model):
     quiz: QuizView | None = None
     rivincita: list[str] = []  # chi ha chiesto la rivincita (duello 1 contro 1 finito)
     mazzi_prova: list["MazzoProvaView"] = []  # Duello sperimentale: i due mazzi pronti
+    serie_tipo: Literal["singola", "fissi", "mercato"] = "singola"  # prova: scelta in lobby
+    serie: SerieView | None = None  # prova: serie al meglio delle tre in corso
+    tecniche: bool = False  # prova: tecniche dichiarate e finte attive (upgrade A)
+    risveglio: bool = False  # prova: risveglio conquistato al posto del preavviso (upgrade B)
+    arene: bool = False  # prova: arene trasformabili (upgrade C)
+    # dalla scheda, per il testo in lobby: turno della scelta, costo del ponte, energia del porto
+    arene_regole: list[int] = []
+    staffetta: bool = False  # prova: staffetta due contro due (upgrade E)
+    staffetta_costo: int = 0  # dalla scheda: energia per passare una carta al compagno
+    squadre: list[list[str]] = []  # staffetta: id dei giocatori, [[squadra 1], [squadra 2]]
+    staffetta_svolte: dict[str, int] = {}  # staffetta, a fine partita: corsie girate da ognuno
+    risveglio_soglia: int = 0  # prova: punti che servono (dalla scheda, per il testo in lobby)
+    basi: bool = False  # prova: Duello a basi al posto delle corsie (milestone 62)
+    mazzi_basi: dict[str, str] = {}  # giocatore -> mazzo pronto scelto
+    mazzi_basi_nomi: list[list[str]] = []  # [[id, nome]] dei mazzi pronti
     streamer_channel: str | None
     server_time: float
 
