@@ -145,3 +145,31 @@ Sanji, Hinokami Kagura di Tanjiro. Serie e archi restano da verificare come indi
 Nel Duello sperimentale le nuove forme sono carte normali: non hanno ancora le regole di
 evoluzione delle famiglie (Luffy, Goku, Vegeta, Naruto), quindi Gear 2 e Gear 3 si giocano
 come carte a sé anche nello stesso mazzo di Luffy.
+
+## 6. Stato dopo la milestone 60
+
+Le 15 funzioni della sezione 3 sono nel Duello sperimentale (`backend/app/duello/prova.py`,
+`SCHEDE` e `FUNZIONI_INGEGNO`). Nami (temporale) e Usopp (trappola) le avevano già; le altre 13
+sono nuove, con regole leggermente diverse dalla proposta dove serviva a renderle giocabili:
+
+| Carta | Scheda | Funzione |
+| --- | --- | --- |
+| L Lawliet | 3⚡4 | −1 ai nemici della corsia; da ora vede se le tecniche nemiche sono vere o finte |
+| Light Yagami | 3⚡5 | quaderno su una corsia scelta: nel turno dopo la carta più forte giocata lì dal rivale perde 3 |
+| Shikamaru Nara | 3⚡5 | il nemico più forte della corsia non può spostarsi né trasformarsi fino alla fine del turno dopo |
+| Kenma Kozume | 2⚡3 | se a fine turno la sua corsia perde: +1 energia |
+| Tobio Kageyama | 3⚡5 | alzata: il prossimo alleato giocato lì prende +3 |
+| Bulma | 1⚡2 | pesca una carta (e tiene +1 energia all'ingresso) |
+| Orihime Inoue | 3⚡5 | scudo: il primo effetto nemico su un alleato della corsia è annullato |
+| Aoi Todo | 4⚡7 | scambia di posto con la tua carta più forte di un'altra corsia |
+| Kento Nanami | 4⚡6 | dal turno 5: +3 |
+| Levi Ackerman | 5⚡9 | −3 al nemico più forte della corsia, ignora armatura, schivata e scudi |
+| Kisuke Urahara | 4⚡7 | annulla forme annunciate (es. Gear 5) e tecniche nemiche nella sua corsia |
+| Erwin Smith | 3⚡5 | +1 a ogni tua carta nelle corsie vicine |
+| Shoko Ieiri | 2⚡3 | fine turno: +1 all'alleato più debole della corsia |
+
+Il problema che ognuna risolve contro una forma forte: Urahara e Shikamaru fermano Gear 5,
+salti e scambi; Levi passa le difese; Light punisce chi concentra la carta più forte; Orihime
+protegge la forma dagli effetti. I mazzi pronti per la partita fra amici ora contengono
+Kenma e Shikamaru (Ciurma), Bulma, Orihime e Todo (Presidio); gli altri si provano con i mazzi
+salvati. Valori di prova, da collaudare al tavolo.

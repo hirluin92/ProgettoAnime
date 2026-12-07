@@ -399,3 +399,9 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 ## Milestone 59 — Forme mancanti (branch `milestone/59-forme`, sopra la 58)
 - 19 forme nuove in `forme.json` e `duello.json` (elenco in `CENSIMENTO_PROPOSTE.md`, sezione 5): 54 forme in tutto. Immagine della base (hotlink AniList), entrano da sole in album e pacchetti. Serie e archi da verificare. Escluse Freezer forma finale e quattro forme che coincidono con la mossa della base.
 - Nel Duello sperimentale non hanno ancora regole di evoluzione: sono carte normali.
+
+## Milestone 60 — Funzioni di ingegno, sostegno e tecnica nel Duello sperimentale (branch `milestone/60-funzioni-ingegno`, sopra la 59)
+- 13 funzioni nuove (tabella in `CENSIMENTO_PROPOSTE.md`, sezione 6): `prova.SCHEDE`, motore `_funzione`, `_quaderni`, passive `straordinario`/`comando`/`cura`, segnali `quaderno` (corsia a scelta) e `alzata` (+3), `Istanza.ombra_fino`, `Stato.scudi` e `Stato.svela`. Evento unico «funzione» con `cosa`; testi in it.json `prova.ev.funzioni`.
+- Mazzi pronti: Ciurma con Kenma al posto di Winry; Presidio con Orihime e Todo al posto di Broly e Piccolo (L e Urahara sono leggendarie e i mazzi ne ammettono 2).
+- Trappola risolta: Urahara può annullare un Gear 5 nel turno in cui scatta (`_movimenti` controlla che il preavviso esista ancora).
+- Verifica: 495 pytest, 30 Vitest, e2e del Duello, del torneo, di album, negozio, asta e Specchio verdi. Nel browser a mano non provato (estensione non collegata). Per gli e2e in locale serve un database aggiornato: il vecchio `backend/local.db` non ha le colonne nuove; usare `DATABASE_URL` su un file nuovo e `DEV_TOOLS=1`.
