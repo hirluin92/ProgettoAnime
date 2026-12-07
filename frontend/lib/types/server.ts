@@ -27,7 +27,16 @@ export type Token = string;
 export type Type1 = "room_state";
 export type Code = string;
 export type Phase =
-  "lobby" | "ban" | "auction" | "draft" | "plan" | "duelli" | "tournament" | "raid_result" | "quiz" | "basi";
+  | "lobby"
+  | "ban"
+  | "auction"
+  | "draft"
+  | "plan"
+  | "duelli"
+  | "tournament"
+  | "raid_result"
+  | "quiz"
+  | "basi";
 export type HostId = string;
 export type Budget = number;
 export type Timer = number;

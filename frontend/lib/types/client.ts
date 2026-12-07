@@ -66,8 +66,33 @@ export type Mosse =
   | [MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn]
   | [MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn]
   | [MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn]
-  | [MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn]
-  | [MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn, MossaIn];
+  | [
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+    ]
+  | [
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+      MossaIn,
+    ];
 export type Carta = string;
 export type Corsia = number;
 /**
