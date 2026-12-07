@@ -30,12 +30,9 @@ const VISTA = "inkiri-basi-vista";
 
 // la vista 3D (three.js + modello) si scarica solo quando qualcuno la apre
 const Arene3D = dynamic(() => import("@/components/duello/Arene3D"), { ssr: false });
-/** poteri di corsia che hanno un'arena nel modello «Inkiri · Tre arene» → luogo del modello */
-export const ARENA_DEL_POTERE: Record<string, string> = {
-  vulcano: "vulcano",
-  fortezza: "ghiaccio",
-  sorgente: "nebbia",
-};
+/** l'arena è sempre il modello «Inkiri · Tre arene» com'è: basalto, ghiacciaio, guado nella nebbia;
+ * il potere della corsia è scritto sopra */
+const ARENE_DEL_MODELLO = ["vulcano", "ghiaccio", "nebbia"];
 
 function SegnoBase({
   vita,
@@ -76,18 +73,6 @@ function SegnoBase({
   );
 }
 
-/** colore della piattaforma delle corsie senza arena nel modello */
-const TINTA_POTERE: Record<string, string> = {
-  vulcano: "#8a3a2a",
-  tempio: "#b89a4a",
-  torre: "#5d6b7d",
-  sorgente: "#3f8a80",
-  fortezza: "#7fa6c4",
-  accademia: "#6a5294",
-  dojo: "#9a5a36",
-  santuario: "#a585b8",
-};
-
 interface PostoProps {
   ist: IstanzaBasi | null;
   nuova?: CartaBasi;
@@ -124,7 +109,7 @@ function Posto3D({
   return (
     <button
       type="button"
-      className={`pointer-events-auto relative grid size-8 place-items-center rounded-full md:size-12 ${anello} ${
+      className={`pointer-events-auto relative grid size-8 place-items-center rounded-full md:size-11 ${anello} ${
         carta
           ? `overflow-visible border-2 bg-black shadow-[2px_2px_0_#000] ${bordo}`
           : "border-2 border-dashed border-white/50 bg-black/25"
@@ -166,7 +151,7 @@ function Posto3D({
 }
 
 /** dove stanno i posti sull'arena: in fondo i 3 del rivale, davanti i 3 tuoi */
-const X_POSTO = [-1.55, 0, 1.55];
+const X_POSTO = [-1.7, 0, 1.7];
 const Z_POSTI = [2.8, -3.4];
 const Z_BASI = [6.8, -7.2];
 
@@ -471,8 +456,7 @@ export default function BasiBoard({
       {vista === "3d" ? (
         <div className="space-y-2" data-testid="basi-plancia-3d">
           <Arene3D
-            luoghi={stato.corsie.map((c) => ARENA_DEL_POTERE[c.potere] ?? "")}
-            tinte={stato.corsie.map((c) => TINTA_POTERE[c.potere] ?? "#555")}
+            luoghi={ARENE_DEL_MODELLO}
             segni={segni}
             proporzione={0.85}
             altezzaMax={600}

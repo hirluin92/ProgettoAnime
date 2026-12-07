@@ -433,3 +433,4 @@ Ultimo punto del piano del Duello. Solo analisi, nessuna modifica al gioco.
 - Provato sul sito online: `/duello/basi` con l'arena 3D, un turno giocato contro la CPU.
 - CI della #94: verde tranne `quiz-sigle.spec.ts`, fallito in una delle due esecuzioni sullo stesso commit e passato nell'altra (instabile, come `streamer.spec.ts`).
 - Restano aperte e non toccate: #52 (dominio inkiri.it) e #72 (Vercel Web Analytics, aperta dal bot di Vercel).
+- 2026-12-07, dopo la prova del committente («fa schifo, non è come quella che ti ho passato»): l'arena del Duello a basi è **sempre** il modello «Tre arene» com'è (basalto a sinistra, ghiacciaio al centro, guado a destra), qualunque sia il potere della corsia, che resta scritto sopra. Tolte le lastre colorate per i poteri senza arena. Cerchi dei posti un po' più distanti e più piccoli su schermo largo (si sovrapponevano).
