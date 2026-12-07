@@ -299,6 +299,10 @@ class RoomView(Model):
     arene: bool = False  # prova: arene trasformabili (upgrade C)
     # dalla scheda, per il testo in lobby: turno della scelta, costo del ponte, energia del porto
     arene_regole: list[int] = []
+    staffetta: bool = False  # prova: staffetta due contro due (upgrade E)
+    staffetta_costo: int = 0  # dalla scheda: energia per passare una carta al compagno
+    squadre: list[list[str]] = []  # staffetta: id dei giocatori, [[squadra 1], [squadra 2]]
+    staffetta_svolte: dict[str, int] = {}  # staffetta, a fine partita: corsie girate da ognuno
     risveglio_soglia: int = 0  # prova: punti che servono (dalla scheda, per il testo in lobby)
     streamer_channel: str | None
     server_time: float

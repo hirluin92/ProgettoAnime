@@ -50,6 +50,7 @@ class Lato:
     energia_extra: int = 0  # bonus per il turno in corso (deciso al turno prima)
     energia_prossima: int = 0  # bonus per il turno dopo
     torneo: set[int] = field(default_factory=set)  # corsie dove il bonus del torneo è già dato
+    compagno: list[Carta] | None = None  # upgrade E: la mano del compagno che aspetta il turno
 
 
 @dataclass
@@ -110,6 +111,9 @@ class Stato:
     risveglio: bool = False  # upgrade B: le forme annunciate si conquistano perdendo corsie
     arene: bool = False  # upgrade C: chi tiene il centro a fine turno 3 sceglie ponte o porto
     arena_di: int | None = None  # chi deve scegliere (None = nessuno o già scelto)
+    staffetta: bool = False  # upgrade E: due giocatori per lato, a turni alternati
+    # upgrade E: corsie girate a favore della squadra, per lato e per membro ([lato][membro])
+    svolte: list[list[int]] = field(default_factory=lambda: [[0, 0], [0, 0]])
     risveglio_punti: list[int] = field(default_factory=lambda: [0, 0])
 
     def copia(self) -> "Stato":
@@ -127,6 +131,7 @@ class Stato:
                     energia_extra=L.energia_extra,
                     energia_prossima=L.energia_prossima,
                     torneo=set(L.torneo),
+                    compagno=None if L.compagno is None else list(L.compagno),
                 )
                 for L in self.lati
             ],
@@ -146,6 +151,8 @@ class Stato:
             risveglio_punti=list(self.risveglio_punti),
             arene=self.arene,
             arena_di=self.arena_di,
+            staffetta=self.staffetta,
+            svolte=[list(x) for x in self.svolte],
         )
 
 
@@ -166,6 +173,7 @@ def nuovo(
     tecniche: bool = False,
     risveglio: bool = False,
     arene: bool = False,
+    staffetta: bool = False,
 ) -> Stato:
     if prova:
         try:
@@ -187,7 +195,11 @@ def nuovo(
             k = next((j for j in range(MANO_INIZIALE, len(pila)) if pila[j].costo <= 2), None)
             if k is not None:
                 pila[0], pila[k] = pila[k], pila[0]
-        lati.append(Lato(mazzo=pila[MANO_INIZIALE:], mano=pila[:MANO_INIZIALE]))
+        if prova and staffetta:  # due mani separate, ognuna da MANO_INIZIALE carte
+            n = MANO_INIZIALE
+            lati.append(Lato(mazzo=pila[2 * n :], mano=pila[:n], compagno=pila[n : 2 * n]))
+        else:
+            lati.append(Lato(mazzo=pila[MANO_INIZIALE:], mano=pila[:MANO_INIZIALE]))
     return Stato(
         seed=seed,
         luoghi=lg,
@@ -201,6 +213,7 @@ def nuovo(
         tecniche=prova and tecniche,
         risveglio=prova and risveglio,
         arene=prova and arene,
+        staffetta=prova and staffetta,
     )
 
 
@@ -577,6 +590,7 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
     luffy_usati: set[str] = set()
     tecnica = False
     arena = ponte = False
+    passata: str | None = None
     speso = 0
     nuove = [0] * CORSIE
     for cid, corsia in mosse:
@@ -594,6 +608,12 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
                 raise MossaNonValida("l'arena si sceglie una volta")
             _valida_arena(stato, lato, opz)
             arena = True
+            continue
+        if base == "!passa":
+            if passata is not None:
+                raise MossaNonValida("si passa una carta per turno")
+            passata = _valida_passaggio(stato, lato, opz)
+            speso += P.STAFFETTA.costo_passaggio
             continue
         if base == "!ponte":
             if ponte:
@@ -625,6 +645,8 @@ def valida(stato: Stato, lato: int, mosse: list[Mossa]) -> None:
             )
         speso += costo_in(stato, carta, corsia)
         nuove[corsia] += 1
+    if passata is not None and passata in visti:
+        raise MossaNonValida("la carta passata al compagno non si gioca")
     if speso > energia(stato, lato):
         raise MossaNonValida("energia insufficiente")
     for c in range(CORSIE):
@@ -882,6 +904,38 @@ def tecnica_possibile(stato: Stato, lato: int) -> list[int]:
     return [k for k in range(CORSIE) if stato.corsie[k][lato]]
 
 
+def membro_attivo(stato: Stato) -> int:
+    """Upgrade E: chi della squadra gioca questo turno (0 ai turni dispari, 1 ai pari)."""
+    return (stato.turno - 1) % 2
+
+
+def _valida_passaggio(stato: Stato, lato: int, opz: list[str]) -> str:
+    if not stato.staffetta:
+        raise MossaNonValida("il passaggio c'è solo nella staffetta")
+    mano = stato.lati[lato].mano
+    if len(opz) != 1 or not opz[0].isdigit() or not 0 <= int(opz[0]) < len(mano):
+        raise MossaNonValida("carta da passare non valida")
+    if stato.turno >= TURNI:
+        raise MossaNonValida("all'ultimo turno il compagno non gioca più")
+    return mano[int(opz[0])].id
+
+
+def _esiti(stato: Stato) -> list[int | None]:
+    """Chi vince ogni corsia adesso (None = pari)."""
+    return [None if a == b else (0 if a > b else 1) for a, b in totali(stato)]
+
+
+def _conta_svolte(stato: Stato, prima: list[int | None], ev: list[dict[str, Any]]) -> None:
+    """Upgrade E: le corsie passate a favore di una squadra nel turno contano per chi giocava."""
+    k = membro_attivo(stato)
+    dopo = _esiti(stato)
+    for lato in (0, 1):
+        girate = [c for c in range(CORSIE) if dopo[c] == lato and prima[c] != lato]
+        if girate:
+            stato.svolte[lato][k] += len(girate)
+            ev.append({"t": "svolta", "lato": lato, "membro": k, "corsie": girate})
+
+
 def arena_da_scegliere(stato: Stato, lato: int) -> bool:
     """Upgrade C: il lato deve (e può) scegliere ora la forma dell'arena centrale."""
     return (
@@ -1053,12 +1107,16 @@ def gioca_turno(
     scelte: dict[int, list[tuple[str, int, list[str]]]] = {}
     azioni: dict[int, list[tuple[int, str, list[str], int]]] = {0: [], 1: []}
     preparate: list[Dichiarazione] = []
+    passate: dict[int, str] = {}
+    esiti_prima = _esiti(stato)
     for s in (0, 1):
         scelte[s] = []
         for n, (cid, corsia) in enumerate(mosse[s]):
             base, opz = scomponi(cid)
             if base == "!tecnica":
                 preparate.append(Dichiarazione(s, corsia, stato.turno + 1, opz == ["1"]))
+            elif base == "!passa":
+                passate[s] = stato.lati[s].mano[int(opz[0])].id
             elif base == "!arena":
                 _trasforma_arena(stato, s, P.SCELTE_ARENA[int(opz[0])], ev)
             elif base.startswith("!"):
@@ -1068,6 +1126,13 @@ def gioca_turno(
         ids = {b for b, _, _ in scelte[s]}
         giocate[s] = {c.id: c for c in stato.lati[s].mano if c.id in ids}
         stato.lati[s].mano = [c for c in stato.lati[s].mano if c.id not in ids]
+        if s in passate:  # upgrade E: la carta va al compagno, il rivale vede solo il passaggio
+            L = stato.lati[s]
+            c = next(x for x in L.mano if x.id == passate[s])
+            L.mano.remove(c)
+            assert L.compagno is not None
+            L.compagno.append(c)
+            ev.append({"t": "passaggio", "lato": s})
     transiti: list[tuple[Istanza, Segnale]] = []
     # in ogni lato prima le carte «prima rivelazione», poi le altre nell'ordine scelto
     for s in ordine:
@@ -1113,6 +1178,8 @@ def gioca_turno(
     _fine_turno(stato, ev)
     if stato.risveglio and stato.turno < TURNI:
         _conta_risveglio(stato, ev)
+    if stato.staffetta:
+        _conta_svolte(stato, esiti_prima, ev)
     ev.append({"t": "punteggi", "corsie": totali(stato)})
     if stato.turno >= TURNI:
         _concludi(stato, ev)
@@ -1121,6 +1188,8 @@ def gioca_turno(
         for L in stato.lati:
             L.energia_extra = L.energia_prossima
             L.energia_prossima = 0
+            if L.compagno is not None:  # staffetta: entra il compagno, con la sua mano
+                L.mano, L.compagno = L.compagno, L.mano
             if L.mazzo and len(L.mano) < MANO_MAX:
                 L.mano.append(L.mazzo.pop(0))
     return ev if registra else []

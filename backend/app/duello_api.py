@@ -30,6 +30,7 @@ from app.duello.motore import (
     corsie_vinte,
     energia,
     gioca_turno,
+    membro_attivo,
     nuovo,
     ponte_possibile,
     potenze_corsia,
@@ -37,7 +38,7 @@ from app.duello.motore import (
     tecnica_possibile,
     totali,
 )
-from app.duello.prova import ARENA, FORME, RISVEGLIO, TECNICA, carta_evoluta, carta_prova
+from app.duello.prova import ARENA, FORME, RISVEGLIO, STAFFETTA, TECNICA, carta_evoluta, carta_prova
 from app.engine.models import Character, Model
 from app.profilo import Premio, assegna_premio_duello
 from app.tempo import giorno_italia
@@ -169,6 +170,18 @@ class ArenaView(Model):
     energia_porto: int
 
 
+class StaffettaView(Model):
+    """Upgrade E: la squadra di chi guarda. Membri: 0 = chi gioca i turni dispari, 1 i pari."""
+
+    membro: int  # chi guarda
+    attivo: int  # chi della squadra gioca questo turno
+    tocca_a_te: bool
+    carte_compagno: int  # quante carte ha in mano il compagno
+    costo_passaggio: int
+    nomi: list[list[str]] = []  # [[tua squadra], [squadra rivale]], dalla stanza
+    svolte: list[list[int]]  # corsie girate: [[tua squadra per membro], [rivale per membro]]
+
+
 class RisveglioView(Model):
     """Upgrade B: il contatore pubblico di entrambi (0 = tuo, 1 = del rivale)."""
 
@@ -200,6 +213,7 @@ class StatoView(Model):
     tecnica: TecnicaPossibileView | None = None  # upgrade A: se e dove puoi prepararne una
     risveglio: RisveglioView | None = None  # upgrade B: contatore pubblico (se attivo)
     arena: ArenaView | None = None  # upgrade C: arene trasformabili (se attive)
+    staffetta: StaffettaView | None = None  # upgrade E: staffetta due contro due
 
 
 def vista_carta(c: Carta) -> CartaView:
@@ -226,8 +240,17 @@ def _flip(lato: int, x: int) -> int:
     return x if lato == 0 else 1 - x
 
 
-def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
-    """La plancia vista da `lato` (0 = chi guarda sempre a sinistra). Mano e mazzo: solo i suoi."""
+def vista_stato(
+    stato: Stato, lato: int = 0, membro: int | None = None, nomi: list[list[str]] | None = None
+) -> StatoView:
+    """La plancia vista da `lato` (0 = chi guarda sempre a sinistra). Mano e mazzo: solo i suoi.
+
+    Nella staffetta `membro` dice chi della squadra guarda: chi aspetta vede la sua mano e
+    nessuna azione possibile."""
+    attivo = membro_attivo(stato)
+    aspetta = stato.staffetta and membro is not None and membro != attivo
+    L = stato.lati[lato]
+    mia_mano = (L.compagno or []) if aspetta else L.mano
     altro = 1 - lato
     corsie: list[list[list[IstanzaView]]] = []
     for c in range(CORSIE):
@@ -254,7 +277,7 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
         turni=6,
         energia=energia(stato, lato),
         energia_cpu=energia(stato, altro),
-        mano=[vista_carta(c) for c in stato.lati[lato].mano],
+        mano=[vista_carta(c) for c in mia_mano],
         mano_cpu=len(stato.lati[altro].mano),
         mazzo=len(stato.lati[lato].mazzo),
         mazzo_cpu=len(stato.lati[altro].mazzo),
@@ -297,7 +320,7 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
             )
             for p in stato.preavvisi
         ],
-        azioni=[AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
+        azioni=[] if aspetta else [AzioneFormaView(**a) for a in azioni_forma(stato, lato)],
         risveglio=(
             RisveglioView(
                 soglia=RISVEGLIO.soglia,
@@ -331,7 +354,22 @@ def vista_stato(stato: Stato, lato: int = 0) -> StatoView:
             if stato.arene
             else None
         ),
-        tecnica=(
+        staffetta=(
+            StaffettaView(
+                membro=attivo if membro is None else membro,
+                attivo=attivo,
+                tocca_a_te=not aspetta,
+                carte_compagno=len(L.mano if aspetta else (L.compagno or [])),
+                costo_passaggio=STAFFETTA.costo_passaggio,
+                nomi=nomi or [],
+                svolte=[list(stato.svolte[lato]), list(stato.svolte[1 - lato])],
+            )
+            if stato.staffetta
+            else None
+        ),
+        tecnica=None
+        if aspetta
+        else (
             TecnicaPossibileView(
                 corsie=corsie_t,
                 costo=TECNICA.preparazione,

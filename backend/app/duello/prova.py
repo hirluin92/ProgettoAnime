@@ -332,3 +332,17 @@ class RegoleArena:
 ARENA = RegoleArena()
 SCELTE_ARENA: tuple[str, ...] = ("ponte", "porto")  # opzione 0 e 1 dell'azione «!arena»
 CENTRO = 1
+
+
+# ---------- Upgrade E: staffetta due contro due ----------
+@dataclass(frozen=True)
+class RegoleStaffetta:
+    """Ogni lato è una squadra di due, con mani separate: ai turni dispari gioca il primo, ai
+    pari il secondo, sulle stesse corsie e con la stessa energia del lato. Chi è di turno può
+    passare una carta della sua mano al compagno pagando `costo_passaggio` energia."""
+
+    costo_passaggio: int = 1
+    passaggi_per_turno: int = 1
+
+
+STAFFETTA = RegoleStaffetta()
