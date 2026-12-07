@@ -330,3 +330,11 @@ Interfaccia: il pannello «Forme» è generico (nome, potenza, effetto letti dal
 Verificato nel browser: Super Saiyan di Goku al turno 4 (10 sulla Luna rossa), Ultra Istinto proposto come annuncio, Eremita di Naruto al turno 4 con 6/6 energia al turno 5. Vegeta solo nei test.
 Test: `test_duello_secondo_gruppo.py` (effetti, due strade in entrambi i mazzi pronti, partite intere con la CPU per ogni versione).
 **Da fare nel punto 3:** collaudo dei numeri con persone vere; arte delle forme leggibile su mobile; controgioco con le comuni; censimento del catalogo e revisione delle 325 carte (passo 8 dell'ordine).
+
+## Milestone 49 — Upgrade D «Rivincita e mercato» (branch `milestone/49-rivincita-mercato`, sopra la 48)
+- In lobby del Duello di prova l'host sceglie: partita singola (come prima), serie al meglio delle tre **a mazzi fissi**, o serie **con mercato**.
+- Mercato: dopo ogni partita (se la serie non è decisa) tre rinforzi visibili a entrambi, comuni senza forme scelte a caso fuori dai due mazzi; ognuno fa al massimo un cambio (toglie una sua carta, prende un rinforzo) oppure nessuno. La scelta è segreta fino alla partita dopo; «X ha già scelto» si vede.
+- Nella serie i lati restano gli stessi; a serie finita «Nuova serie» inverte i mazzi. I cambi valgono solo nella serie (copia del mazzo).
+- Schermata di fine partita: punteggio, storico «Partita N: vince X · fuori A, dentro B», esito della serie.
+- Regole pure in `app/duello/serie.py` (`PARTITE`, `RINFORZI`, `CAMBI_PER_PAUSA`); stanza in `manager.py` (`Room.serie`, messaggi `serie_prova`, `cambio_mercato`). Interfaccia `SerieProva.tsx`.
+- Verificato nel browser: serie con mercato giocata fino a 2–1, con un cambio di Bruno nello storico. Test `test_duello_serie.py`. Scheda di prova aggiornata con il confronto fissi/mercato.

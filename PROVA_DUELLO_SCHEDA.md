@@ -30,3 +30,14 @@ In lobby ognuno sceglie il suo Luffy. Stessi sette compagni, poi rivincita (lati
 | 4 (rivincita) | Gear 5 dalla mano | Gear 4 dalla mano |
 
 Per ogni partita: **in che turno e perché** avete giocato o trasformato Luffy, e se a posteriori un'altra strada sarebbe stata meglio. La domanda è se ognuna delle tre ha almeno una situazione in cui la scegliereste.
+
+## Upgrade D: Rivincita e mercato (quando sarà online)
+In lobby l'host sceglie «Come si gioca». Giocate **prima una serie a mazzi fissi, poi una con mercato**, con gli stessi mazzi e la stessa scelta della carta con le forme.
+
+| Serie | Partita 1 | Pausa | Partita 2 | Pausa | Partita 3 |
+| --- | --- | --- | --- | --- | --- |
+| Mazzi fissi | vince: | — | vince: | — | vince: |
+| Con mercato | vince: | cambio Anna / Bruno: | vince: | cambio Anna / Bruno: | vince: |
+
+Per ogni cambio: **perché quella carta** (cosa era mancato nella partita prima), e se nella partita dopo ha **davvero** cambiato una corsia. La schermata finale mostra lo storico dei cambi accanto ai risultati.
+Alla fine: la serie con mercato vi ha fatto venire più voglia di rigiocare di quella a mazzi fissi? Sì / No / Uguale
