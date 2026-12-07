@@ -235,7 +235,9 @@ class MazzoProvaView(Model):
     id: str
     nome: str
     giocatore: str | None  # id del giocatore che lo usa
-    carte: list[CartaView]
+    carte: list[CartaView]  # con la versione scelta da chi lo gioca
+    versione: str = ""  # id della versione della famiglia nel mazzo
+    versioni: list[CartaView] = []  # le versioni fra cui scegliere (base e forme dirette)
 
 
 class RoomView(Model):

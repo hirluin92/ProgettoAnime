@@ -71,6 +71,7 @@ from app.rooms.protocol import (
     Start,
     TournamentResult,
     UpdateSettings,
+    VersioneProva,
 )  # fmt: skip
 from app.rooms.quiz import BLOCCO, BLOCCO_SERIE, QuizErrore, QuizPartita
 from app.rooms.raid_room import Raid
@@ -125,6 +126,7 @@ class Room:
     spectators: list[Socket] = field(default_factory=list)
     task: asyncio.Task[None] | None = None
     extras: dict[str, Any] = field(default_factory=dict)  # es. stato chat Twitch
+    versioni_prova: dict[str, str] = field(default_factory=dict)  # giocatore -> versione scelta
     invii: list[tuple[str, ServerMessage]] = field(default_factory=list)  # messaggi privati
 
     def view(self) -> RoomView:
@@ -166,15 +168,31 @@ class Room:
         if not self.settings.prova:
             return []
         chi = {m: pid for pid, m in self.mazzi_prova().items()}
-        return [
-            MazzoProvaView(
-                id=m,
-                nome=P.MAZZI_PRONTI[m][0],
-                giocatore=chi.get(m),
-                carte=[vista_carta(P.carta_prova(_tutte()[c][0])) for c in P.MAZZI_PRONTI[m][1]],
+        out = []
+        for m in P.ORDINE_MAZZI:
+            pid = chi.get(m)
+            ids = self.carte_prova(m, pid)
+            versione = ids[0]
+            out.append(
+                MazzoProvaView(
+                    id=m,
+                    nome=P.MAZZI_PRONTI[m][0],
+                    giocatore=pid,
+                    carte=[vista_carta(P.carta_prova(_tutte()[c][0])) for c in ids],
+                    versione=versione,
+                    versioni=[
+                        vista_carta(P.carta_prova(_tutte()[v][0]))
+                        for v in P.versioni(P.FAMIGLIA_DI[versione])
+                    ],
+                )
             )
-            for m in P.ORDINE_MAZZI
-        ]
+        return out
+
+    def carte_prova(self, mazzo: str, pid: str | None) -> list[str]:
+        """Il mazzo pronto con la versione della famiglia scelta da chi lo gioca."""
+        ids = P.MAZZI_PRONTI[mazzo][1]
+        scelta = self.versioni_prova.get(pid) if pid else None
+        return P.con_versione(ids, scelta) if scelta else list(ids)
 
     def _quiz_view(self) -> Any:
         q: QuizPartita | None = self.extras.get("quiz")
@@ -381,6 +399,13 @@ class RoomManager:
                 return self._quiz_lobby(room)
             case Rivincita():
                 return self._rivincita(room, pid)
+            case VersioneProva():
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "La versione si sceglie in lobby")
+                if msg.carta not in P.FAMIGLIA_DI:
+                    raise RoomError("bad_version", "Versione sconosciuta")
+                room.versioni_prova[pid] = msg.carta
+                return [RoomState(room=room.view())]
             case AssignRole():
                 if msg.role not in ROLES:
                     raise BidError("bad_role", "Ruolo sconosciuto")
@@ -743,11 +768,11 @@ class RoomManager:
                 key=lambda p: P.ORDINE_MAZZI.index(assegnati[p.id]),
             )
             giocatori = [
-                Giocatore(p.id, p.name, [_tutte()[c][0] for c in P.MAZZI_PRONTI[mazzo][1]])
+                Giocatore(p.id, p.name, [_tutte()[c][0] for c in room.carte_prova(mazzo, p.id)])
                 for p in players
                 if (mazzo := assegnati[p.id])
             ]
-            forme = {f: _tutte()[f][0] for f in P.FORME_LUFFY}
+            forme = {f: _tutte()[f][0] for f in P.FORME}
         else:
             players = [p for p in room.players.values() if p.complete]
             giocatori = [

@@ -86,6 +86,14 @@ class Rivincita(Model):
     type: Literal["rivincita"] = "rivincita"
 
 
+class VersioneProva(Model):
+    """Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto
+    (es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano)."""
+
+    type: Literal["versione_prova"] = "versione_prova"
+    carta: str
+
+
 class QuizEsito(Model):
     """Esito della risposta di un giocatore (messaggio privato)."""
 
@@ -116,6 +124,7 @@ ClientMessage = Annotated[
     | QuizRisposta
     | QuizLobby
     | Rivincita
+    | VersioneProva
     | UpdateSettings,
     Field(discriminator="type"),
 ]
