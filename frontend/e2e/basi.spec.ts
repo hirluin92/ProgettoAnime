@@ -73,7 +73,9 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   expect(await schieraUna(page)).toBe(true);
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
+  await page.getByTestId("basi-apri-racconto").click();
   await expect(page.getByTestId("basi-racconto")).toContainText("schiera");
+  await page.getByTestId("basi-chiudi-pannello").click();
 
   // secondo turno: un ordine (ritirata) compare come etichetta sulla carta
   const mia = page.locator("[data-testid^='basi-posto-0-'][data-carta]").first();
@@ -236,6 +238,7 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
   await expect(page.getByTestId("basi-etichetta")).toContainText("Trasformati");
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 4 di 12");
+  await page.getByTestId("basi-apri-racconto").click();
   await expect(page.getByTestId("basi-racconto")).toContainText(
     "si trasforma: Segno del Cacciatore",
   );
@@ -262,12 +265,15 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   await page.getByRole("button", { name: /^Tanjiro Kamado, Costa/ }).click();
   await page.locator("[data-testid^='basi-posto-0-'][aria-label='Posto libero']").first().click();
   await confermaTurno(page);
-  // dopo il turno si apre il racconto sopra l'arena; la × lo chiude, l'icona lo riapre
+  // il racconto non si apre da solo: il suo tasto ha un pallino, toccandolo si legge
+  await expect(page.getByTestId("basi-racconto")).toHaveCount(0);
+  await expect(page.getByTestId("basi-apri-racconto-nuovo")).toBeVisible();
+  await page.getByTestId("basi-apri-racconto").click();
   await expect(page.getByTestId("basi-racconto")).toContainText("Tanjiro Kamado");
+  await expect(page.getByTestId("basi-apri-racconto-nuovo")).toHaveCount(0);
   await page.getByTestId("basi-chiudi-pannello").click();
   await expect(page.getByTestId("basi-racconto")).toHaveCount(0);
   await page.getByTestId("basi-apri-racconto").click();
-  await expect(page.getByTestId("basi-racconto")).toBeVisible();
   await page.locator("[data-testid^='basi-posto-0-'][aria-label^='Tanjiro']").click();
   await expect(page.getByTestId("basi-racconto")).toHaveCount(0); // toccare una carta lo chiude
   // icone sull'arena: un'icona spenta, toccata, dice il perché

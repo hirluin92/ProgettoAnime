@@ -241,11 +241,15 @@ export default function BasiBoard({
     setSel(null);
     setSuggerimento(null);
   }, [stato.turno, stato.finita]);
-  // dopo ogni turno si apre il racconto: cosa è successo, chi è caduto
+  // il racconto non si apre da solo: dopo ogni turno il suo tasto ha un pallino finché non lo leggi
   const ciSonoEventi = eventi.length > 0;
+  const [daLeggere, setDaLeggere] = useState(false);
   useEffect(() => {
-    if (ciSonoEventi) setPannello("racconto");
+    setDaLeggere(ciSonoEventi);
   }, [stato.turno, stato.finita, ciSonoEventi]);
+  useEffect(() => {
+    if (pannello === "racconto") setDaLeggere(false);
+  }, [pannello]);
   // toccare una carta chiude il racconto e le piste, per lasciar vedere l'arena
   useEffect(() => {
     if (sel) setPannello((p) => (p === "carta" ? p : null));
@@ -518,6 +522,7 @@ export default function BasiBoard({
                 etichetta={S.racconto}
                 attivo={pannello === "racconto"}
                 testId="basi-apri-racconto"
+                nuovo={daLeggere}
                 onClick={() => setPannello(pannello === "racconto" ? null : "racconto")}
               />
             )}
