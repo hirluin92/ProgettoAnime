@@ -119,10 +119,14 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   test.setTimeout(120_000);
   await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
   await page.goto("/duello/basi");
+  // il modello arriva compresso (gzip, meno di 1 MB) e il .glb normale non serve
+  const glb: string[] = [];
+  page.on("request", (r) => r.url().includes("/modelli/") && glb.push(r.url()));
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/30/); // fortezza: +6
+  expect([...new Set(glb.map((u) => u.split("/").pop()))]).toEqual(["inkiri-tre-arene.glb.gz"]);
 
   // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
   await page.getByTestId("basi-conferma").click();

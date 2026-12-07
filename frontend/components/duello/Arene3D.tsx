@@ -2,11 +2,35 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import it from "@/i18n/it.json";
 
 /** Il modello «Inkiri · Tre arene» (Studio Duello): una plancia con tre corsie a x = −5, 0, 5. */
 export const MODELLO_ARENE = "/modelli/inkiri-tre-arene.glb";
+/** Lo stesso modello compresso con gzip (circa 0,7 MB invece di 3): si decomprime nel browser.
+ * Entrambi si rigenerano con `scripts/comprimi_modello.py` (quantizzazione) e gzip. */
+export const MODELLO_ARENE_GZ = `${MODELLO_ARENE}.gz`;
+
+/** Scarica il modello: la versione gzip se il browser sa decomprimerla, altrimenti il .glb. */
+async function caricaModello(): Promise<GLTF> {
+  const loader = new GLTFLoader();
+  if (typeof DecompressionStream !== "undefined") {
+    try {
+      const r = await fetch(MODELLO_ARENE_GZ);
+      if (!r.ok) throw new Error(String(r.status));
+      let dati = new Uint8Array(await r.arrayBuffer());
+      // se il server l'ha già decompresso (Content-Encoding) arriva il .glb: inizia con «glTF»
+      if (dati[0] === 0x1f && dati[1] === 0x8b) {
+        const flusso = new Blob([dati]).stream().pipeThrough(new DecompressionStream("gzip"));
+        dati = new Uint8Array(await new Response(flusso).arrayBuffer());
+      }
+      return await loader.parseAsync(dati.buffer, "");
+    } catch {
+      // si riprova col file normale
+    }
+  }
+  return loader.loadAsync(MODELLO_ARENE);
+}
 
 /** `extras.laneId` delle corsie del modello → id del luogo nel gioco. */
 export const CORSIA_DEL_MODELLO: Record<string, string> = {
@@ -105,8 +129,7 @@ export default function Arene3D({
       if (inquadratura === "campo") ridisegna();
     };
 
-    new GLTFLoader().load(
-      MODELLO_ARENE,
+    caricaModello().then(
       (gltf) => {
         if (!vivo) return;
         scena.add(gltf.scene);
@@ -176,7 +199,6 @@ export default function Arene3D({
         ridisegna = giro;
         giro();
       },
-      undefined,
       () => {
         if (!vivo) return;
         setStato("errore");
