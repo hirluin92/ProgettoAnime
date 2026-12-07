@@ -43,8 +43,8 @@ def test_schede_del_secondo_gruppo() -> None:
         assert P.carta_prova(c).mossa == "diretta"
         assert P.carta_evoluta(c).costo == P.FORME[f].supplemento
     assert P.FORME[P.ULTRA_ISTINTO].preavviso and P.FORME[P.EREMITA].attesa == 2
-    assert P.carta_prova(carta(P.ULTRA_ISTINTO)).passiva == "dodge"  # con entrambe le strade
-    assert P.carta_evoluta(carta(P.ULTRA_ISTINTO)).passiva == "dodge"
+    assert P.carta_prova(carta(P.ULTRA_ISTINTO)).passiva == "schivata"  # con entrambe le strade
+    assert P.carta_evoluta(carta(P.ULTRA_ISTINTO)).passiva == "schivata"
 
 
 @pytest.mark.parametrize("mazzo", P.ORDINE_MAZZI)
@@ -73,7 +73,7 @@ def test_ultra_istinto_si_annuncia_e_schiva() -> None:
     assert [(p.forma, p.turno) for p in s.preavvisi] == [(P.ULTRA_ISTINTO, 5)]
     assert energia(s, 0) == 5 - 3  # al turno 5 il supplemento è già riservato
     gioca_turno(s, [], [])
-    assert goku.carta.id == P.ULTRA_ISTINTO and goku.carta.passiva == "dodge"
+    assert goku.carta.id == P.ULTRA_ISTINTO and goku.carta.passiva == "schivata"
     assert goku.carta.potenza == 8
     # dalla mano: 6 energia, potenza 9, dal turno 5
     d = tavolo(5)

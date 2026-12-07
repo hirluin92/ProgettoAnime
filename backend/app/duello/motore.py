@@ -232,7 +232,11 @@ def _base(stato: Stato, i: Istanza, alleati: list[Istanza], nemici: list[Istanza
     if c.passiva == "firststrike":
         p += 1
     p += sum(1 for a in alleati if a is not i and a.carta.passiva == "aura_atk")
-    if c.passiva == "crit" and len(alleati) == 1:
+    if c.passiva == "crit":
+        p += 2 * c.magnitudo if len(alleati) == 1 else c.magnitudo
+    if c.passiva == "dodge" and not i.dodge_usato:
+        p += c.magnitudo  # agile finché la schivata è pronta
+    if c.passiva == "laststand" and stato.turno >= TURNI - 1:
         p += c.magnitudo
     for a in alleati:
         if a is not i and frozenset({a.carta.base_id, c.base_id}) in stato.legami:
@@ -327,7 +331,7 @@ def _riduci(
 ) -> None:
     if _protetta(stato, bers):
         return
-    if bers.carta.passiva == "dodge" and not bers.dodge_usato:
+    if bers.carta.passiva in SCHIVANO and not bers.dodge_usato:
         bers.dodge_usato = True
         ev.append({"uid": bers.uid, "delta": 0, "schivata": True})
         return
@@ -341,7 +345,7 @@ def _riduci(
 def _distruggi(stato: Stato, bers: Istanza, ev: list[dict[str, Any]]) -> None:
     if _protetta(stato, bers):
         return
-    if bers.carta.passiva == "dodge" and not bers.dodge_usato:
+    if bers.carta.passiva in SCHIVANO and not bers.dodge_usato:
         bers.dodge_usato = True
         ev.append({"uid": bers.uid, "delta": 0, "schivata": True})
         return
@@ -353,6 +357,19 @@ def _distruggi(stato: Stato, bers: Istanza, ev: list[dict[str, Any]]) -> None:
     stato.corsie[bers.corsia][bers.lato].remove(bers)
     stato.lati[bers.lato].distrutte.append(bers.carta)
     ev.append({"uid": bers.uid, "delta": 0, "distrutta": True})
+
+
+SCHIVANO = ("dodge", "schivata")  # «schivata»: solo la schivata, senza il bonus (Ultra Istinto)
+
+
+def _spine_all_ingresso(stato: Stato, entra: Istanza, ev: list[dict[str, Any]]) -> None:
+    """Spine: ogni nemico che entra nella corsia di una carta con le spine perde 1."""
+    for sp in list(stato.corsie[entra.corsia][altro(entra.lato)]):
+        if sp.carta.passiva == "thorns" and entra in stato.corsie[entra.corsia][entra.lato]:
+            bers: list[dict[str, Any]] = []
+            _riduci(stato, entra, 1, None, bers)
+            if bers:
+                ev.append({"t": "effetto", "uid": sp.uid, "mossa": "thorns", "bers": bers})
 
 
 def _applica_mossa(stato: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
@@ -385,12 +402,16 @@ def _applica_mossa(stato: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
         deboli = _deboli(stato, nem_c)
         if deboli and potenza(stato, deboli[0]) <= 2 * m + 1:
             _distruggi(stato, deboli[0], ev)
+        elif deboli:  # troppo forte per essere distrutto: perde comunque
+            _riduci(stato, deboli[0], m + 1, i, ev)
     elif eff == "haste":
         stato.lati[i.lato].energia_prossima += 1
     elif eff == "revive":
         L = stato.lati[i.lato]
         if L.distrutte and len(L.mano) < MANO_MAX:
             L.mano.append(L.distrutte.pop(0))
+        else:  # nessuna carta distrutta: +1 energia al prossimo turno
+            L.energia_prossima += 1
     elif eff == "snipe":
         for b in _forti(stato, _nemici(stato, i, False))[:1]:
             _riduci(stato, b, m + 1, i, ev)
@@ -1149,6 +1170,7 @@ def gioca_turno(
             ev.append(
                 {"t": "rivela", "lato": s, "corsia": corsia, "uid": ist.uid, "carta": carta.id}
             )
+            _spine_all_ingresso(stato, ist, ev)
             L = stato.lati[s]
             if carta.passiva == "energy":
                 L.energia_prossima += 1

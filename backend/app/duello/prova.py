@@ -41,7 +41,7 @@ class Forma:
     potenza_diretta: int
     effetto_diretto: str = "-"  # per ora nessuna forma ha un effetto quando entra dalla mano
     attesa: int = 1  # turni in campo della base prima di poter evolvere (Eremita: 2)
-    passiva: str = "-"  # passiva della forma, con entrambe le strade (es. «dodge»: schiva)
+    passiva: str = "-"  # passiva della forma, con entrambe le strade (es. «schivata»)
 
 
 @dataclass(frozen=True)
@@ -92,7 +92,7 @@ FAMIGLIE: dict[str, Famiglia] = {
                   costo_diretto=5, potenza_diretta=7),
             Forma(ULTRA_ISTINTO, "ultra_istinto", dal_turno=5, supplemento=3, preavviso=True,
                   potenza_evoluta=8, effetto_evoluzione="-",
-                  costo_diretto=6, potenza_diretta=9, passiva="dodge"),
+                  costo_diretto=6, potenza_diretta=9, passiva="schivata"),
         ),
     ),
     # Vegeta: una forma sola, che rende di più contro chi è più forte.

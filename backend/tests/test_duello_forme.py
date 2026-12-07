@@ -5,6 +5,7 @@ Gear 5 diretto (6 energia, potenza 10, dal turno 5, senza preavviso né scambio)
 """
 
 import itertools
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -123,6 +124,7 @@ def test_evoluzione_conserva_legami_e_non_ripete_l_ingresso() -> None:
         L.mano, L.mazzo = [], []
     luffy = metti(s, 0, P.LUFFY, 0, turno=2)
     zoro = metti(s, 0, "roronoa-zoro", 0, turno=2)
+    zoro.carta = replace(zoro.carta, passiva="-")  # senza «ultima difesa», che cresce dal turno 5
     con_legame = potenza(s, zoro)
     ev = gioca_turno(s, [(f"!gear4|{luffy.uid}", 0)], [])
     assert luffy.carta.id == P.GEAR4 and luffy.carta.potenza == 8  # scheda evoluta, non diretta

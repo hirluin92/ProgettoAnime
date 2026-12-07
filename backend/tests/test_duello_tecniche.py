@@ -1,6 +1,7 @@
 """Duello sperimentale, upgrade A: tecniche dichiarate e finte."""
 
 import asyncio
+from dataclasses import replace
 
 import pytest
 
@@ -46,6 +47,7 @@ def test_finta_costa_uguale_e_non_fa_nulla() -> None:
     s = tavolo(turno=3)
     metti(s, 0, "f0", 0)
     r = metti(s, 1, "roronoa-zoro", 0)
+    r.carta = replace(r.carta, passiva="-")  # senza «ultima difesa», che cresce dal turno 5
     prima = potenza(s, r)
     with pytest.raises(MossaNonValida, match="energia"):  # 3 energia: una tecnica + 2 non basta
         s.lati[0].mano = [P.carta_prova(carta("roronoa-zoro"))]

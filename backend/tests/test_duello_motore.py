@@ -224,6 +224,9 @@ def test_revive_haste_energy_barrier() -> None:
     s.lati[0].distrutte.append(c("morta", 4, 2))
     gioca(s, [("rev", 0)], [])
     assert any(x.id == "morta" for x in s.lati[0].mano)
+    s = partita([c("rev", 2, 1, "revive")], [c("v", 2, 1)])  # nessuna distrutta: +1 energia
+    gioca(s, [("rev", 0)], [])
+    assert energia(s, 0) == 2 + 1
     s = partita([c("h", 1, 1, "haste")], [c("x", 1)])
     gioca(s, [("h", 0)], [])
     assert energia(s, 0) == 2 + 1
@@ -248,9 +251,9 @@ def test_continuous_passives() -> None:
     s = partita([c("cr", 2, 1, passiva="crit", m=2), c("b", 1, 1)], [c("x", 1)])
     s.turno = 2
     gioca(s, [("cr", 0)], [])
-    assert tot(s)[0] == 4  # sola nella corsia: +2
+    assert tot(s)[0] == 6  # sola nella corsia: +4
     gioca(s, [("b", 0)], [])
-    assert tot(s)[0] == 2 + 1
+    assert tot(s)[0] == 2 + 2 + 1  # in compagnia: +2
     s = partita([c("rg", 2, 1, passiva="rage", m=2)], [c("big", 8, 1)])
     s.turno = 2
     gioca(s, [("rg", 0)], [("big", 0)])
@@ -281,16 +284,26 @@ def test_defensive_passives() -> None:
         assert potenza(s, s.corsie[0][0][0]) == 4 and len(s.corsie[0][0]) == 1
     s = partita([c("a", 4, 1, passiva="dodge")], [c("st", 5, 1, "stun", m=2)])
     s.turno = 3
-    gioca(s, [("a", 0)], [("st", 0)])
-    assert potenza(s, s.corsie[0][0][0]) == 4  # ignora il primo effetto
+    gioca(s, [("a", 0)], [])
+    assert potenza(s, s.corsie[0][0][0]) == 4 + 1  # agile finché la schivata è pronta
+    gioca(s, [], [("st", 0)])
+    assert potenza(s, s.corsie[0][0][0]) == 4  # ignora il primo effetto, perde il bonus
     s = partita([c("a", 4, 1, passiva="laststand")], [c("ex", 5, 1, "execute", m=3)])
     s.turno = 3
     gioca(s, [("a", 0)], [("ex", 0)])
     assert len(s.corsie[0][0]) == 1 and potenza(s, s.corsie[0][0][0]) == 1  # resta con 1
-    s = partita([c("a", 4, 1, passiva="thorns")], [c("st", 5, 1, "stun", m=2)])
+    s = partita([c("a", 4, 1, passiva="laststand", m=2)], [c("x", 1)])
+    s.turno = 3
+    gioca(s, [("a", 0)], [])
+    assert s.turno == 4 and potenza(s, s.corsie[0][0][0]) == 4
+    gioca(s, [], [])
+    assert s.turno == 5 and potenza(s, s.corsie[0][0][0]) == 4 + 2  # dal turno 5: +2
+    s = partita([c("a", 4, 1, passiva="thorns")], [c("st", 5, 1, "stun", m=2), c("n", 3, 1)])
     s.turno = 3
     gioca(s, [("a", 0)], [("st", 0)])
-    assert potenza(s, s.corsie[0][1][0]) == 5 - 1
+    assert potenza(s, s.corsie[0][1][0]) == 5 - 1 - 1  # entra (−1) e la riduce (−1)
+    gioca(s, [], [("n", 0)])
+    assert potenza(s, s.corsie[0][1][1]) == 3 - 1  # chi entra dopo perde 1
 
 
 def test_end_of_turn_passives() -> None:
@@ -480,3 +493,11 @@ def test_skill_beats_luck_at_equal_decks() -> None:
             gioca_turno(s, ai.mosse_euristiche(s, 0), ai.mosse_casuali(s, 1, r), registra=False)
         vinte += s.vincitore == 0
     assert vinte / n > 0.62
+
+
+def test_execute_senza_bersaglio_debole_toglie_potenza() -> None:
+    s = partita([c("ex", 3, 1, "execute", m=1)], [c("grosso", 6, 1)])
+    s.turno = 2
+    gioca(s, [], [("grosso", 0)])
+    gioca(s, [("ex", 0)], [])
+    assert len(s.corsie[0][1]) == 1 and potenza(s, s.corsie[0][1][0]) == 6 - 2

@@ -90,9 +90,11 @@ def descr_mossa(eff: str, m: int) -> str:
         "stun": f"Al rivelarsi: −{m + 1} al nemico più forte della corsia.",
         "multi": "Al rivelarsi: −1 alle 3 carte nemiche più forti.",
         "aoe": f"Al rivelarsi: −{_mezzi(m)} a tutti i nemici della corsia.",
-        "execute": f"Al rivelarsi: distrugge il nemico più debole della corsia ({2 * m + 1} o meno).",
+        "execute": f"Al rivelarsi: distrugge il nemico più debole della corsia se ha {2 * m + 1} "
+        f"o meno, altrimenti gli toglie {m + 1}.",
         "haste": "Al rivelarsi: +1 energia al prossimo turno.",
-        "revive": "Al rivelarsi: riprendi in mano la prima tua carta distrutta.",
+        "revive": "Al rivelarsi: riprendi in mano la prima tua carta distrutta; se non ce "
+        "ne sono, +1 energia al prossimo turno.",
         "snipe": f"Al rivelarsi: −{m + 1} alla carta nemica più forte in assoluto.",
         "healall": f"Al rivelarsi: +{_mezzi(m)} a tutte le tue altre carte.",
         "drain": f"Al rivelarsi: −{m} al nemico più forte della corsia, +{m} a questa carta.",
@@ -128,14 +130,17 @@ def descr_mossa(eff: str, m: int) -> str:
 def descr_passiva(eff: str, m: int) -> str:
     return {
         "aura_atk": "Continuo: +1 a ogni altra tua carta nella corsia.",
-        "crit": f"Continuo: +{m} se è la sola tua carta nella corsia.",
+        "crit": f"Continuo: +{m}; +{2 * m} se è la sola tua carta nella corsia.",
         "firststrike": "Continuo: +1; si rivela sempre per prima.",
         "armor": "Continuo: non può essere ridotta né distrutta.",
         "energy": "Quando entra in gioco: +1 energia al prossimo turno.",
         "rage": f"Continuo: +{m} se la tua corsia sta perdendo.",
-        "laststand": "Se verrebbe distrutta, resta in gioco con potenza 1 (una volta).",
-        "dodge": "Ignora il primo effetto nemico che la colpisce.",
+        "laststand": f"Dal turno 5: +{m}. Se verrebbe distrutta, resta in gioco con potenza 1 "
+        "(una volta).",
+        "dodge": f"Continuo: +{m} finché ha la schivata pronta. Ignora il primo effetto nemico che "
+        "la colpisce.",
         "regen": f"Fine turno: +1 (al massimo +{m} in tutto).",
         "lifesteal": "Fine turno: −1 al nemico più forte della corsia e +1 a questa carta.",
-        "thorns": "Chi la riduce perde 1.",
+        "schivata": "Ignora il primo effetto nemico che la colpisce.",
+        "thorns": "Ogni nemico che entra nella sua corsia perde 1; chi la riduce perde 1.",
     }.get(eff, "")
