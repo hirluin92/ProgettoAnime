@@ -284,3 +284,10 @@ Dalla Revisione 5 di «Inkiri. Abilità e trasformazioni» (docx del committente
 - Test: `backend/tests/test_duello_prova.py` (25), `frontend/e2e/duello-prova.spec.ts`.
 - Non fatto: risveglio conquistato (variante B, prossimo passo), le altre otto schede del documento (Goku, Naruto, Zoro…), duello sperimentale contro la CPU. Nel Duello 1 contro 1 normale l'ultimo turno passa ancora subito alla classifica (la pausa vale solo per la prova).
 - Dopo il merge: **Manual Deploy su Render** (nessuna migrazione).
+
+### Correzioni dopo la revisione (branch `fix/duello-prova-revisione`, piano «Inkiri. Piano di lavoro per il Duello», punto 1)
+- **Timer**: con 10 s per turno il racconto (0,7 s per carta svelata, 1,3 s per evento della prova) poteva mangiarsi tutto il turno dopo. Ora il server fa partire la scadenza del turno dopo a racconto finito (`durata_racconto` in `app/rooms/duelli.py`; vale anche per il Duello normale). Se cambiano i tempi in `DuelliView.tsx` vanno cambiati anche lì.
+- **Porzione all'ultimo turno**: Charmy giocata al turno 6 prima di un alleato nella stessa corsia ora dà +2 (gli altri segnali restano nulli al turno 6).
+- Test: `test_porzione_vale_anche_all_ultimo_turno`, `test_il_racconto_non_consuma_il_turno_dopo`.
+- `PROVA_DUELLO_SCHEDA.md`: la scheda da compilare durante la partita fra amici.
+- Prossimo passo del piano: punto 2 (Luffy base evolvibile oppure forma giocata direttamente dalla mano). Va proposto e confermato prima di cominciare.

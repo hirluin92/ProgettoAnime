@@ -7,6 +7,7 @@ entrambi hanno consegnato, oppure allo scadere del timer (le mosse mancanti le g
 
 import random
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.duello import ai
 from app.duello.carte import Carta
@@ -24,6 +25,33 @@ from app.duello.motore import (
 )
 from app.rooms import tournament
 from app.rooms.models import MatchRef
+
+# Durata del racconto nell'interfaccia (components/auction/DuelliView.tsx): ogni carta svelata
+# 0,7 s, ogni evento del Duello sperimentale 1,3 s. Il server aspetta altrettanto prima di far
+# partire il tempo del turno dopo, così anche con 10 secondi per turno si fa in tempo a confermare.
+RACCONTO_RIVELA = 0.7
+RACCONTO_EVENTO = 1.3
+EVENTI_RACCONTATI = frozenset(
+    {
+        "segnale",
+        "trappola",
+        "pozione",
+        "forma",
+        "sposta",
+        "bloccato",
+        "scambio",
+        "scambio_saltato",
+        "preavviso",
+        "decaduto",
+        "temporale",
+    }
+)
+
+
+def durata_racconto(eventi: list[dict[str, Any]]) -> float:
+    rivela = sum(1 for e in eventi if e.get("t") == "rivela")
+    altri = sum(1 for e in eventi if e.get("t") in EVENTI_RACCONTATI)
+    return rivela * RACCONTO_RIVELA + altri * RACCONTO_EVENTO
 
 
 @dataclass
@@ -242,7 +270,8 @@ class TorneoDuelli:
         assert m0 is not None and m1 is not None
         eventi = gioca_turno(d.stato, m0, m1)
         d.mosse = {0: None, 1: None}
-        d.scadenza = adesso + self.durata
+        # il turno dopo comincia quando l'interfaccia ha finito di raccontare questo
+        d.scadenza = adesso + durata_racconto(eventi) + self.durata
         if d.stato.finita:
             d.finito = True
             v = d.stato.vincitore
