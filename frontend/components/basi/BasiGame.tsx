@@ -14,6 +14,7 @@ import type {
 import { useProfile } from "@/lib/profile";
 import BasiBoard, { fmt } from "./BasiBoard";
 import SceltaForme from "./SceltaForme";
+import SegnalaProblema from "./SegnalaProblema";
 
 const B = it.basi;
 
@@ -38,7 +39,9 @@ export default function BasiGame() {
   const [scelta, setScelta] = useState("ciurma");
   const [livello, setLivello] = useState("normale");
   const [forme, setForme] = useState<Record<string, string>>({});
-  const [partita, setPartita] = useState<{ id: string; rivale: string } | null>(null);
+  const [partita, setPartita] = useState<{ id: string; rivale: string; codice: string } | null>(
+    null,
+  );
   const [stato, setStato] = useState<StatoBasi | null>(null);
   const [eventi, setEventi] = useState<EventoBasi[]>([]);
   const [vinto, setVinto] = useState<boolean | null>(null);
@@ -71,7 +74,7 @@ export default function BasiGame() {
           forme,
         }),
       });
-      setPartita({ id: g.id, rivale: g.mazzo_cpu });
+      setPartita({ id: g.id, rivale: g.mazzo_cpu, codice: g.codice ?? "" });
       setStato(g.stato);
       setEventi([]);
       setVinto(null);
@@ -121,9 +124,16 @@ export default function BasiGame() {
             >
               {B.rigioca}
             </button>
+            <SegnalaProblema codice={partita.codice} />
           </div>
         )}
-        <BasiBoard stato={stato} eventi={eventi} onConferma={conferma} occupato={occupato} />
+        <BasiBoard
+          stato={stato}
+          eventi={eventi}
+          onConferma={conferma}
+          occupato={occupato}
+          codice={partita.codice}
+        />
       </main>
     );
 

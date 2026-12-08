@@ -199,6 +199,11 @@ test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario
   // gli effetti delle piste stanno nel pannello «i» sopra l'arena
   await page.getByTestId("basi-apri-piste").click();
   await expect(page.getByTestId("basi-corsia-0")).toContainText("Tempio");
+  // «Segnala un problema»: una nota e il codice della partita da comunicare
+  await page.getByTestId("basi-segnala").click();
+  await page.getByTestId("basi-segnala-nota").fill("prova di segnalazione");
+  await page.getByTestId("basi-segnala-invia").click();
+  await expect(page.getByTestId("basi-segnalato")).toContainText(/[A-Z2-9]{6}/);
   await page.getByTestId("basi-chiudi-pannello").click();
   expect(await schieraUna(page)).toBe(true);
 });

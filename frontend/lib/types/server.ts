@@ -425,6 +425,7 @@ export type Avversario2 = string;
 export type Mazzi1 = string[];
 export type Rivincita1 = string[];
 export type Partita = number;
+export type Codice = string;
 export type Type13 = "quiz_esito";
 export type Giusto1 = boolean;
 export type Blocco = number;
@@ -991,6 +992,7 @@ export interface BasiAggiornamento {
   mazzi: Mazzi1;
   rivincita: Rivincita1;
   partita: Partita;
+  codice: Codice;
 }
 export interface StatoBasiView {
   turno: Turno5;

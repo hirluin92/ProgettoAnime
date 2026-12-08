@@ -7,13 +7,16 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
+from app import basi_registro
 from app.album import mazzo_salvato
 from app.duello import basi2 as B
+from app.duello import registro_basi as REG
 from app.duello.ai_basi2 import piano_cpu, piano_pensato
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
 from app.duello.schede_basi2 import FORME2, carta2_da_catalogo, forme2
@@ -374,6 +377,8 @@ class PartitaBasi:
     stato: B.Stato
     livello: str
     rng: random.Random
+    codice: str = ""  # codice del registro (milestone 71)
+    registro: dict[str, Any] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
     creata: float = field(default_factory=time.time)
 
@@ -401,6 +406,7 @@ class BasiState(Model):
     livello: str
     stato: StatoBasiView
     mazzo_cpu: str
+    codice: str = ""  # codice del registro, per «Segnala un problema»
 
 
 class TurnoBasiOut(Model):
@@ -437,10 +443,14 @@ def start(body: StartBasiIn) -> BasiState:
     forme = [forme_per(mio, body.forme), forme_a_caso(suo, rng)]
     stato = B.nuovo(seed, mio, suo, forme=forme)
     _pulisci()
-    p = PartitaBasi(secrets.token_urlsafe(9), stato, body.livello, rng)
+    extra = {"livello": body.livello, "mazzi_nomi": [scelta, cpu]}
+    registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
+    p = PartitaBasi(secrets.token_urlsafe(9), stato, body.livello, rng,
+                    basi_registro.nuovo_codice(), registro)  # fmt: skip
+    basi_registro.salva(p.codice, registro)
     PARTITE[p.id] = p
     return BasiState(id=p.id, livello=p.livello, stato=vista_basi(stato, 0),
-                     mazzo_cpu=MAZZI_PRONTI_BASI[cpu][0])  # fmt: skip
+                     mazzo_cpu=MAZZI_PRONTI_BASI[cpu][0], codice=p.codice)  # fmt: skip
 
 
 def _partita(pid: str) -> PartitaBasi:
@@ -453,7 +463,8 @@ def _partita(pid: str) -> PartitaBasi:
 @router.get("/{pid}")
 def get_partita(pid: str) -> BasiState:
     p = _partita(pid)
-    return BasiState(id=p.id, livello=p.livello, stato=vista_basi(p.stato, 0), mazzo_cpu="")
+    return BasiState(id=p.id, livello=p.livello, stato=vista_basi(p.stato, 0), mazzo_cpu="",
+                     codice=p.codice)  # fmt: skip
 
 
 @router.post("/{pid}/turno")
@@ -473,7 +484,37 @@ def turno(pid: str, body: PianoIn) -> TurnoBasiOut:
         try:
             ev = B.gioca_turno(s, mio, cpu)
         except B.MossaNonValida:  # piano della CPU non valido: gioca senza
-            ev = B.gioca_turno(s, mio, B.Piano())
+            cpu = B.Piano()
+            ev = B.gioca_turno(s, mio, cpu)
+        if p.registro:
+            REG.aggiungi_turno(p.registro, mio, cpu, s)
+            basi_registro.salva(p.codice, p.registro)
         vinto = None if not s.finita or s.vincitore is None else s.vincitore == 0
         return TurnoBasiOut(id=p.id, eventi=eventi_basi(ev, 0, carte), stato=vista_basi(s, 0),
                             finita=s.finita, vinto=vinto)  # fmt: skip
+
+
+# ---------- registro e segnalazioni (milestone 71) ----------
+class SegnalaIn(Model):
+    codice: str = Field(min_length=4, max_length=8)
+    nota: str = Field(default="", max_length=500)
+
+
+@router.post("/segnala")
+def segnala(body: SegnalaIn) -> dict[str, bool]:
+    if not basi_registro.segnala(body.codice, body.nota.strip()):
+        raise HTTPException(404, "registro non trovato")
+    return {"ok": True}
+
+
+@router.get("/registro/{codice}")
+def registro(codice: str) -> dict[str, Any]:
+    """Il registro di una partita SEGNALATA, per rigiocarla (scripts/rigioca_basi.py). Se la
+    partita è in corso si aspetta qualche minuto: il registro mostra i mazzi di tutti e due."""
+    r = basi_registro.leggi_segnalato(codice)
+    if r is None:
+        raise HTTPException(404, "registro non trovato o non segnalato")
+    agg = r.updated_at if r.updated_at.tzinfo else r.updated_at.replace(tzinfo=UTC)
+    if not r.finita and datetime.now(UTC) - agg < timedelta(minutes=10):
+        raise HTTPException(409, "partita ancora in corso")
+    return {"codice": r.codice, "nota": r.nota, "turni": r.turni, "dati": r.dati}

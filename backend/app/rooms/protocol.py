@@ -323,6 +323,7 @@ class BasiAggiornamento(Model):
     mazzi: list[str]  # [mio, suo]
     rivincita: list[str]  # chi ha chiesto la rivincita
     partita: int
+    codice: str = ""  # codice del registro, per «Segnala un problema» (milestone 71)
 
 
 class ErrorMsg(Model):

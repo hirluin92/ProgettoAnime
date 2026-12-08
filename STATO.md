@@ -527,3 +527,9 @@ Richiesta dell'utente del 2026-12-08: il Duello a basi «non si capisce ed è sb
 - Collegato al sito: `basi_api.py` e `rooms/basi_stanza.py` usano `basi2`/`ai_basi2`; le carte senza scheda passano da `carta2_da_catalogo`. Arena: Attacco/Difesa in basso a sinistra su ogni carta (rosso/azzurro, `AttDif`), Vita come numero grande, tasto Abilità col nome della tecnica (`IconaAbilita`), segno dell'iniziativa in alto («1° tu/lui» sul telefono), racconto con turno/abilità/sfonda/cure. Tolti schiva, passa, annuncia e il balzo di Gear 4 come ordine di forma.
 - Restano nel repo il vecchio motore `duello/basi.py` e `ai_basi.py` con i loro test: non più usati dal sito, da togliere in una pulizia.
 - Da fare: ricontrollare carta per carta con la regola dei colpi in sequenza; racconto del turno «a fasi» animato sull'arena (ora è nel pannello racconto).
+
+## Milestone 71 — Registro delle partite del Duello a basi e «Segnala un problema»
+Richiesta dell'utente del 2026-12-08: «a volte succede qualcosa di sbagliato», servono log per controllare.
+- Ogni partita (CPU e fra amici) salva in `registri_basi` (migrazione `c4e6a8b0d2f4`) seme, mazzi, forme e i piani dei due lati a ogni turno: il motore è deterministico, quindi la partita si rigioca identica (`app/duello/registro_basi.py`, `app/basi_registro.py`). Se il salvataggio fallisce il gioco continua. I registri non segnalati si cancellano dopo 7 giorni.
+- Nel gioco: «Segnala un problema» nei pannelli «i» e racconto e a fine partita; chiede una nota e mostra un codice di 6 caratteri.
+- Per controllare: `cd backend && uv run python ../scripts/rigioca_basi.py CODICE [--turno N]` (scarica da Render solo i registri segnalati; se la partita è in corso aspetta 10 minuti, perché il registro mostra le mani di tutti e due). Stampa plancia con Att/Dif/Vita, piani e ogni evento.

@@ -198,3 +198,24 @@ class InvitoSfida(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+
+class RegistroBasi(Base):
+    """Registro di una partita del Duello a basi (milestone 71): seme, mazzi e piani di ogni
+    turno, per rigiocarla uguale. `segnalato`: il giocatore ha toccato «Segnala un problema»."""
+
+    __tablename__ = "registri_basi"
+
+    codice: Mapped[str] = mapped_column(String(8), primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(8))  # "cpu" o "amici"
+    dati: Mapped[dict[str, Any]] = mapped_column(JSON)
+    turni: Mapped[int] = mapped_column(Integer, default=0)
+    finita: Mapped[bool] = mapped_column(Boolean, default=False)
+    segnalato: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    nota: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
