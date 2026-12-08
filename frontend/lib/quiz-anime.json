@@ -6,15 +6,8 @@
     "titolo": "Shingeki no Kyojin",
     "titolo_en": "Attack on Titan",
     "anno": 2013,
-    "studio": [
-      "WIT STUDIO"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Fantasy",
-      "Mystery"
-    ],
+    "studio": ["WIT STUDIO"],
+    "generi": ["Action", "Drama", "Fantasy", "Mystery"],
     "episodi": 25,
     "personaggi": [
       {
@@ -79,16 +72,8 @@
     "titolo": "Kimetsu no Yaiba",
     "titolo_en": "Demon Slayer: Kimetsu no Yaiba",
     "anno": 2019,
-    "studio": [
-      "ufotable"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Drama",
-      "Fantasy",
-      "Supernatural"
-    ],
+    "studio": ["ufotable"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy", "Supernatural"],
     "episodi": 26,
     "personaggi": [
       {
@@ -149,14 +134,8 @@
     "titolo": "Jujutsu Kaisen",
     "titolo_en": "JUJUTSU KAISEN",
     "anno": 2020,
-    "studio": [
-      "MAPPA"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Supernatural"
-    ],
+    "studio": ["MAPPA"],
+    "generi": ["Action", "Drama", "Supernatural"],
     "episodi": 24,
     "personaggi": [
       {
@@ -221,14 +200,8 @@
     "titolo": "Boku no Hero Academia",
     "titolo_en": "My Hero Academia",
     "anno": 2016,
-    "studio": [
-      "bones"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Comedy"
-    ],
+    "studio": ["bones"],
+    "generi": ["Action", "Adventure", "Comedy"],
     "episodi": 13,
     "personaggi": [
       {
@@ -313,14 +286,8 @@
     "titolo": "HUNTER×HUNTER (2011)",
     "titolo_en": "Hunter x Hunter (2011)",
     "anno": 2011,
-    "studio": [
-      "MADHOUSE"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Fantasy"
-    ],
+    "studio": ["MADHOUSE"],
+    "generi": ["Action", "Adventure", "Fantasy"],
     "episodi": 148,
     "personaggi": [
       {
@@ -365,15 +332,8 @@
     "titolo": "One Punch Man",
     "titolo_en": "One-Punch Man",
     "anno": 2015,
-    "studio": [
-      "MADHOUSE"
-    ],
-    "generi": [
-      "Action",
-      "Comedy",
-      "Sci-Fi",
-      "Supernatural"
-    ],
+    "studio": ["MADHOUSE"],
+    "generi": ["Action", "Comedy", "Sci-Fi", "Supernatural"],
     "episodi": 12,
     "personaggi": [
       {
@@ -406,16 +366,8 @@
     "titolo": "ONE PIECE",
     "titolo_en": "ONE PIECE",
     "anno": 1999,
-    "studio": [
-      "Toei Animation"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Comedy",
-      "Drama",
-      "Fantasy"
-    ],
+    "studio": ["Toei Animation"],
+    "generi": ["Action", "Adventure", "Comedy", "Drama", "Fantasy"],
     "episodi": 1180,
     "personaggi": [
       {
@@ -488,15 +440,8 @@
     "titolo": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
     "titolo_en": "Fullmetal Alchemist: Brotherhood",
     "anno": 2009,
-    "studio": [
-      "bones"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Drama",
-      "Fantasy"
-    ],
+    "studio": ["bones"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy"],
     "episodi": 64,
     "personaggi": [
       {
@@ -533,17 +478,8 @@
     "titolo": "NARUTO",
     "titolo_en": "Naruto",
     "anno": 2002,
-    "studio": [
-      "Studio Pierrot"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Comedy",
-      "Drama",
-      "Fantasy",
-      "Supernatural"
-    ],
+    "studio": ["Studio Pierrot"],
+    "generi": ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Supernatural"],
     "episodi": 220,
     "personaggi": [
       {
@@ -604,15 +540,8 @@
     "titolo": "Chainsaw Man",
     "titolo_en": "Chainsaw Man",
     "anno": 2022,
-    "studio": [
-      "MAPPA"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Horror",
-      "Supernatural"
-    ],
+    "studio": ["MAPPA"],
+    "generi": ["Action", "Drama", "Horror", "Supernatural"],
     "episodi": 12,
     "personaggi": [
       {
@@ -661,18 +590,8 @@
     "titolo": "Re:Zero kara Hajimeru Isekai Seikatsu",
     "titolo_en": "Re:ZERO -Starting Life in Another World-",
     "anno": 2016,
-    "studio": [
-      "WHITE FOX"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Drama",
-      "Fantasy",
-      "Psychological",
-      "Romance",
-      "Thriller"
-    ],
+    "studio": ["WHITE FOX"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy", "Psychological", "Romance", "Thriller"],
     "episodi": 25,
     "personaggi": [
       {
@@ -709,14 +628,8 @@
     "titolo": "Haikyuu!!",
     "titolo_en": "HAIKYU!!",
     "anno": 2014,
-    "studio": [
-      "Production I.G"
-    ],
-    "generi": [
-      "Comedy",
-      "Drama",
-      "Sports"
-    ],
+    "studio": ["Production I.G"],
+    "generi": ["Comedy", "Drama", "Sports"],
     "episodi": 25,
     "personaggi": [
       {
@@ -769,15 +682,8 @@
     "titolo": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen",
     "titolo_en": "Kaguya-sama: Love is War",
     "anno": 2019,
-    "studio": [
-      "A-1 Pictures"
-    ],
-    "generi": [
-      "Comedy",
-      "Psychological",
-      "Romance",
-      "Slice of Life"
-    ],
+    "studio": ["A-1 Pictures"],
+    "generi": ["Comedy", "Psychological", "Romance", "Slice of Life"],
     "episodi": 12,
     "personaggi": [
       {
@@ -814,14 +720,8 @@
     "titolo": "BLEACH",
     "titolo_en": "Bleach",
     "anno": 2004,
-    "studio": [
-      "Studio Pierrot"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Supernatural"
-    ],
+    "studio": ["Studio Pierrot"],
+    "generi": ["Action", "Adventure", "Supernatural"],
     "episodi": 366,
     "personaggi": [
       {
@@ -878,18 +778,8 @@
     "titolo": "Shin Seiki Evangelion",
     "titolo_en": "Neon Genesis Evangelion",
     "anno": 1995,
-    "studio": [
-      "GAINAX",
-      "Tatsunoko Production"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Mecha",
-      "Mystery",
-      "Psychological",
-      "Sci-Fi"
-    ],
+    "studio": ["GAINAX", "Tatsunoko Production"],
+    "generi": ["Action", "Drama", "Mecha", "Mystery", "Psychological", "Sci-Fi"],
     "episodi": 26,
     "personaggi": [
       {
@@ -922,15 +812,8 @@
     "titolo": "Enen no Shouboutai",
     "titolo_en": "Fire Force",
     "anno": 2019,
-    "studio": [
-      "david production"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Sci-Fi",
-      "Supernatural"
-    ],
+    "studio": ["david production"],
+    "generi": ["Action", "Drama", "Sci-Fi", "Supernatural"],
     "episodi": 24,
     "personaggi": [
       {
@@ -967,14 +850,8 @@
     "titolo": "JoJo no Kimyou na Bouken (TV)",
     "titolo_en": "JoJo's Bizarre Adventure (TV)",
     "anno": 2012,
-    "studio": [
-      "david production"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Supernatural"
-    ],
+    "studio": ["david production"],
+    "generi": ["Action", "Adventure", "Supernatural"],
     "episodi": 26,
     "personaggi": [
       {
@@ -1031,15 +908,8 @@
     "titolo": "Bungou Stray Dogs",
     "titolo_en": "Bungo Stray Dogs",
     "anno": 2016,
-    "studio": [
-      "bones"
-    ],
-    "generi": [
-      "Action",
-      "Comedy",
-      "Mystery",
-      "Supernatural"
-    ],
+    "studio": ["bones"],
+    "generi": ["Action", "Comedy", "Mystery", "Supernatural"],
     "episodi": 12,
     "personaggi": [
       {
@@ -1072,15 +942,8 @@
     "titolo": "Fate/Zero",
     "titolo_en": "Fate/Zero",
     "anno": 2011,
-    "studio": [
-      "ufotable"
-    ],
-    "generi": [
-      "Action",
-      "Drama",
-      "Fantasy",
-      "Supernatural"
-    ],
+    "studio": ["ufotable"],
+    "generi": ["Action", "Drama", "Fantasy", "Supernatural"],
     "episodi": 13,
     "personaggi": [
       {
@@ -1129,17 +992,8 @@
     "titolo": "Bakemonogatari",
     "titolo_en": "Bakemonogatari",
     "anno": 2009,
-    "studio": [
-      "Shaft"
-    ],
-    "generi": [
-      "Comedy",
-      "Drama",
-      "Mystery",
-      "Psychological",
-      "Romance",
-      "Supernatural"
-    ],
+    "studio": ["Shaft"],
+    "generi": ["Comedy", "Drama", "Mystery", "Psychological", "Romance", "Supernatural"],
     "episodi": 15,
     "personaggi": [
       {
@@ -1192,15 +1046,8 @@
     "titolo": "[Oshi no Ko]",
     "titolo_en": "OSHI NO KO",
     "anno": 2023,
-    "studio": [
-      "Doga Kobo"
-    ],
-    "generi": [
-      "Drama",
-      "Mystery",
-      "Psychological",
-      "Supernatural"
-    ],
+    "studio": ["Doga Kobo"],
+    "generi": ["Drama", "Mystery", "Psychological", "Supernatural"],
     "episodi": 11,
     "personaggi": [
       {
@@ -1233,15 +1080,8 @@
     "titolo": "Go-toubun no Hanayome",
     "titolo_en": "The Quintessential Quintuplets",
     "anno": 2019,
-    "studio": [
-      "Tezuka Productions"
-    ],
-    "generi": [
-      "Comedy",
-      "Drama",
-      "Romance",
-      "Slice of Life"
-    ],
+    "studio": ["Tezuka Productions"],
+    "generi": ["Comedy", "Drama", "Romance", "Slice of Life"],
     "episodi": 12,
     "personaggi": [
       {
@@ -1274,14 +1114,8 @@
     "titolo": "K-ON!",
     "titolo_en": "K-ON!",
     "anno": 2009,
-    "studio": [
-      "Kyoto Animation"
-    ],
-    "generi": [
-      "Comedy",
-      "Music",
-      "Slice of Life"
-    ],
+    "studio": ["Kyoto Animation"],
+    "generi": ["Comedy", "Music", "Slice of Life"],
     "episodi": 13,
     "personaggi": [
       {
@@ -1314,16 +1148,8 @@
     "titolo": "Dragon Ball Z",
     "titolo_en": "Dragon Ball Z",
     "anno": 1989,
-    "studio": [
-      "Toei Animation"
-    ],
-    "generi": [
-      "Action",
-      "Adventure",
-      "Comedy",
-      "Fantasy",
-      "Supernatural"
-    ],
+    "studio": ["Toei Animation"],
+    "generi": ["Action", "Adventure", "Comedy", "Fantasy", "Supernatural"],
     "episodi": 291,
     "personaggi": [
       {

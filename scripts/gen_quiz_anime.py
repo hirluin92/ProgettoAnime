@@ -1,6 +1,7 @@
 """Genera `frontend/lib/quiz-anime.json`: gli anime con una pagina «Quiz <anime>» (milestone 72).
 
 Uso, dalla cartella backend:  uv run python ../scripts/gen_quiz_anime.py
+poi, dalla cartella frontend:  npx prettier --write lib/quiz-anime.json
 
 Per ogni serie dell'elenco: il nome con cui la si cerca in Italia, l'indirizzo della pagina, i dati
 dell'anime più popolare della serie (anno, studio, generi, episodi) e i personaggi del quiz. Solo
