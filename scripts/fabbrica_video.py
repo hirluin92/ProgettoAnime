@@ -40,6 +40,7 @@ RADICE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RADICE / "backend"))
 
 from app.quiz.dati import personaggi, personaggi_della_serie, pool_anime  # noqa: E402
+from app.quiz.nomi import nome_it  # noqa: E402
 
 USCITA = RADICE / "video_social"
 CACHE = USCITA / ".cache"
@@ -63,30 +64,6 @@ NERO = (12, 11, 14)
 
 ANTON = "anton-400-latin"
 DELA = "dela-gothic-one-400-latin"
-
-# nomi nell'ordine e nella grafia usati in Italia (AniList: cognome dopo, vocali lunghe)
-NOMI = {
-    "Luffy Monkey": "Monkey D. Luffy",
-    "Zoro Roronoa": "Roronoa Zoro",
-    "Robin Nico": "Nico Robin",
-    "Law Trafalgar": "Trafalgar Law",
-    "Ace Portgas": "Portgas D. Ace",
-    "Chopper Tony Tony": "Tony Tony Chopper",
-    "Hancock Boa": "Boa Hancock",
-    "Doflamingo Donquixote": "Donquixote Doflamingo",
-    "Newgate Edward": "Edward Newgate",
-    "Gokuu Son": "Goku",
-    "Gohan Son": "Gohan",
-    "Asuka Langley Souryuu": "Asuka Langley Soryu",
-    "Hange Zoe": "Hange Zoë",
-}
-
-
-def nome_it(nome: str) -> str:
-    if nome in NOMI:
-        return NOMI[nome]
-    return re.sub(r"ou", "o", re.sub(r"uu", "u", nome))
-
 
 # ---------------------------------------------------------------- risorse
 

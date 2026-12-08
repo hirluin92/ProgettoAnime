@@ -503,3 +503,15 @@ def test_quiz_dei_personaggi_di_una_sola_serie() -> None:
         == 404
     )
     assert client.post("/api/quiz/zoom/sigla/nuovo", json={"serie": one_piece}).status_code == 404
+
+
+def test_nomi_dei_personaggi_all_italiana() -> None:
+    from app.quiz.dati import personaggi
+    from app.quiz.nomi import nome_it
+
+    assert nome_it("Luffy Monkey") == "Monkey D. Luffy"
+    assert nome_it("Satoru Gojou") == "Satoru Gojo"
+    assert nome_it("Orihime Inoue") == "Orihime Inoue"  # «oue» non è una vocale lunga
+    assert nome_it("Lelouch Lamperouge") == "Lelouch Lamperouge"
+    luffy = next(p for p in personaggi() if p["nome"] == "Monkey D. Luffy")
+    assert "Luffy Monkey" in luffy["alt"]  # chi scrive il nome di AniList indovina lo stesso

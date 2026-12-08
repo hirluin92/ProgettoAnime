@@ -10,6 +10,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.quiz.nomi import nome_it
+
 DATA = Path(__file__).parent / "data"
 POOL_ANIME = 300  # i più popolari: i bersagli dei giochi sono sempre anime conosciuti
 
@@ -26,7 +28,16 @@ def anime_per_id() -> dict[int, dict[str, Any]]:
 
 @lru_cache
 def personaggi() -> list[dict[str, Any]]:
-    return json.loads((DATA / "personaggi.json").read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+    """I personaggi con il nome all'italiana; quello di AniList resta tra i nomi accettati."""
+    grezzi: list[dict[str, Any]] = json.loads(
+        (DATA / "personaggi.json").read_text(encoding="utf-8")
+    )
+    out = []
+    for p in grezzi:
+        nome = nome_it(p["nome"])
+        alt = p["alt"] if nome == p["nome"] else [p["nome"], *p["alt"]]
+        out.append({**p, "nome": nome, "alt": alt})
+    return out
 
 
 @lru_cache
