@@ -534,8 +534,10 @@ Richiesta dell'utente del 2026-12-08: «a volte succede qualcosa di sbagliato»,
 - Nel gioco: «Segnala un problema» nei pannelli «i» e racconto e a fine partita; chiede una nota e mostra un codice di 6 caratteri.
 - Per controllare: `cd backend && uv run python ../scripts/rigioca_basi.py CODICE [--turno N]` (scarica da Render solo i registri segnalati; se la partita è in corso aspetta 10 minuti, perché il registro mostra le mani di tutti e due). Stampa plancia con Att/Dif/Vita, piani e ogni evento.
 
-## Milestone 72 — Pagine «Quiz <anime>» per le ricerche su Google
+## Milestone 72 — «Quiz anime» e titoli su «giochi anime» per le ricerche su Google
 Richiesta dell'utente del 2026-12-08 («non ho pagine su cose che potrebbero portare persone dalle ricerche»). Search Console era già attiva (proprietà `inkiri.it`, sitemap letta il 7/12, 3 pagine indicizzate).
-- `/quiz` (elenco) e `/quiz/<serie>` per 24 anime con almeno 5 personaggi nei dati (One Piece, Naruto, Demon Slayer, Jujutsu Kaisen, L'attacco dei giganti…): titolo «Quiz <anime>: indovina il personaggio», il quiz «Chi è?» limitato ai personaggi della serie (`serie` in `/api/quiz/zoom/personaggio/nuovo`), testo, elenco dei personaggi, dati dell'anime, collegamenti agli altri quiz. Tutte nella sitemap; link da /sfide e dal footer.
-- Dati in `frontend/lib/quiz-anime.json`, generati da `scripts/gen_quiz_anime.py` (tabella serie → indirizzo e nome italiano; rilanciarlo se cambiano i dati dei quiz). Assassination Classroom escluso: nei dati ha un personaggio sbagliato (Kusuo Saiki) e ne restano 4.
-- Idee dopo: quiz delle sigle per serie (pochi brani per ora), nomi dei personaggi nell'ordine italiano (oggi «Luffy Monkey»).
+- Google Trends, Italia, ultimo anno (interesse relativo): «giochi anime» 52, «giochi one piece» 40 (soprattutto console), «quiz anime» 5–9, «quiz one piece» 4, «quiz naruto», «indovina l'anime», «quiz sigle anime» ~0. Per questo una prima versione con 24 pagine «Quiz <anime>» è stata scartata dall'utente (pagine senza ricerche, rischio contenuto sottile).
+- `/quiz`: il quiz «Chi è?» su tutti gli anime con menu «Anime» per sceglierne uno (`serie` in `/api/quiz/zoom/personaggio/nuovo`); `/quiz/one-piece`: l'unica serie con ricerche proprie. Entrambe nella sitemap, link da /sfide e dal footer.
+- Titoli di home e Duello riscritti su «giochi anime online gratis» / «gioco di carte anime online».
+- Serie del menu in `frontend/lib/quiz-anime.json` da `scripts/gen_quiz_anime.py` (serie con almeno 5 personaggi; Assassination Classroom escluso per un personaggio sbagliato nei dati).
+- Idea dopo: modalità «difficile» per One Piece (la variante più cercata è «quiz one piece difficile»); nomi dei personaggi nell'ordine italiano (oggi «Luffy Monkey»).

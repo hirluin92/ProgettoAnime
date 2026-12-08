@@ -54,11 +54,14 @@ export default function ZoomGame({
   gioco,
   libero,
   serie,
+  incorporato,
 }: {
   gioco: GiocoZoom;
   libero: boolean;
-  /** pagine «Quiz <anime>» (milestone 72): solo i personaggi di questa serie, senza titolo */
-  serie?: { id: number; nome: string };
+  /** solo i personaggi di questa serie (pagine «Quiz anime», milestone 72) */
+  serie?: number;
+  /** dentro un'altra pagina: senza titolo né cambio di modalità */
+  incorporato?: boolean;
 }) {
   const { profile, loading, reload } = useProfile();
   const testi = it.quiz[gioco];
@@ -88,7 +91,7 @@ export default function ZoomGame({
       if (libero) {
         const n = await api<ZoomNuovo>(`/api/quiz/zoom/${gioco}/nuovo`, {
           method: "POST",
-          body: JSON.stringify({ visti: leggiVisti(gioco), serie: serie?.id }),
+          body: JSON.stringify({ visti: leggiVisti(gioco), serie }),
         });
         segnaVisto(gioco, n.token);
         setToken(n.token);
@@ -123,7 +126,7 @@ export default function ZoomGame({
     } catch (e) {
       setMessaggio((e as Error).message);
     }
-  }, [libero, profile, gioco, serie?.id]);
+  }, [libero, profile, gioco, serie]);
 
   useEffect(() => {
     if (!loading) void avvia();
@@ -220,7 +223,7 @@ export default function ZoomGame({
   };
 
   if (loading || !stato)
-    return serie ? (
+    return incorporato ? (
       <p className="text-sm font-bold muted" role="status" aria-busy="true">
         {messaggio ?? it.caricamento}
       </p>
@@ -230,8 +233,8 @@ export default function ZoomGame({
   const ritratto = gioco === "personaggio";
 
   return (
-    <Contenitore incorporato={!!serie} testId={`quiz-${gioco}`}>
-      {serie ? (
+    <Contenitore incorporato={!!incorporato} testId={`quiz-${gioco}`}>
+      {incorporato ? (
         <div className="flex justify-end">
           <button className="btn" onClick={() => void avvia()} data-testid="zoom-nuovo">
             {it.quiz.nuova}

@@ -1,9 +1,9 @@
-"""Genera `frontend/lib/quiz-anime.json`: gli anime con una pagina «Quiz <anime>» (milestone 72).
+"""Genera `frontend/lib/quiz-anime.json`: le serie del quiz «Quiz anime» (milestone 72).
 
 Uso, dalla cartella backend:  uv run python ../scripts/gen_quiz_anime.py
 poi, dalla cartella frontend:  npx prettier --write lib/quiz-anime.json
 
-Per ogni serie dell'elenco: il nome con cui la si cerca in Italia, l'indirizzo della pagina, i dati
+Per ogni serie (menu «Anime» di /quiz; One Piece ha anche /quiz/one-piece): nome, indirizzo, dati
 dell'anime più popolare della serie (anno, studio, generi, episodi) e i personaggi del quiz. Solo
 testo: le immagini restano collegate da AniList. La serie entra solo se ha almeno MINIMO personaggi.
 """

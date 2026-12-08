@@ -1,35 +1,23 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import ZoomGame from "@/components/quiz/ZoomGame";
 import it from "@/i18n/it.json";
-import { QUIZ_ANIME, fmt, genere, metaQuiz, quizDi } from "@/lib/quizAnime";
+import { fmt, genere, metaQuiz, quizDi } from "@/lib/quizAnime";
 import { SITO } from "@/lib/seo";
 
 const P = it.quizAnime.pagina;
 const RUOLI = P.ruoli as Record<string, string>;
+const q = quizDi("one-piece")!;
+const v = { anime: q.nome, n: q.personaggi.length };
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return QUIZ_ANIME.map((q) => ({ slug: q.slug }));
-}
+export const metadata = metaQuiz(fmt(P.titolo, v), fmt(P.descrizione, v), "/quiz/one-piece");
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const q = quizDi((await params).slug);
-  if (!q) return {};
-  const v = { anime: q.nome, n: q.personaggi.length };
-  return metaQuiz(fmt(P.titolo, v), fmt(P.descrizione, v), `/quiz/${q.slug}`);
-}
-
-/** «Quiz <anime>» (milestone 72): il quiz dei personaggi di una serie, con il testo per chi cerca. */
-export default async function QuizAnimePage({ params }: { params: Promise<{ slug: string }> }) {
-  const q = quizDi((await params).slug);
-  if (!q) notFound();
-  const v = { anime: q.nome, n: q.personaggi.length };
+/** «Quiz One Piece» (milestone 72): l'unica serie con un po' di ricerche proprie su Google. */
+export default function QuizOnePiecePage() {
   const briciole = [
     { nome: it.seo.briciole.home, path: "/" },
     { nome: it.seo.briciole.quiz, path: "/quiz" },
-    { nome: fmt(P.h1, v), path: `/quiz/${q.slug}` },
+    { nome: fmt(P.h1, v), path: "/quiz/one-piece" },
   ];
   const fatti: [string, string][] = [
     [P.titoloOriginale, q.titolo],
@@ -66,7 +54,7 @@ export default async function QuizAnimePage({ params }: { params: Promise<{ slug
       </header>
 
       <section className="panel p-4 sm:p-5">
-        <ZoomGame gioco="personaggio" libero serie={{ id: q.serie, nome: fmt(P.h1, v) }} />
+        <ZoomGame gioco="personaggio" libero incorporato serie={q.serie} />
       </section>
 
       <section className="space-y-2">
@@ -112,21 +100,9 @@ export default async function QuizAnimePage({ params }: { params: Promise<{ slug
         </Link>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-2xl font-bold">{P.altri}</h2>
-        <ul className="flex flex-wrap gap-2">
-          {QUIZ_ANIME.filter((x) => x.slug !== q.slug).map((x) => (
-            <li key={x.slug}>
-              <Link href={`/quiz/${x.slug}`} className="chip hover:text-white">
-                {fmt(P.h1, { anime: x.nome })}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Link href="/quiz" className="text-sm font-bold underline">
-          {P.tutti}
-        </Link>
-      </section>
+      <Link href="/quiz" className="text-sm font-bold underline">
+        {P.tuttiGliAnime}
+      </Link>
 
       <JsonLd
         dati={{

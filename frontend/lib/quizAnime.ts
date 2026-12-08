@@ -3,7 +3,7 @@ import it from "@/i18n/it.json";
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/constants";
 
-/** Le serie con una pagina «Quiz <anime>» (milestone 72), da scripts/gen_quiz_anime.py. */
+/** Le serie del menu di «Quiz anime» (milestone 72), da scripts/gen_quiz_anime.py. */
 export interface QuizAnime {
   slug: string;
   serie: number;
