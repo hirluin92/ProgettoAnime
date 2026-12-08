@@ -28,6 +28,7 @@ const COLONNE = [
       { href: "/sfide/scorcio", label: it.linkUtili.scorcio },
       { href: "/sfide/personaggio", label: it.linkUtili.personaggio },
       { href: "/duello/giorno", label: it.linkUtili.giorno },
+      { href: "/quiz", label: it.seo.briciole.quiz },
     ],
   },
   {

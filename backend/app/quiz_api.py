@@ -24,6 +24,7 @@ from app.quiz.dati import (
     anime_per_id,
     normalizza,
     personaggi,
+    personaggi_della_serie,
     pool_anime,
     stessa_serie,
 )
@@ -110,6 +111,7 @@ class NuovaPartita(Model):
     """Allenamento: i token delle partite già giocate su questo dispositivo, dal più vecchio."""
 
     visti: list[str] = Field(default=[], max_length=600)
+    serie: int | None = None  # solo «personaggio»: i personaggi di una serie (pagine per anime)
 
 
 def _gia_usciti(gioco: str, corpo: NuovaPartita | None) -> list[int]:
@@ -480,7 +482,12 @@ def zoom_stato(gioco: str, profile_id: str | None = None) -> ZoomStato:
 @router.post("/zoom/{gioco}/nuovo")
 def zoom_nuovo(gioco: str, body: NuovaPartita | None = None) -> ZoomNuovo:
     _gioco_ok(gioco)
-    t = scelta.scegli(zoom.pool(gioco), scelta.chiave_di(gioco), _gia_usciti(gioco, body), _RNG)
+    pool = zoom.pool(gioco)
+    if body is not None and body.serie is not None:
+        pool = personaggi_della_serie(body.serie) if gioco == "personaggio" else []
+        if len(pool) < 3:
+            raise HTTPException(404, "serie sconosciuta")
+    t = scelta.scegli(pool, scelta.chiave_di(gioco), _gia_usciti(gioco, body), _RNG)
     fx, fy = zoom.punto(gioco, t)
     return ZoomNuovo(
         token=firma(gioco, zoom.chiave(gioco, t)),

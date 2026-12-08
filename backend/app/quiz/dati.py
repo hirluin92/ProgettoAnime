@@ -76,6 +76,12 @@ def pool_personaggi() -> list[dict[str, Any]]:
     return personaggi()[:300]
 
 
+def personaggi_della_serie(serie: int) -> list[dict[str, Any]]:
+    """Tutti i personaggi di una serie (per le pagine «Quiz <anime>», milestone 72)."""
+    per_id = anime_per_id()
+    return [p for p in personaggi() if per_id.get(p["anime_id"], {}).get("serie") == serie]
+
+
 def normalizza(s: str) -> str:
     """Minuscolo, senza accenti né punteggiatura: per confrontare risposte scritte a mano."""
     # Come fa il frontend (lib/quiz.ts): si tolgono gli accenti e tutto il resto, apostrofo
