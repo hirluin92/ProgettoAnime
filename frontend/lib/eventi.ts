@@ -82,6 +82,9 @@ export function invia(): void {
 export function traccia(nome: NomeEvento, props: Props = {}): void {
   if (typeof window === "undefined" || !consensoDato()) return;
   try {
+    // gli stessi eventi anche a Google Analytics, se è caricato (solo sul sito vero, con consenso)
+    const gtag = (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag;
+    if (gtag) gtag("event", nome, pulisci(props));
     coda.push({
       nome,
       sessione: leggiOCrea(window.sessionStorage, SESSIONE),

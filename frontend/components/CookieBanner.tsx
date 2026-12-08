@@ -18,6 +18,12 @@ export function useConsent(): Consent {
   return value;
 }
 
+/** Ritira la scelta fatta: il banner ricompare e gli strumenti di analisi si fermano. */
+export function cambiaScelta(): void {
+  window.localStorage.removeItem(KEY);
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export default function CookieBanner() {
   const consent = useConsent();
   const [ready, setReady] = useState(false);

@@ -7,6 +7,7 @@ import PwaRegister from "@/components/PwaRegister";
 import ModoSfondo from "@/components/ModoSfondo";
 import InvitiSfida from "@/components/InvitiSfida";
 import SiteNav from "@/components/SiteNav";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import Visite from "@/components/Visite";
 import { APP_NAME } from "@/lib/constants";
 import { meta, SITO } from "@/lib/seo";
@@ -86,6 +87,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CookieBanner />
         <Eventi />
         <Visite />
+        <GoogleAnalytics />
         <PwaRegister />
       </body>
     </html>
