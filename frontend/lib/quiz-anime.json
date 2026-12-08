@@ -27,7 +27,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Hange Zoe",
+        "nome": "Hange Zoë",
         "ruolo": "SUPPORTING"
       },
       {
@@ -77,7 +77,7 @@
     "episodi": 26,
     "personaggi": [
       {
-        "nome": "Tanjirou Kamado",
+        "nome": "Tanjiro Kamado",
         "ruolo": "MAIN"
       },
       {
@@ -93,15 +93,15 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Giyuu Tomioka",
+        "nome": "Giyu Tomioka",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Kyoujurou Rengoku",
+        "nome": "Kyojuro Rengoku",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Shinobu Kochou",
+        "nome": "Shinobu Kocho",
         "ruolo": "SUPPORTING"
       },
       {
@@ -117,7 +117,7 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Muichirou Tokitou",
+        "nome": "Muichiro Tokito",
         "ruolo": "SUPPORTING"
       },
       {
@@ -139,11 +139,11 @@
     "episodi": 24,
     "personaggi": [
       {
-        "nome": "Satoru Gojou",
+        "nome": "Satoru Gojo",
         "ruolo": "MAIN"
       },
       {
-        "nome": "Yuuji Itadori",
+        "nome": "Yuji Itadori",
         "ruolo": "MAIN"
       },
       {
@@ -167,7 +167,7 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Yuuta Okkotsu",
+        "nome": "Yuta Okkotsu",
         "ruolo": "BACKGROUND"
       },
       {
@@ -175,19 +175,19 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Suguru Getou",
+        "nome": "Suguru Geto",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Touji Fushiguro",
+        "nome": "Toji Fushiguro",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Aoi Toudou",
+        "nome": "Aoi Todo",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Chousou",
+        "nome": "Choso",
         "ruolo": "SUPPORTING"
       }
     ],
@@ -205,11 +205,11 @@
     "episodi": 13,
     "personaggi": [
       {
-        "nome": "Shouto Todoroki",
+        "nome": "Shoto Todoroki",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Katsuki Bakugou",
+        "nome": "Katsuki Bakugo",
         "ruolo": "MAIN"
       },
       {
@@ -217,7 +217,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Shouta Aizawa",
+        "nome": "Shota Aizawa",
         "ruolo": "SUPPORTING"
       },
       {
@@ -225,7 +225,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Eijirou Kirishima",
+        "nome": "Eijiro Kirishima",
         "ruolo": "SUPPORTING"
       },
       {
@@ -261,7 +261,7 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Kyouka Jirou",
+        "nome": "Kyoka Jiro",
         "ruolo": "SUPPORTING"
       },
       {
@@ -371,11 +371,11 @@
     "episodi": 1180,
     "personaggi": [
       {
-        "nome": "Luffy Monkey",
+        "nome": "Monkey D. Luffy",
         "ruolo": "MAIN"
       },
       {
-        "nome": "Zoro Roronoa",
+        "nome": "Roronoa Zoro",
         "ruolo": "MAIN"
       },
       {
@@ -383,11 +383,11 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Robin Nico",
+        "nome": "Nico Robin",
         "ruolo": "MAIN"
       },
       {
-        "nome": "Law Trafalgar",
+        "nome": "Trafalgar Law",
         "ruolo": "SUPPORTING"
       },
       {
@@ -395,11 +395,11 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Ace Portgas",
+        "nome": "Portgas D. Ace",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Chopper Tony Tony",
+        "nome": "Tony Tony Chopper",
         "ruolo": "MAIN"
       },
       {
@@ -415,15 +415,15 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Hancock Boa",
+        "nome": "Boa Hancock",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Doflamingo Donquixote",
+        "nome": "Donquixote Doflamingo",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Newgate Edward",
+        "nome": "Edward Newgate",
         "ruolo": "SUPPORTING"
       },
       {
@@ -515,7 +515,7 @@
         "ruolo": "BACKGROUND"
       },
       {
-        "nome": "Hinata Hyuuga",
+        "nome": "Hinata Hyuga",
         "ruolo": "SUPPORTING"
       },
       {
@@ -633,7 +633,7 @@
     "episodi": 25,
     "personaggi": [
       {
-        "nome": "Shouyou Hinata",
+        "nome": "Shoyo Hinata",
         "ruolo": "MAIN"
       },
       {
@@ -641,7 +641,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Yuu Nishinoya",
+        "nome": "Yu Nishinoya",
         "ruolo": "SUPPORTING"
       },
       {
@@ -657,19 +657,19 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Koutarou Bokuto",
+        "nome": "Kotaro Bokuto",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Tetsurou Kuroo",
+        "nome": "Tetsuro Kuroo",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Koushi Sugawara",
+        "nome": "Koshi Sugawara",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Ryuunosuke Tanaka",
+        "nome": "Ryunosuke Tanaka",
         "ruolo": "SUPPORTING"
       }
     ],
@@ -699,7 +699,7 @@
         "ruolo": "BACKGROUND"
       },
       {
-        "nome": "Yuu Ishigami",
+        "nome": "Yu Ishigami",
         "ruolo": "MAIN"
       },
       {
@@ -737,7 +737,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Sousuke Aizen",
+        "nome": "Sosuke Aizen",
         "ruolo": "SUPPORTING"
       },
       {
@@ -761,7 +761,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Toushirou Hitsugaya",
+        "nome": "Toshiro Hitsugaya",
         "ruolo": "SUPPORTING"
       },
       {
@@ -783,7 +783,7 @@
     "episodi": 26,
     "personaggi": [
       {
-        "nome": "Asuka Langley Souryuu",
+        "nome": "Asuka Langley Soryu",
         "ruolo": "MAIN"
       },
       {
@@ -859,7 +859,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Joutarou Kuujou",
+        "nome": "Jotaro Kujo",
         "ruolo": "BACKGROUND"
       },
       {
@@ -867,7 +867,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Jousuke Higashikata",
+        "nome": "Josuke Higashikata",
         "ruolo": "MAIN"
       },
       {
@@ -921,11 +921,11 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Chuuya Nakahara",
+        "nome": "Chuya Nakahara",
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Ryuunosuke Akutagawa",
+        "nome": "Ryunosuke Akutagawa",
         "ruolo": "MAIN"
       },
       {
@@ -947,7 +947,7 @@
     "episodi": 13,
     "personaggi": [
       {
-        "nome": "Sakura Matou",
+        "nome": "Sakura Mato",
         "ruolo": "SUPPORTING"
       },
       {
@@ -967,7 +967,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Shirou Emiya",
+        "nome": "Shiro Emiya",
         "ruolo": "MAIN"
       },
       {
@@ -997,7 +997,7 @@
     "episodi": 15,
     "personaggi": [
       {
-        "nome": "Hitagi Senjougahara",
+        "nome": "Hitagi Senjogahara",
         "ruolo": "MAIN"
       },
       {
@@ -1013,7 +1013,7 @@
         "ruolo": "MAIN"
       },
       {
-        "nome": "Deishuu Kaiki",
+        "nome": "Deishu Kaiki",
         "ruolo": "SUPPORTING"
       },
       {
@@ -1153,7 +1153,7 @@
     "episodi": 291,
     "personaggi": [
       {
-        "nome": "Gokuu Son",
+        "nome": "Goku",
         "ruolo": "MAIN"
       },
       {
@@ -1165,7 +1165,7 @@
         "ruolo": "SUPPORTING"
       },
       {
-        "nome": "Gohan Son",
+        "nome": "Gohan",
         "ruolo": "MAIN"
       },
       {

@@ -135,7 +135,7 @@ export async function impostaCursore(page: Page, testId: string, valore: number)
  */
 export function esatto(nome: string): RegExp {
   const parole = nome
-    .normalize("NFKD")
+    .normalize("NFC") // «é» resta una lettera sola (con NFKD l'accento la spezzava)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   const sep = String.raw`[^\p{L}\p{N}]*`;
