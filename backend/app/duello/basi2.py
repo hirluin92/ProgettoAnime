@@ -27,7 +27,7 @@ POSTI = 3
 MAZZO = 14
 MANO_INIZIALE = 4
 MANO_MAX = 7
-VITA_BASE = 24
+VITA_BASE = 14
 ENERGIA_MAX = 6
 RISERVA_MAX = 3
 RIMONTA_ENERGIA = 2
@@ -260,16 +260,20 @@ def di_fronte(s: Stato, i: Istanza) -> Istanza | None:
 
 
 def bersaglio_naturale(s: Stato, i: Istanza) -> Istanza | None:
-    """Chi colpisce senza ordini: chi provoca, poi chi ha davanti; se davanti non c'è nessuno, la
-    base (None). Con la base già caduta, il nemico più vicino della corsia."""
-    nem = nemici(s, i)
-    if prov := [x for x in nem if x.provoca]:
+    """Chi colpisce senza ordini: chi provoca, poi chi ha davanti, poi il nemico più vicino della
+    corsia. La base (None) solo quando nella corsia non resta nessun nemico in piedi."""
+    return _bersaglio(s, i, None)
+
+
+def _bersaglio(s: Stato, i: Istanza, mira: Istanza | None) -> Istanza | None:
+    vivi = [x for x in nemici(s, i) if x.vita > 0]
+    if prov := [x for x in vivi if x.provoca]:
         return prov[0]
-    if (f := di_fronte(s, i)) is not None:
+    if mira is not None and mira in vivi:
+        return mira
+    if (f := di_fronte(s, i)) is not None and f.vita > 0:
         return f
-    if not s.lati[altro(i.lato)].basi[i.corsia].caduta:
-        return None
-    vicini = sorted(nem, key=lambda x: (abs(x.posto - i.posto), x.posto))
+    vicini = sorted(vivi, key=lambda x: (abs(x.posto - i.posto), x.posto))
     return vicini[0] if vicini else None
 
 
@@ -630,39 +634,34 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 ferme.add(i.uid)
             elif o.tipo == "attacca" and o.bersaglio is not None:
                 mira[i.uid] = o.bersaglio
-    colpi: list[tuple[Istanza, Istanza | None, int]] = []
-    for i in carte_in_campo(s):
-        if i.uid in ferme or i.stordita or i.schiva:
-            continue
-        b = trova(s, mira.get(i.uid))
-        if (
-            b is None
-            or b.corsia != i.corsia
-            or b.lato == i.lato
-            or any(x.provoca for x in nemici(s, i))
-        ):
-            b = bersaglio_naturale(s, i)
+    # chi colpisce: tutte le carte in campo all'inizio della fase (anche se cadono durante la fase);
+    # i colpi arrivano uno alla volta, prima quelli di chi ha una carta davanti
+    forza = {i.uid: attacco(s, i) for i in carte_in_campo(s)}
+    attaccanti = [
+        i for i in carte_in_campo(s) if i.uid not in ferme and not i.stordita and not i.schiva
+    ]
+    attaccanti.sort(key=lambda i: (di_fronte(s, i) is None, i.lato, i.corsia, i.posto))
+    spazzate: list[tuple[Istanza, int]] = []
+    for i in attaccanti:
+        b = _bersaglio(s, i, trova(s, mira.get(i.uid)))
         if b is not None and b.uid in difese:
             d = trova(s, difese[b.uid])
-            if d is not None and d.corsia == b.corsia:
+            if d is not None and d.corsia == b.corsia and d.vita > 0:
                 ev.append({"t": "difende", "uid": d.uid, "per": b.uid})
                 b = d
+        sua_base = s.lati[altro(i.lato)].basi[i.corsia]
         if b is None:
-            if s.lati[altro(i.lato)].basi[i.corsia].caduta:
+            if sua_base.caduta:
                 continue
-            colpi.append((i, None, attacco(s, i) + _demolitore(i)))
-        else:
-            colpi.append((i, b, danno_colpo(s, i, b)))
-    # gli effetti si calcolano tutti prima di applicarli (i colpi sono simultanei)
-    spazzate: list[tuple[Istanza, int]] = []
-    for i, b, n in colpi:
-        ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid if b else None, "n": n,
-                   "base": b is None})  # fmt: skip
-        if b is None:
+            n = forza[i.uid] + _demolitore(i)
+            ev.append({"t": "colpo", "uid": i.uid, "bersaglio": None, "n": n, "base": True})
             _danno_base(s, altro(i.lato), i.corsia, n, ev)
-            if s.lati[altro(i.lato)].basi[i.corsia].potere == "vulcano":
+            if sua_base.potere == "vulcano":
                 _ferisci(s, i, 1, ev, "vulcano")
             continue
+        a = forza[i.uid]
+        n = a if i.carta.passiva.tipo == "perfora" else max(1, a - difesa(s, b))
+        ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": n, "base": False})
         if b.schiva:
             ev.append({"t": "schiva", "uid": b.uid})
             continue
@@ -671,7 +670,11 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             n = max(0, n - b.carta.passiva.n)
         if b.calma:
             n = min(n, 1)
+        prima = b.vita
         fatti = _ferisci(s, b, n, ev, "colpo") if n else 0
+        if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
+            ev.append({"t": "sfonda", "uid": i.uid, "n": n - prima})
+            _danno_base(s, altro(i.lato), i.corsia, n - prima, ev)
         if b.contrattacco and fatti:
             _ferisci(s, i, fatti, ev, "contrattacco")
         if b.carta.passiva.tipo == "spine":

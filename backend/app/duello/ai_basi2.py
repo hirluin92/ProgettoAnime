@@ -55,7 +55,7 @@ def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> fl
             v -= c.costo
         return v
     nemi = [x for x in s.campo[corsia][nem] if x is not None]
-    if nemi and sua_base.caduta:
+    if nemi:
         vicino = min(nemi, key=lambda x: abs(x.posto - posto))
         mio = _danno_stima(c.att, B.difesa(s, vicino), perf)
         return 1.0 + (vicino.carta.costo if mio >= vicino.vita else mio * 0.3)

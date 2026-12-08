@@ -8,11 +8,11 @@ Proposta della milestone 70. Il sito non cambia finché non dici sì: qui ci son
 2. **Il turno si scopre per fasi, sempre nello stesso ordine.** Prima le trasformazioni, poi i movimenti, le entrate, le abilità e infine i colpi. Niente più «confermo e succede tutto in un lampo».
 3. **Ogni personaggio ha una passiva e un'attiva**, pensate dall'anime. **Nessuna passiva cancella un colpo intero:** può solo cambiare i numeri di poco. L'attiva costa energia.
 4. **Ogni carta vale quanto costa.** I numeri si ricavano da un budget per costo, e poi il simulatore li controlla su migliaia di partite.
-5. **Meno regole nascoste.** Tolti il colpo che «sfonda» alla base, i legami e le rivalità invisibili, l'ordine «passa il potere» e l'annuncio delle forme. Gli ordini scendono da 8 a 6.
+5. **Meno regole nascoste.** Tolti i legami e le rivalità invisibili, l'ordine «passa il potere» e l'annuncio delle forme. Gli ordini scendono da 8 a 6.
 
 ## Le regole
 
-**Il campo non cambia.** Ci sono 3 corsie, 3 posti per lato in ogni corsia e una base da 24 per corsia. Restano i poteri di corsia (vulcano, tempio, torre…). Vince chi distrugge 2 basi; al turno 12 vince chi ha più vita nelle basi. Energia, rimonta e assedio sono come oggi.
+**Il campo non cambia.** Ci sono 3 corsie, 3 posti per lato in ogni corsia e una base da 14 per corsia (la fortezza ne ha 20). Restano i poteri di corsia (vulcano, tempio, torre…). Vince chi distrugge 2 basi; al turno 12 vince chi ha più vita nelle basi. Energia, rimonta e assedio sono come oggi.
 
 **La carta**
 - **Attacco:** i danni del suo colpo.
@@ -20,9 +20,10 @@ Proposta della milestone 70. Il sito non cambia finché non dici sì: qui ci son
 - **Vita:** quando arriva a 0 la carta cade. I danni restano, e le cure non superano la Vita piena.
 
 **Il colpo**
-- Ogni carta colpisce **quella che ha davanti**.
-- Se davanti non c'è nessuno, colpisce **la base**, che non ha difesa e perde tutto l'Attacco.
-- Se la base della corsia è già caduta, colpisce il nemico più vicino.
+- Ogni carta colpisce **quella che ha davanti**; se davanti non c'è nessuno, il nemico più vicino della corsia.
+- **Finché nella corsia c'è un nemico in piedi, la base non si tocca:** le carte proteggono la base.
+- **I colpi arrivano uno alla volta.** Se il difensore cade, **l'avanzo del colpo passa alla base**, e chi deve ancora colpire, trovando la corsia vuota, colpisce la base. Bulma da sola non ferma tre attaccanti; un tank che regge sì.
+- La base non ha difesa: perde tutto l'Attacco.
 - Danno alle carte = **Attacco − Difesa**, almeno 1.
 - **Le abilità non guardano la Difesa:** «4 danni» sono 4 danni.
 
@@ -31,7 +32,7 @@ Proposta della milestone 70. Il sito non cambia finché non dici sì: qui ci son
 2. **Movimenti:** sposta, ritirata.
 3. **Entrate:** le carte nuove compaiono al loro posto.
 4. **Abilità:** prima quelle di chi ha l'**iniziativa**, poi quelle del rivale. L'iniziativa passa di mano a ogni turno e si vede con un segnalino.
-5. **Colpi:** tutti insieme. Le due carte si colpiscono a vicenda, come in Hearthstone.
+5. **Colpi:** colpiscono tutte le carte in campo, anche quelle che cadono durante la fase, e due carte una davanti all'altra si colpiscono a vicenda, come in Hearthstone. I colpi arrivano uno alla volta: prima quelli di chi ha una carta davanti.
 6. **Fine turno:** rigenerazioni, cure e poteri di corsia.
 
 **Gli ordini** (al massimo 2 per turno, uno per carta, solo a carte già in campo)
@@ -58,7 +59,7 @@ Proposta della milestone 70. Il sito non cambia finché non dici sì: qui ci son
 - **I pesi non sono a occhio, li ho misurati.** Ho fatto giocare mazzi senza abilità contro lo stesso mazzo con +1 Attacco (o +1 Difesa) e meno Vita. +1 Attacco vale 2,8 Vita, +1 Difesa vale 3,3 Vita.
 - **Anche le abilità sono misurate.** Per ognuna di 48 prove ho dato l'abilità a 10 carte e tolto la Vita stimata, poi ho ripetuto la misura dentro i quattro mazzi veri. Per esempio «Intimorisce 1» vale 4,5 Vita, «Furia 2» vale 2.
 - **Un'attiva costa energia, e ogni energia vale 3,4 Vita.** Per questo le attive care valgono poco nel budget: le paghi quando le usi.
-- **Prima si sceglie il personaggio, poi la Vita.** Ruolo, Attacco, Difesa, passiva e attiva le scelgo io guardando l'anime. La Vita è quello che resta del budget, più un piccolo ritocco misurato (da −2 a +2) per mettere i mazzi al 50%.
+- **Prima si sceglie il personaggio, poi la Vita.** Ruolo, Attacco, Difesa, passiva e attiva le scelgo io guardando l'anime. La Vita è quello che resta del budget, più un piccolo ritocco misurato (da −2 a +3) per mettere i mazzi al 50%.
 
 ## I ruoli
 
@@ -196,8 +197,8 @@ Trasformazioni di Saiyan:
 | Obanai Iguro | Veloce | 4 | 5 | 0 | 11 | **Lama sinuosa**: I suoi colpi non guardano la Difesa. | **Serpente attorcigliato** (1 en.): 4 danni a un nemico della corsia. |
 | Sanemi Shinazugawa | Lottatore | 4 | 5 | 1 | 10 | **Sangue raro**: I nemici della corsia hanno 1 Attacco in meno. | **Respirazione del vento** (2 en.): 2 danni a ogni nemico della corsia. |
 | Tengen Uzui | Attaccante | 4 | 5 | 1 | 10 | **Spettacolare**: I suoi colpi alla base fanno +2. | **Esplosivi** (1 en.): 4 danni a un nemico della corsia. |
-| Gyomei Himejima | Lottatore | 5 | 5 | 3 | 10 | **Ascia e mazza**: Il suo colpo fa anche 1 danno agli altri nemici della corsia. | **Respirazione della pietra** (2 en.): 3 danni a ogni nemico della corsia. |
-| Kokushibo | Lottatore | 6 | 7 | 2 | 14 | **Lame della luna**: Il suo colpo fa anche 2 danni agli altri nemici della corsia. | **Luna crescente** (2 en.): 3 danni a ogni nemico della corsia. |
+| Gyomei Himejima | Lottatore | 5 | 5 | 3 | 11 | **Ascia e mazza**: Il suo colpo fa anche 1 danno agli altri nemici della corsia. | **Respirazione della pietra** (2 en.): 3 danni a ogni nemico della corsia. |
+| Kokushibo | Lottatore | 6 | 7 | 2 | 15 | **Lame della luna**: Il suo colpo fa anche 2 danni agli altri nemici della corsia. | **Luna crescente** (2 en.): 3 danni a ogni nemico della corsia. |
 
 Trasformazioni di Cacciatori di demoni:
 
@@ -218,24 +219,25 @@ Trasformazioni di Cacciatori di demoni:
 
 | Mazzo | Vittorie |
 |---|---|
-| Ciurma | 51,7% |
-| Shinobi | 48,9% |
-| Saiyan | 50,5% |
-| Cacciatori di demoni | 48,9% |
+| Ciurma | 50,6% |
+| Shinobi | 51,4% |
+| Saiyan | 50,0% |
+| Cacciatori di demoni | 48,1% |
 
 | Sfida | Vince il primo |
 |---|---|
-| Ciurma – Shinobi | 48,4% |
-| Ciurma – Saiyan | 55,2% |
-| Ciurma – Cacciatori | 51,6% |
-| Shinobi – Saiyan | 47,2% |
-| Shinobi – Cacciatori | 48,0% |
-| Saiyan – Cacciatori | 53,8% |
+| Ciurma – Shinobi | 49,2% |
+| Ciurma – Saiyan | 50,2% |
+| Ciurma – Cacciatori | 52,2% |
+| Shinobi – Saiyan | 51,7% |
+| Shinobi – Cacciatori | 51,7% |
+| Saiyan – Cacciatori | 52,0% |
 
-- **Carte che cadono nel turno in cui entrano: 4,9%.** Oggi sono il 22%: era il caso di Sanji «sparito».
-- **Come finiscono le partite:** circa il 70% con due basi distrutte, il resto ai punti al turno 12. Durata media 11 turni.
-- **Prova carta per carta:** ho tolto a ogni carta, una alla volta, la passiva o l'attiva, ridandole la Vita del budget. Nessuna abilità sposta il suo mazzo di più di 4–6 punti, e le poche che lo facevano sono state ritoccate di 1–2 Vita (Ace, Muichiro, Katakuri, Trunks, Kokushibo e altri).
-- **Lato che pesca per primo:** 46,7%. È un piccolo svantaggio, da tenere d'occhio.
+- **Carte che cadono nel turno in cui entrano: 10%.** Oggi sono il 22%, ed era il caso di Sanji «sparito». Ora quando succede si vede il perché: più nemici della corsia colpiscono la stessa carta, uno dopo l'altro.
+- **Come finiscono le partite:** il 65% con due basi distrutte, il resto ai punti al turno 12. Durata media 11 turni.
+- **Perché le basi hanno 14 di vita e non 24.** Ora le carte proteggono la base finché sono in piedi. Con 24 di vita il 76% delle partite finiva ai punti; con 14 si torna al 65% di partite chiuse distruggendo le basi.
+- **Prova carta per carta:** ho tolto a ogni carta, una alla volta, la passiva o l'attiva, ridandole la Vita del budget. Nessuna abilità sposta il suo mazzo di più di 4–6 punti, e le poche che lo facevano sono state ritoccate di 1–2 Vita (Ace, Muichiro, Katakuri, Trunks, Kokushibo e altri). Questa prova è stata fatta con la regola dei colpi di prima: la ripeto quando approvi le regole.
+- **Chi ha l'iniziativa al primo turno** vince il 49,1% delle volte: nessun vantaggio.
 - **Limite di queste misure:** la CPU non gioca come una persona. Le cifre dicono che nessun mazzo e nessuna carta stravince, ma la prova vera è una partita tra te e un amico.
 
 ## Cosa resta da fare, se dici sì

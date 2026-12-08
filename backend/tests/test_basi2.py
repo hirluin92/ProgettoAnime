@@ -40,12 +40,20 @@ def test_il_colpo_fa_attacco_meno_difesa_e_i_danni_restano() -> None:
     assert a.vita == 20 - 5
 
 
-def test_colpo_minimo_uno_e_senza_nessuno_davanti_si_colpisce_la_base() -> None:
+def test_colpo_minimo_uno_e_chi_resta_in_piedi_protegge_la_base() -> None:
     s = _stato([_carta("a", 1, 0, 20), _carta("c", 3, 0, 20)], [_carta("b", 5, 9, 20)])
     _schiera(s, (0, "a", 0, 0), (0, "c", 0, 1), (1, "b", 0, 0))
     b = s.campo[0][1][0]
-    assert b is not None and b.vita == 19  # 1 - 9: almeno 1
-    assert s.lati[1].basi[0].vita == B.VITA_BASE - 3  # «c» non ha nessuno davanti
+    assert b is not None and b.vita == 18  # due colpi da 1 (almeno 1): «c» colpisce lei
+    assert s.lati[1].basi[0].vita == B.VITA_BASE  # finché è in piedi la base non si tocca
+
+
+def test_se_il_difensore_cade_avanzo_e_colpi_dopo_vanno_alla_base() -> None:
+    attaccanti = [_carta("a", 8, 0, 20), _carta("c", 8, 0, 20), _carta("d", 8, 0, 20)]
+    s = _stato(attaccanti, [_carta("bulma", 1, 0, 2)])
+    _schiera(s, (0, "a", 0, 0), (0, "c", 0, 1), (0, "d", 0, 2), (1, "bulma", 0, 0))
+    assert s.campo[0][1][0] is None
+    assert s.lati[1].basi[0].vita == B.VITA_BASE - (8 - 2) - 8 - 8
 
 
 def test_le_abilita_non_guardano_la_difesa() -> None:
