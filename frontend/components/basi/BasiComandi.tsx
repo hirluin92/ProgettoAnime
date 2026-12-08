@@ -169,8 +169,11 @@ export function TastoBarra({
   attivo,
   onClick,
   testId,
+  nuovo,
   children,
 }: {
+  /** c'è qualcosa di nuovo da leggere: pallino dorato */
+  nuovo?: boolean;
   icona?: string;
   etichetta: string;
   attivo?: boolean;
@@ -181,7 +184,7 @@ export function TastoBarra({
   return (
     <button
       type="button"
-      className={`grid h-8 min-w-8 place-items-center rounded-full border px-1.5 text-[0.65rem] font-black transition ${
+      className={`relative grid h-8 min-w-8 place-items-center rounded-full border px-1.5 text-[0.65rem] font-black transition ${
         attivo
           ? "border-[#ffd21f] bg-[#3a2c08] text-[#ffd21f]"
           : "border-[#e6d6a955] bg-[#101d26] text-[#fff3d4] hover:border-[#fff3d4]"
@@ -193,6 +196,12 @@ export function TastoBarra({
       onClick={onClick}
     >
       {children ?? <Icona nome={icona ?? "fine"} className="size-4" />}
+      {nuovo && (
+        <span
+          className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border border-black bg-[#ffd21f]"
+          data-testid={`${testId}-nuovo`}
+        />
+      )}
     </button>
   );
 }
