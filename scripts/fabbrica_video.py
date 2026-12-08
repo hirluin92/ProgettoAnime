@@ -56,7 +56,6 @@ NERO = (12, 11, 14)
 
 ANTON = "anton-400-latin"
 DELA = "dela-gothic-one-400-latin"
-ZEN = "zen-kaku-gothic-new-900-latin"
 
 # nomi nell'ordine e nella grafia usati in Italia (AniList: cognome dopo, vocali lunghe)
 NOMI = {
@@ -131,23 +130,6 @@ def larghezza(d: ImageDraw.ImageDraw, s: str, f: Any) -> float:
     return d.textlength(s, font=f)
 
 
-def adatta(s: str, nome: str, size: int, massimo: int) -> Any:
-    d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
-    while size > 30 and larghezza(d, s, font(nome, size)) > massimo:
-        size -= 4
-    return font(nome, size)
-
-
-def scritta(im: Image.Image, cx: float, y: float, s: str, f: Any, fill: Any,
-            bordo: int = 0, ombra: int = 0) -> None:  # fmt: skip
-    """Testo centrato su cx, con bordo nero e ombra spostata (stile copertina di manga)."""
-    d = ImageDraw.Draw(im)
-    x = cx - larghezza(d, s, f) / 2
-    if ombra:
-        d.text((x + ombra, y + ombra), s, font=f, fill=NERO, stroke_width=bordo, stroke_fill=NERO)
-    d.text((x, y), s, font=f, fill=fill, stroke_width=bordo, stroke_fill=NERO)
-
-
 def maschera_tonda(w: int, h: int, r: int) -> Image.Image:
     m = Image.new("L", (w, h), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=r, fill=255)
@@ -155,6 +137,99 @@ def maschera_tonda(w: int, h: int, r: int) -> Image.Image:
 
 
 MASCHERA = maschera_tonda(CARTA_W, CARTA_H, RAGGIO)
+
+ARANCIO = (255, 140, 30)
+BIANCO = (255, 255, 255)
+ROSSO_SCURO = (120, 14, 20)
+# sfumature dall'alto in basso per il riempimento delle scritte
+ORO = (BIANCO, GIALLO, ARANCIO)
+NEVE = (BIANCO, BIANCO, (222, 214, 200))
+FUOCO = ((255, 226, 120), ARANCIO, ROSSO)
+
+
+def sfumatura(w: int, h: int, colori: tuple[tuple[int, int, int], ...]) -> Image.Image:
+    col = Image.new("RGB", (1, h))
+    for y in range(h):
+        p = y / max(1, h - 1) * (len(colori) - 1)
+        i = min(len(colori) - 2, int(p))
+        f = p - i
+        a, b = colori[i], colori[i + 1]
+        col.putpixel((0, y), tuple(round(a[c] + (b[c] - a[c]) * f) for c in range(3)))
+    return col.resize((w, h))
+
+
+_LOGHI: dict[tuple[Any, ...], Image.Image] = {}
+
+
+def logo(s: str, nome: str, size: int, colori: tuple[tuple[int, int, int], ...] = ORO,
+         bordo: int = 0, rilievo: int = 0, col_rilievo: tuple[int, int, int] = ROSSO_SCURO,
+         inclina: float = 0.0) -> Image.Image:  # fmt: skip
+    """Scritta da copertina: riempimento a sfumatura, bordo nero spesso, rilievo colorato in
+    basso a destra, luce sottile sopra; eventualmente inclinata. Trasparente attorno."""
+    chiave = (s, nome, size, colori, bordo, rilievo, col_rilievo, inclina)
+    if chiave in _LOGHI:
+        return _LOGHI[chiave]
+    f = font(nome, size)
+    bordo = bordo or max(4, size // 14)
+    rilievo = rilievo or max(3, size // 16)
+    x0, y0, x1, y1 = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox(
+        (0, 0), s, font=f, stroke_width=bordo
+    )
+    w, h = x1 - x0 + rilievo + 8, y1 - y0 + rilievo + 8
+    pos = (4 - x0, 4 - y0)
+    pieno = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(pieno).text(pos, s, font=f, fill=255)
+    contorno = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(contorno).text(pos, s, font=f, fill=255, stroke_width=bordo, stroke_fill=255)
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for k in range(rilievo, 0, -1):  # rilievo: copie scure spostate
+        tinta = Image.new("RGBA", (w, h), (*(col_rilievo if k > 2 else NERO), 255))
+        out.paste(tinta, (k, k), contorno)
+    out.paste(Image.new("RGBA", (w, h), (*NERO, 255)), (0, 0), contorno)
+    out.paste(sfumatura(w, h, colori).convert("RGBA"), (0, 0), pieno)
+    # luce: una riga chiara nella metà alta delle lettere
+    luce = pieno.crop((0, 0, w, h)).point(lambda v: 70 if v > 128 else 0)
+    alto = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(alto).rectangle([0, 0, w, 4 + bordo + (y1 - y0 - 2 * bordo) * 0.3], fill=255)
+    luce = Image.composite(luce, Image.new("L", (w, h), 0), alto)
+    out.paste(Image.new("RGBA", (w, h), (255, 255, 255, 255)), (0, 0), luce)
+    if inclina:
+        out = out.rotate(inclina, expand=True, resample=Image.Resampling.BICUBIC)
+    _LOGHI[chiave] = out
+    return out
+
+
+def incolla(im: Image.Image, pezzo: Image.Image, cx: float, cy: float, scala: float = 1.0) -> None:
+    """Incolla `pezzo` centrato in (cx, cy)."""
+    if scala != 1.0:
+        pezzo = pezzo.resize(
+            (max(1, round(pezzo.width * scala)), max(1, round(pezzo.height * scala)))
+        )
+    im.paste(pezzo, (round(cx - pezzo.width / 2), round(cy - pezzo.height / 2)), pezzo)
+
+
+def etichetta(s: str, size: int, fondo: tuple[int, int, int], testo: tuple[int, int, int],
+              inclina: float = 0.0, larga: int = 0) -> Image.Image:  # fmt: skip
+    """Targhetta a parallelogramma con bordo nero e ombra, testo in Anton."""
+    chiave = ("etichetta", s, size, fondo, testo, inclina, larga)
+    if chiave in _LOGHI:
+        return _LOGHI[chiave]
+    f = font(ANTON, size)
+    d0 = ImageDraw.Draw(Image.new("L", (1, 1)))
+    x0, y0, x1, y1 = d0.textbbox((0, 0), s, font=f)
+    tw, th = x1 - x0, y1 - y0
+    pad, obl = size // 2, size // 3
+    w, h = max(larga, tw + 2 * pad + obl), th + pad
+    out = Image.new("RGBA", (w + 16, h + 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    forma = [(obl, 0), (w, 0), (w - obl, h), (0, h)]
+    d.polygon([(x + 10, y + 12) for x, y in forma], fill=(*NERO, 255))
+    d.polygon(forma, fill=(*fondo, 255), outline=(*NERO, 255), width=max(4, size // 12))
+    d.text(((w - tw) / 2 - x0, (h - th) / 2 - y0), s, font=f, fill=(*testo, 255))
+    if inclina:
+        out = out.rotate(inclina, expand=True, resample=Image.Resampling.BICUBIC)
+    _LOGHI[chiave] = out
+    return out
 
 
 def raggi(colore: tuple[int, int, int]) -> list[Image.Image]:
@@ -251,19 +326,16 @@ class Scena:
 
 def testata(im: Image.Image, sotto: str, n: int, t_video: float) -> None:
     """In alto: «CHI È?» che entra con un rimbalzo, la serie, i tre pallini dei personaggi."""
-    entra = facile(t_video / 0.35) if t_video < 0.35 else 1.0
-    size = round(190 * (0.6 + 0.4 * entra)) if t_video < 0.35 else 190
-    scritta(im, W / 2, 190 + (190 - size) / 2, "CHI È?", font(ANTON, size), CREMA, 10, 12)
+    scala = 0.55 + 0.45 * facile(t_video / 0.35) if t_video < 0.35 else 1.0
+    respiro = 1 + 0.015 * math.sin(t_video * 3)
+    incolla(im, logo("CHI È?", ANTON, 210, ORO, 14, 14, inclina=3), W / 2, 300, scala * respiro)
+    incolla(im, etichetta(sotto.upper(), 46, ROSSO, BIANCO, inclina=3), W / 2, 452)
     d = ImageDraw.Draw(im)
-    f = adatta(sotto.upper(), ZEN, 40, W - 220)
-    tw = larghezza(d, sotto.upper(), f)
-    d.rounded_rectangle([W / 2 - tw / 2 - 30, 418, W / 2 + tw / 2 + 30, 470], radius=26,
-                        fill=GIALLO)  # fmt: skip
-    d.text((W / 2 - tw / 2, 420), sotto.upper(), font=f, fill=NERO)
     # pallini 1-2-3 a sinistra della carta, in verticale
     for i in range(1, PER_VIDEO + 1):
         cx, cy, r = 80, CARTA_Y + 120 + (i - 1) * 120, 40 if i == n else 30
         colore = GIALLO if i == n else ((90, 90, 96) if i > n else ROSSO)
+        d.ellipse([cx - r + 4, cy - r + 6, cx + r + 4, cy + r + 6], fill=NERO)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=colore, outline=NERO, width=5)
         fn = font(DELA, 40 if i == n else 30)
         s = str(i)
@@ -271,13 +343,8 @@ def testata(im: Image.Image, sotto: str, n: int, t_video: float) -> None:
 
 
 def firma(im: Image.Image) -> None:
-    d = ImageDraw.Draw(im)
-    f = font(ANTON, 46)
-    s = "inkiri.it"
-    w = larghezza(d, s, f)
-    x, y = CARTA_X + CARTA_W - w - 34, CARTA_Y + CARTA_H - 84
-    d.rounded_rectangle([x - 16, y - 2, x + w + 16, y + 60], radius=14, fill=NERO)
-    d.text((x, y), s, font=f, fill=ROSSO)
+    pezzo = logo("inkiri.it", ANTON, 50, FUOCO, 5, 4)
+    incolla(im, pezzo, CARTA_X + CARTA_W - pezzo.width / 2 - 24, CARTA_Y + CARTA_H - 50)
 
 
 def fotogramma_scopri(sc: Scena, sotto: str, n: int, t: float, k: int, tv: float) -> Image.Image:
@@ -303,10 +370,8 @@ def fotogramma_scopri(sc: Scena, sotto: str, n: int, t: float, k: int, tv: float
     urgente = resto <= 3
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=ROSSO if urgente else GIALLO,
               outline=NERO, width=8)  # fmt: skip
-    fn = font(DELA, round(r * 1.15))
-    s = str(resto)
-    d.text((cx - larghezza(d, s, fn) / 2, cy - r * 0.86), s, font=fn,
-           fill=CREMA if urgente else NERO)  # fmt: skip
+    numero = logo(str(resto), DELA, 120, NEVE if urgente else FUOCO, 8, 6)
+    incolla(im, numero, cx + 2, cy - 4, r / 92)
     # barra del tempo sotto la carta
     bx, by, bw, bh = CARTA_X, CARTA_Y + CARTA_H + 46, CARTA_W, 30
     resta = max(0.0, 1 - t / SCOPRI)
@@ -316,8 +381,30 @@ def fotogramma_scopri(sc: Scena, sotto: str, n: int, t: float, k: int, tv: float
         colore = GIALLO if resta > 0.4 else ROSSO
         d.rounded_rectangle([bx + 4, by + 4, bx + 4 + (bw - 8) * resta, by + bh - 4], radius=11,
                             fill=colore)  # fmt: skip
-    scritta(im, W / 2, by + 52, "SCRIVILO NEI COMMENTI!", font(ZEN, 44), CREMA, 6)
+    incolla(im, fumetto(), W / 2, by + 112)
     return im
+
+
+def fumetto() -> Image.Image:
+    """Nuvoletta bianca «Scrivilo nei commenti!» con la punta verso l'alto."""
+    chiave = ("fumetto",)
+    if chiave in _LOGHI:
+        return _LOGHI[chiave]
+    f = font(ANTON, 58)
+    testo = "SCRIVILO NEI COMMENTI!"
+    x0, y0, x1, y1 = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), testo, font=f)
+    w, h = x1 - x0 + 90, y1 - y0 + 46
+    out = Image.new("RGBA", (w + 14, h + 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    for dx, dy, c in ((10, 12, NERO), (0, 0, BIANCO)):
+        d.rounded_rectangle([dx, 28 + dy, w + dx, 28 + h + dy], radius=h // 2, fill=(*c, 255),
+                            outline=(*NERO, 255), width=6)  # fmt: skip
+        d.polygon([(w / 2 - 30 + dx, 34 + dy), (w / 2 + dx, dy), (w / 2 + 30 + dx, 34 + dy)],
+                  fill=(*c, 255))  # fmt: skip
+    d.line([(w / 2 - 32, 31), (w / 2, 0), (w / 2 + 32, 31)], fill=(*NERO, 255), width=6)
+    d.text((45 - x0, 28 + 23 - y0), testo, font=f, fill=(*NERO, 255))
+    _LOGHI[chiave] = out
+    return out
 
 
 SCINTILLE = [(random.Random(i).uniform(0, 2 * math.pi), random.Random(i * 7).uniform(500, 1300),
@@ -344,25 +431,17 @@ def fotogramma_rivela(sc: Scena, sotto: str, n: int, nome: str, anime: str, t: f
             x, y = cx + math.cos(a) * dist, cy + math.sin(a) * dist + 300 * t * t
             r = s * (1 - t / 0.9)
             d.rectangle([x - r, y - r, x + r, y + r], fill=c)
-    # il nome su una fascia gialla inclinata che entra con uno scatto
+    # il nome: scritta d'oro grande che entra con uno scatto, sopra il bordo basso della carta
     entra = facile((t - 0.1) / 0.3)
     if entra > 0:
-        f = adatta(nome.upper(), ANTON, 120, W - 200)
-        tw = round(larghezza(d, nome.upper(), f))
-        fascia = Image.new("RGBA", (tw + 140, 190), (0, 0, 0, 0))
-        fd = ImageDraw.Draw(fascia)
-        fd.polygon([(20, 14), (tw + 130, 0), (tw + 120, 176), (0, 190)], fill=(*GIALLO, 255),
-                   outline=NERO, width=8)  # fmt: skip
-        fd.text((70, 18), nome.upper(), font=f, fill=NERO)
-        fascia = fascia.rotate(4, expand=True, resample=Image.Resampling.BICUBIC)
-        scala = 1.6 - 0.6 * entra
-        fascia = fascia.resize((round(fascia.width * scala), round(fascia.height * scala)))
-        x = round(W / 2 - fascia.width / 2)
-        y = round(CARTA_Y + CARTA_H - 110 - fascia.height / 2 + 40)
-        im.paste(fascia, (x, y), fascia)
+        size = 150
+        while size > 60 and logo(nome.upper(), ANTON, size, ORO, 0, 0, inclina=3).width > W - 60:
+            size -= 10
+        pezzo = logo(nome.upper(), ANTON, size, ORO, 0, 0, inclina=3)
+        incolla(im, pezzo, W / 2, CARTA_Y + CARTA_H - 40, 1.7 - 0.7 * entra)
     if t > 0.45:
-        fa = adatta(anime.upper(), ZEN, 46, W - 200)
-        scritta(im, W / 2, CARTA_Y + CARTA_H + 80, anime.upper(), fa, CREMA, 6)
+        incolla(im, etichetta(anime.upper(), 44, GIALLO, NERO, inclina=3), W / 2,
+                CARTA_Y + CARTA_H + 105)  # fmt: skip
     return im
 
 
@@ -371,43 +450,61 @@ def fotogramma_fine(fondo: Image.Image, mini: list[tuple[Image.Image, str]], t: 
     im = fondo.copy()
     rg = raggi_[k % len(raggi_)]
     im.paste(rg, (0, 0), rg)
-    scritta(im, W / 2, 210, "QUANTI NE HAI", font(ANTON, 130), CREMA, 9, 10)
-    scritta(im, W / 2, 360, "INDOVINATI?", font(ANTON, 150), GIALLO, 9, 10)
+    entra = facile(t / 0.35)
+    incolla(im, logo("QUANTI NE HAI", ANTON, 140, NEVE, 12, 12, inclina=3), W / 2, 300,
+            0.6 + 0.4 * entra)  # fmt: skip
+    incolla(im, logo("INDOVINATI?", ANTON, 175, ORO, 14, 14, inclina=3), W / 2, 470,
+            0.6 + 0.4 * entra)  # fmt: skip
     # le tre carte del riepilogo, che entrano una dopo l'altra
     mw, mh, gap = 290, 400, 30
     x0 = (W - 3 * mw - 2 * gap) / 2
     for i, (foto, nome) in enumerate(mini):
-        e = facile((t - i * 0.12) / 0.35)
+        e = facile((t - 0.2 - i * 0.12) / 0.35)
         if e <= 0:
             continue
         x = round(x0 + i * (mw + gap))
-        y = round(600 + 120 * (1 - e))
+        y = round(640 + 120 * (1 - e))
         m = maschera_tonda(mw, mh, 24)
         d = ImageDraw.Draw(im)
+        d.rounded_rectangle([x + 3, y + 10, x + mw + 13, y + mh + 17], radius=30, fill=NERO)
         d.rounded_rectangle([x - 7, y - 7, x + mw + 7, y + mh + 7], radius=30, fill=CREMA)
         im.paste(foto, (x, y), m)
-        f = adatta(nome.upper(), ZEN, 34, mw + 10)
-        scritta(im, x + mw / 2, y + mh + 20, nome.upper(), f, CREMA, 5)
+        size = 46
+        while size > 24 and logo(nome.upper(), ANTON, size, NEVE).width > mw + 20:
+            size -= 2
+        incolla(im, logo(nome.upper(), ANTON, size, NEVE), x + mw / 2, y + mh + 4)
     pulsa = 1 + 0.05 * math.sin(t * 7)
-    d = ImageDraw.Draw(im)
-    bw, bh = 860 * pulsa, 200 * pulsa
-    x, y = (W - bw) / 2, 1150
-    d.rounded_rectangle([x + 10, y + 14, x + bw + 10, y + bh + 14], radius=36, fill=NERO)
-    d.rounded_rectangle([x, y, x + bw, y + bh], radius=36, fill=ROSSO, outline=NERO, width=8)
-    scritta(im, W / 2, y + 22 * pulsa, "GIOCA GRATIS", font(ANTON, round(100 * pulsa)), CREMA, 6)
-    scritta(im, W / 2, 1390, "su inkiri.it · link nella bio", font(ZEN, 54), CREMA, 6)
+    incolla(im, pulsante(), W / 2, 1260, pulsa)
+    incolla(im, logo("INKIRI.IT", ANTON, 120, FUOCO, 10, 10, inclina=3), W / 2, 1450)
+    incolla(im, etichetta("LINK NELLA BIO", 40, BIANCO, NERO, inclina=3), W / 2, 1570)
     return im
+
+
+def pulsante() -> Image.Image:
+    chiave = ("pulsante",)
+    if chiave in _LOGHI:
+        return _LOGHI[chiave]
+    testo = logo("GIOCA GRATIS", ANTON, 104, NEVE, 8, 6)
+    w, h = testo.width + 140, testo.height + 60
+    out = Image.new("RGBA", (w + 16, h + 18), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    d.rounded_rectangle([12, 16, w + 12, h + 16], radius=h // 2, fill=(*NERO, 255))
+    d.rounded_rectangle([0, 0, w, h], radius=h // 2, fill=(*ROSSO, 255), outline=(*NERO, 255),
+                        width=8)  # fmt: skip
+    d.rounded_rectangle([24, 12, w - 24, h // 2 - 4], radius=h // 4, fill=(255, 120, 100, 255))
+    out.paste(testo, (70, 30), testo)
+    _LOGHI[chiave] = out
+    return out
 
 
 # ---------------------------------------------------------------- suoni
 
 
 def suoni(eventi: list[tuple[float, str]], durata: float, out: Path) -> None:
-    """Tic del conto alla rovescia (più acuto alla fine), fruscio a ogni tappa, campanello."""
+    """Tic del conto alla rovescia (più acuto negli ultimi 3 secondi) e campanello."""
     voci = {
         "tic": ("sine=frequency=1100:duration=0.05", 0.30, 0.02),
         "tac": ("sine=frequency=1600:duration=0.06", 0.40, 0.03),
-        "tappa": ("anoisesrc=d=0.12:c=pink:a=0.5", 0.35, 0.05),
         "ding": ("sine=frequency=1320:duration=0.9", 0.40, 0.10),
         "ding2": ("sine=frequency=880:duration=0.9", 0.35, 0.10),
     }
@@ -453,7 +550,6 @@ def crea_video(scelti: list[dict[str, Any]], sotto: str, out: Path) -> None:
                 k += 1
             for s in range(int(SCOPRI)):
                 eventi.append((t0 + s, "tac" if SCOPRI - s <= 3 else "tic"))
-            eventi += [(t0 + i * TAPPA, "tappa") for i in range(1, len(TAPPE))]
             eventi += [(t0 + SCOPRI, "ding"), (t0 + SCOPRI + 0.12, "ding2")]
             for j in range(int(RIVELA * FPS)):
                 fr = fotogramma_rivela(sc, sotto, n, nome, p["anime"], j / FPS, k, k / FPS)
