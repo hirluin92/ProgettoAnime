@@ -548,3 +548,11 @@ Richiesta dell'utente del 2026-12-08 (ha creato la proprietà, stream «inkiri.i
 - Gli eventi di `lib/eventi.ts` (apertura, partita_inizio, partita_fine, rivincita, abbandono, condividi) vanno anche a GA, oltre che al nostro server.
 - /info: testo aggiornato (GA con cookie, Vercel senza cookie, conteggio anonimo) e pulsante «Cambia la scelta sui cookie» (`cambiaScelta` in CookieBanner); testo del banner con i nomi degli strumenti.
 - Da fare dall'utente: collegare Search Console ad Analytics (Amministrazione → Collegamenti di prodotti → Search Console). Per i canali (TikTok, Reddit, Discord…) usare link con `?utm_source=...`.
+
+## Milestone 74 — Fabbrica di video per i social
+Richiesta dell'utente del 2026-12-08 («non so come far crescere il pubblico, come montare video brevi»).
+- `scripts/fabbrica_video.py`: video verticali 1080x1920 (~33 s) in tre formati come i giochi del sito: «chi» (Chi è?, personaggi), «scorcio» (Che anime è?, dettaglio della copertina), «indizi» (Indovina l'anime, 4 indizi in 10 s). Uso dalla cartella backend: `uv run --with pillow --with fonttools --with brotli python ../scripts/fabbrica_video.py --settimana` (7 video, formati alternati), oppure `--serie famosi one-piece ...` / `--formato scorcio --quanti 2`.
+- Scelte dell'utente: sfocatura (non quadretti) che si scopre a 5 tappe in 7 s; niente rumore alle tappe (solo tic, ronzio a tempo scaduto, campanello); scritte in stile copertina (sfumatura, bordo nero, rilievo); il video NON dice le risposte: sfida all'inizio («Solo i veri fan li indovinano tutti»), «Tempo scaduto! Scrivi il n°X nei commenti» dopo ognuno, finale con le 3 carte coperte e «Gioca gratis su inkiri.it» (niente «soluzioni nel commento fissato», tolto dall'utente); sfida iniziale di 5 s, righe che entrano una alla volta.
+- `testi.txt` per ogni video: didascalia con hashtag e le soluzioni (solo per chi pubblica).
+- Uscita in `video_social/<data>/` (in .gitignore); `video_social/usati.json` evita di ripetere personaggi («p…») e anime («a…»). I ritratti e le copertine AniList vengono scaricati solo in una cache locale per comporre i video, non sono serviti dal sito.
+- Le sigle non sono un formato: la musica ha i diritti e TikTok toglierebbe l'audio.
