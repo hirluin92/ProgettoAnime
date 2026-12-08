@@ -49,11 +49,11 @@ def test_colpo_minimo_uno_e_chi_resta_in_piedi_protegge_la_base() -> None:
 
 
 def test_se_il_difensore_cade_avanzo_e_colpi_dopo_vanno_alla_base() -> None:
-    attaccanti = [_carta("a", 8, 0, 20), _carta("c", 8, 0, 20), _carta("d", 8, 0, 20)]
+    attaccanti = [_carta("a", 3, 0, 20), _carta("c", 3, 0, 20), _carta("d", 3, 0, 20)]
     s = _stato(attaccanti, [_carta("bulma", 1, 0, 2)])
     _schiera(s, (0, "a", 0, 0), (0, "c", 0, 1), (0, "d", 0, 2), (1, "bulma", 0, 0))
     assert s.campo[0][1][0] is None
-    assert s.lati[1].basi[0].vita == B.VITA_BASE - (8 - 2) - 8 - 8
+    assert s.lati[1].basi[0].vita == B.VITA_BASE - (3 - 2) - 3 - 3
 
 
 def test_le_abilita_non_guardano_la_difesa() -> None:
