@@ -1,0 +1,253 @@
+"""CPU del Duello a basi 2 (prototipo milestone 70). Pura e deterministica dato l'rng.
+
+`piano_cpu`: schieramento euristico e ordini semplici. `piano_pensato`: prova gli ordini possibili
+simulando il turno contro due ipotesi sul rivale e tiene il piano che lascia la partita migliore.
+"""
+
+import itertools
+import random
+
+from app.duello import basi2 as B
+from app.duello.basi2 import (
+    CORSIE,
+    POSTI,
+    RISERVA_MAX,
+    SU_ALLEATO,
+    SU_NEMICO,
+    SU_NEMICO_OVUNQUE,
+    Carta2,
+    Istanza,
+    Ordine,
+    Piano,
+    Schiera,
+    Stato,
+    alleati,
+    altro,
+    attacco,
+    bersaglio_naturale,
+    carte_in_campo,
+    danno_colpo,
+    entrata_energia,
+    forma_di,
+    motivo_forma,
+    nemici,
+)
+
+
+def _danno_stima(att: int, dif: int, perfora: bool) -> int:
+    return att if perfora else max(1, att - dif)
+
+
+def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
+    nem = altro(lato)
+    mia_base, sua_base = s.lati[lato].basi[corsia], s.lati[nem].basi[corsia]
+    fronte = s.campo[corsia][nem][posto]
+    perf = c.passiva.tipo == "perfora"
+    if fronte is not None:
+        mio = _danno_stima(c.att, B.difesa(s, fronte), perf)
+        suo = _danno_stima(attacco(s, fronte), c.dif, fronte.carta.passiva.tipo == "perfora")
+        v = 0.0 if mia_base.caduta else attacco(s, fronte) * 1.0
+        if mio >= fronte.vita:
+            v += fronte.carta.costo * 1.5
+        else:
+            v += mio * 0.4
+        if suo >= c.pv:
+            v -= c.costo
+        return v
+    nemi = [x for x in s.campo[corsia][nem] if x is not None]
+    if nemi and sua_base.caduta:
+        vicino = min(nemi, key=lambda x: abs(x.posto - posto))
+        mio = _danno_stima(c.att, B.difesa(s, vicino), perf)
+        return 1.0 + (vicino.carta.costo if mio >= vicino.vita else mio * 0.3)
+    if sua_base.caduta:
+        return 0.1
+    v = c.att * 1.2
+    if sua_base.vita <= c.att * 2:
+        v *= 2
+    return v
+
+
+def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[Schiera]:
+    L = s.lati[lato]
+    budget = L.energia - riserva
+    prossima = entrata_energia(s.turno + 1)
+    grosse = [c for c in L.mano if budget < c.costo <= prossima + RISERVA_MAX]
+    if grosse and rng.random() < 0.5:
+        budget -= min(RISERVA_MAX, max(0, max(c.costo for c in grosse) - prossima))
+    liberi = {(c, p) for c in range(CORSIE) for p in range(POSTI) if s.campo[c][lato][p] is None}
+    out: list[Schiera] = []
+    for carta in sorted(L.mano, key=lambda c: (-c.costo, c.id)):
+        if carta.costo > budget or not liberi:
+            continue
+        val, c, p = max(
+            (_valore_posto(s, lato, carta, c, p) + rng.random() * 0.5, c, p)
+            for c, p in sorted(liberi)
+        )
+        if val <= 0.2 and len(liberi) < 3:
+            continue
+        out.append(Schiera(carta.id, c, p))
+        liberi.discard((c, p))
+        budget -= carta.costo
+    return out
+
+
+def _in_arrivo(s: Stato, i: Istanza) -> int:
+    return sum(danno_colpo(s, e, i) for e in nemici(s, i) if bersaglio_naturale(s, e) is i)
+
+
+def candidati(s: Stato, lato: int) -> list[Ordine]:
+    out: list[Ordine] = []
+    mie = carte_in_campo(s, lato)
+    occupati = {(i.corsia, i.posto) for i in mie}
+    tutti_nem = carte_in_campo(s, altro(lato))
+    en = s.lati[lato].energia
+    for i in mie:
+        if forma_di(s, i) and motivo_forma(s, i) is None and forma_di(s, i).supplemento <= en:  # type: ignore[union-attr]
+            out.append(Ordine("trasforma", i.uid))
+        a = i.carta.attiva
+        if a.tipo != "-" and a.costo <= en:
+            if a.tipo in SU_NEMICO:
+                out += [Ordine("abilita", i.uid, e.uid) for e in nemici(s, i)]
+            elif a.tipo in SU_NEMICO_OVUNQUE:
+                scelti = sorted(tutti_nem, key=lambda e: (e.vita > a.n, -e.carta.costo))[:3]
+                out += [Ordine("abilita", i.uid, e.uid) for e in scelti]
+            elif a.tipo in SU_ALLEATO:
+                out += [Ordine("abilita", i.uid, x.uid) for x in [i, *alleati(s, i)]]
+            elif a.tipo == "balzo":
+                for c in range(CORSIE):
+                    if c == i.corsia:
+                        continue
+                    p = next((p for p in range(POSTI) if (c, p) not in occupati), None)
+                    if p is not None:
+                        out.append(Ordine("abilita", i.uid, corsia=c, posto=p))
+            else:
+                out.append(Ordine("abilita", i.uid))
+        fronte = B.di_fronte(s, i)
+        out += [Ordine("attacca", i.uid, e.uid) for e in nemici(s, i) if e is not fronte]
+        out += [Ordine("difendi", i.uid, x.uid) for x in alleati(s, i)]
+        out.append(Ordine("ritirata", i.uid))
+        for c in (i.corsia - 1, i.corsia + 1):
+            if 0 <= c < CORSIE:
+                p = next((p for p in range(POSTI) if (c, p) not in occupati), None)
+                if p is not None:
+                    out.append(Ordine("sposta", i.uid, corsia=c, posto=p))
+    return out
+
+
+def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
+    """Ordini euristici: abilità che eliminano o colpiscono più nemici, trasformazioni, cure."""
+    cand: list[tuple[float, Ordine]] = []
+    for o in candidati(s, lato):
+        i = B.trova(s, o.uid)
+        assert i is not None
+        b = B.trova(s, o.bersaglio)
+        a = i.carta.attiva
+        v = 0.0
+        if o.tipo == "trasforma":
+            v = 6.0
+        elif o.tipo == "abilita":
+            if a.tipo in ("colpo", "cecchino", "stordisci", "assorbi", "sacrificio") and b:
+                v = (b.carta.costo * 2 if a.n >= b.vita else a.n * 0.6) - a.costo
+                if a.tipo == "sacrificio":
+                    v -= i.carta.costo * 1.5
+            elif a.tipo == "esegui" and b:
+                v = b.carta.costo * 2 - a.costo if b.vita <= a.n else -9
+            elif a.tipo == "raffica":
+                v = sum(min(a.n, e.vita) for e in nemici(s, i)) * 0.8 - a.costo
+            elif a.tipo in ("cura", "ripristina") and b:
+                v = min(a.n or b.vita_max, b.vita_max - b.vita) * 0.6 - a.costo
+            elif a.tipo == "cura_tutti":
+                v = sum(min(a.n, x.vita_max - x.vita) for x in carte_in_campo(s, lato)) * 0.6
+                v -= a.costo
+            elif a.tipo in ("calma", "contrattacco", "provoca", "scudo", "schiva"):
+                v = (3.0 if _in_arrivo(s, i) >= i.vita * 0.5 else -1) - a.costo * 0.5
+            elif a.tipo in ("carica",):
+                v = a.n * 0.5 - a.costo
+            elif a.tipo in ("pesca", "energia"):
+                v = 1.5 - a.costo * 0.5
+        elif o.tipo == "ritirata" and _in_arrivo(s, i) >= i.vita and i.carta.costo >= 4:
+            v = i.carta.costo * 0.8
+        if v > 0.5:
+            cand.append((v * rng.uniform(0.8, 1.2), o))
+    scelti: list[Ordine] = []
+    spesa = 0
+    for _, o in sorted(cand, key=lambda x: -x[0]):
+        if any(x.uid == o.uid for x in scelti):
+            continue
+        c = B.costo_ordine(s, o)
+        if spesa + c > s.lati[lato].energia:
+            continue
+        scelti.append(o)
+        spesa += c
+        if len(scelti) == B.ORDINI_PER_TURNO:
+            break
+    return scelti
+
+
+def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) -> Piano:
+    riserva = sum(B.costo_ordine(s, o) for o in ordini)
+    presi = {(o.corsia, o.posto) for o in ordini if o.corsia is not None}
+    sch = [x for x in schiera(s, lato, rng, riserva) if (x.corsia, x.posto) not in presi]
+    return Piano(tuple(sch), ordini)
+
+
+def piano_cpu(s: Stato, lato: int, rng: random.Random) -> Piano:
+    return _piano(s, lato, rng, tuple(_semplici(s, lato, rng)))
+
+
+def valuta(s: Stato, lato: int) -> float:
+    nem = altro(lato)
+    v = 0.0
+    for c in range(CORSIE):
+        mia, sua = s.lati[lato].basi[c], s.lati[nem].basi[c]
+        v += max(mia.vita, 0) - max(sua.vita, 0)
+        v += 30 * (sua.caduta - mia.caduta)
+    for i in carte_in_campo(s):
+        segno = 1 if i.lato == lato else -1
+        v += segno * (i.vita * 0.7 + i.carta.costo * 0.8 + i.carta.att * 0.4)
+    v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
+    v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
+    if s.finita:
+        v += 0 if s.vincitore is None else (500 if s.vincitore == lato else -500)
+    return v
+
+
+def _prova(s: Stato, lato: int, mio: Piano, suoi: list[Piano]) -> float:
+    tot = 0.0
+    for suo in suoi:
+        t = B.clona(s)
+        try:
+            B.gioca_turno(t, *((mio, suo) if lato == 0 else (suo, mio)))
+        except B.MossaNonValida:
+            return -1e9
+        tot += valuta(t, lato)
+    return tot / len(suoi)
+
+
+def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
+    nem = altro(lato)
+    r2 = random.Random(rng.random())
+    suoi = [_piano(s, nem, r2, ()), piano_cpu(s, nem, r2)]
+    seme = rng.random()
+
+    def piano(os: tuple[Ordine, ...]) -> Piano:
+        return _piano(s, lato, random.Random(seme), os)
+
+    migliore = piano(())
+    valore = _prova(s, lato, migliore, suoi)
+    singoli = []
+    for o in candidati(s, lato):
+        p = piano((o,))
+        singoli.append((_prova(s, lato, p, suoi), o, p))
+    singoli.sort(key=lambda x: -x[0])
+    if singoli and singoli[0][0] > valore:
+        valore, migliore = singoli[0][0], singoli[0][2]
+    primi = [o for _, o, _ in singoli[:5]]
+    for a, b in itertools.combinations(primi, 2):
+        if a.uid == b.uid:
+            continue
+        p = piano((a, b))
+        v = _prova(s, lato, p, suoi)
+        if v > valore:
+            valore, migliore = v, p
+    return migliore
