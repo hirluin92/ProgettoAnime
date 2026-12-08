@@ -541,3 +541,10 @@ Richiesta dell'utente del 2026-12-08 («non ho pagine su cose che potrebbero por
 - Titoli di home e Duello riscritti su «giochi anime online gratis» / «gioco di carte anime online».
 - Serie del menu in `frontend/lib/quiz-anime.json` da `scripts/gen_quiz_anime.py` (serie con almeno 5 personaggi; Assassination Classroom escluso per un personaggio sbagliato nei dati).
 - Idea dopo: modalità «difficile» per One Piece (la variante più cercata è «quiz one piece difficile»); nomi dei personaggi nell'ordine italiano (oggi «Luffy Monkey»).
+
+## Milestone 73 — Google Analytics
+Richiesta dell'utente del 2026-12-08 (ha creato la proprietà, stream «inkiri.it», ID `G-9WXZ4R1EN1`).
+- `components/GoogleAnalytics.tsx` + `lib/googleAnalytics.ts`: GA4 parte solo con il consenso del banner e solo su inkiri.it (non su anteprime, sviluppo, test); senza segnali pubblicitari. Se il consenso viene ritirato si disattiva e cancella i cookie `_ga`.
+- Gli eventi di `lib/eventi.ts` (apertura, partita_inizio, partita_fine, rivincita, abbandono, condividi) vanno anche a GA, oltre che al nostro server.
+- /info: testo aggiornato (GA con cookie, Vercel senza cookie, conteggio anonimo) e pulsante «Cambia la scelta sui cookie» (`cambiaScelta` in CookieBanner); testo del banner con i nomi degli strumenti.
+- Da fare dall'utente: collegare Search Console ad Analytics (Amministrazione → Collegamenti di prodotti → Search Console). Per i canali (TikTok, Reddit, Discord…) usare link con `?utm_source=...`.

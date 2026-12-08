@@ -262,9 +262,10 @@
   },
   "cookie": {
     "titolo": "Cookie",
-    "testo": "Usiamo solo ciò che serve a far funzionare il gioco. Analisi e pubblicità partono solo se accetti.",
+    "testo": "Usiamo solo ciò che serve a far funzionare il gioco. Le statistiche di visita (Google Analytics, Vercel) e la pubblicità partono solo se accetti.",
     "rifiuta": "Rifiuta",
-    "accetta": "Accetta"
+    "accetta": "Accetta",
+    "cambia": "Cambia la scelta sui cookie"
   },
   "info": {
     "indice": "Indice della pagina",
@@ -291,7 +292,7 @@
     "rimozione": "Richieste di rimozione",
     "rimozioneTesto": "Se sei un titolare dei diritti e vuoi la rimozione di un contenuto, scrivi a",
     "cookie": "Cookie",
-    "cookieTesto": "Il gioco salva nel tuo browser solo il necessario (ad esempio il token per rientrare in una stanza). Nessuno script di analisi o pubblicità viene caricato senza il tuo consenso.",
+    "cookieTesto": "Il gioco salva nel tuo browser solo il necessario (ad esempio il token per rientrare in una stanza). Gli strumenti di statistica partono solo se accetti il banner: Google Analytics (con cookie, senza segnali pubblicitari), Vercel Web Analytics (senza cookie) e un conteggio anonimo delle partite sul nostro server. Puoi cambiare idea quando vuoi.",
     "credito": "Immagini dei personaggi: AniList",
     "occhiello": "Regole, crediti e note legali"
   },

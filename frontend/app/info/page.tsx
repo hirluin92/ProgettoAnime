@@ -1,3 +1,4 @@
+import CambiaCookie from "@/components/CambiaCookie";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import it from "@/i18n/it.json";
@@ -116,6 +117,7 @@ export default function InfoPage() {
           {it.info.cookie}
         </h2>
         <p>{it.info.cookieTesto}</p>
+        <CambiaCookie />
       </section>
     </main>
   );
