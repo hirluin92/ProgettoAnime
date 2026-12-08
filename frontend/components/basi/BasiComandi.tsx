@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import it from "@/i18n/it.json";
-import type { FormaBasi, MotivoOrdine, TipoOrdine } from "@/lib/basi";
+import type { CartaBasi, FormaBasi, MotivoOrdine, TipoOrdine } from "@/lib/basi";
 import { Icona, ORO, PANNELLO, RIVALE } from "./BasiHud";
 
 const B = it.basi;
@@ -66,13 +66,51 @@ export function IconaOrdine({
   );
 }
 
+/** L'abilità della carta: nome della tecnica, energia e cosa fa. */
+export function IconaAbilita({
+  carta,
+  motivo,
+  max,
+  onClick,
+  onSpiega,
+}: {
+  carta: CartaBasi;
+  motivo: MotivoOrdine | null;
+  max: number;
+  onClick: () => void;
+  onSpiega: (testo: string) => void;
+}) {
+  const spenta = motivo !== null;
+  const testo = spenta ? spiegazione("abilita", motivo, max) : carta.testo_attiva;
+  return (
+    <button
+      type="button"
+      className={`${ICONA} col-span-2 !w-auto ${
+        spenta
+          ? "border-[#ffffff1f] bg-[#0b151be0] text-[#8b9792] opacity-70"
+          : "border-[#8fd8ff] bg-[#0f2633ee] text-[#fff3d4] hover:border-[#fff3d4]"
+      }`}
+      aria-disabled={spenta}
+      aria-label={`${B.ordini.abilita}: ${carta.attiva}. ${testo}`}
+      title={testo}
+      data-testid="basi-ordine-abilita"
+      onClick={() => (spenta ? onSpiega(testo) : onClick())}
+    >
+      <span className={spenta ? "" : "text-[#8fd8ff]"}>
+        <Icona nome="abilita" className="size-6 md:size-7" />
+      </span>
+      <span className="line-clamp-1">{carta.attiva}</span>
+      <span className="text-[#ffd21f]">{fmt(U.abilitaCosto, { n: carta.costo_attiva })}</span>
+    </button>
+  );
+}
+
 /** L'icona dorata della forma: ritratto, nome della forma e supplemento d'energia. */
 export function IconaForma({
   forma,
   tipo,
   motivo,
   max,
-  balzo,
   vita,
   onClick,
   onSpiega,
@@ -83,15 +121,16 @@ export function IconaForma({
   tipo: TipoOrdine;
   motivo: MotivoOrdine | null;
   max: number;
-  balzo?: boolean;
   onClick: () => void;
   onSpiega: (testo: string) => void;
 }) {
   const spenta = motivo !== null;
   const testo = spenta
     ? spiegazione(tipo, motivo, max)
-    : [forma.testo_effetto, forma.testo_passiva].filter(Boolean).join(" ");
-  const verbo = balzo ? S.balza : tipo === "annuncia" ? S.annuncia : S.trasformati;
+    : [`${forma.attiva}: ${forma.testo_attiva}`, `${forma.passiva}: ${forma.testo_passiva}`].join(
+        " ",
+      );
+  const verbo = S.trasformati;
   return (
     <button
       type="button"
@@ -101,9 +140,9 @@ export function IconaForma({
           : "basi-forma-pronta border-[#ffd21f] bg-[linear-gradient(120deg,#4a370a,#1a1606)] text-[#fff3d4]"
       }`}
       aria-disabled={spenta}
-      aria-label={`${balzo ? U.forma.balza : B.ordini[tipo]}: ${forma.nome}. ${testo}`}
+      aria-label={`${B.ordini[tipo]}: ${forma.nome}. ${testo}`}
       title={testo}
-      data-testid={balzo ? "basi-ordine-balza" : `basi-ordine-${tipo}`}
+      data-testid={`basi-ordine-${tipo}`}
       onClick={() => (spenta ? onSpiega(testo) : onClick())}
     >
       <span
@@ -119,7 +158,7 @@ export function IconaForma({
           />
         )}
         <span className="relative rounded-full bg-[#000a] p-0.5" style={{ color: ORO }}>
-          <Icona nome={balzo ? "sposta" : tipo} className="size-3.5" />
+          <Icona nome={tipo} className="size-3.5" />
         </span>
       </span>
       <span className="min-w-0">
@@ -132,6 +171,9 @@ export function IconaForma({
           </span>
           <span className="rounded-[3px] bg-[#101d26] px-1 text-[#a3f4db]">
             {fmt(U.forma.vita, { n: forma.aumento, max: vita + forma.aumento })}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#e8e2cf]">
+            {fmt(U.forma.numeri, { att: forma.att, dif: forma.dif, vita: forma.vita })}
           </span>
         </span>
         {spenta && <span className="block text-[#ff9a8a]">{testo}</span>}

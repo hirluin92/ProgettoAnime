@@ -302,16 +302,7 @@
     "OrdineIn": {
       "properties": {
         "tipo": {
-          "enum": [
-            "attacca",
-            "difendi",
-            "schiva",
-            "sposta",
-            "passa",
-            "ritirata",
-            "trasforma",
-            "annuncia"
-          ],
+          "enum": ["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma"],
           "title": "Tipo",
           "type": "string"
         },

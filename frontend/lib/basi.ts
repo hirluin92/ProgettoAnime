@@ -1,31 +1,45 @@
 /** Duello a basi (milestone 62): tipi delle viste e logica del piano del turno (pura, testata). */
 import it from "@/i18n/it.json";
 
+export type BersaglioAttiva = "nemico" | "nemico_ovunque" | "alleato" | "posto" | "nessuno";
+
 export interface CartaBasi {
   id: string;
   nome: string;
   anime: string;
-  potenza: number;
+  ruolo: string;
   costo: number;
-  testo_mossa: string;
+  att: number;
+  dif: number;
+  vita: number;
+  /** nome della passiva */
+  passiva: string;
   testo_passiva: string;
+  /** nome dell'attiva */
+  attiva: string;
+  testo_attiva: string;
+  costo_attiva: number;
+  bersaglio_attiva: BersaglioAttiva;
   immagine_url: string | null;
   rating: number;
   forma: string | null;
 }
 
-/** Una forma di un campione (milestone 67). */
+/** Una forma di un campione (milestone 67, numeri della 70). */
 export interface FormaBasi {
   id: string;
   nome: string;
   supplemento: number;
+  /** Vita in più rispetto alla carta di partenza */
   aumento: number;
-  potenza: number;
-  annuncio: boolean;
+  att: number;
+  dif: number;
+  vita: number;
   attesa: number;
-  balzo: boolean;
-  testo_effetto: string;
+  passiva: string;
   testo_passiva: string;
+  attiva: string;
+  testo_attiva: string;
   /** ritratto della forma (milestone 68), servito dal sito */
   immagine_url?: string | null;
 }
@@ -40,12 +54,13 @@ export interface IstanzaBasi {
   uid: number;
   carta: CartaBasi;
   vita: number;
-  puo_schivare: boolean;
+  vita_max: number;
+  /** Attacco e Difesa di adesso (con passive e aure) */
+  att: number;
+  dif: number;
   entrata: number;
   /** solo per le mie carte: la forma che può ancora prendere */
   forma?: FormaBasi | null;
-  /** nome della forma annunciata, visibile a tutti e due */
-  annunciata?: string | null;
   trasformata?: boolean;
 }
 
@@ -70,6 +85,8 @@ export interface StatoBasi {
   energia_rivale: number;
   riserva_max: number;
   ordini_max: number;
+  /** chi usa per primo le abilità in questo turno (0 = io) */
+  iniziativa: number;
   mano: CartaBasi[];
   mano_rivale: number;
   mazzo: number[];
@@ -80,20 +97,16 @@ export interface StatoBasi {
 
 export type EventoBasi = Record<string, unknown> & { t: string };
 
-export type TipoOrdine =
-  "attacca" | "difendi" | "schiva" | "sposta" | "passa" | "ritirata" | "trasforma" | "annuncia";
-export const TIPI_ORDINE: TipoOrdine[] = [
-  "attacca",
-  "difendi",
-  "schiva",
-  "sposta",
-  "passa",
-  "ritirata",
-];
-/** gli ordini della forma: si mostrano solo ai campioni (pulsante a parte) */
-export const ORDINI_FORMA: TipoOrdine[] = ["trasforma", "annuncia"];
-/** ordini che chiedono di toccare un bersaglio dopo averli scelti */
-export const CON_BERSAGLIO: TipoOrdine[] = ["attacca", "difendi", "passa", "sposta"];
+export type TipoOrdine = "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma";
+/** gli ordini di base, uguali per tutte le carte (abilità e forma hanno un pulsante a parte) */
+export const TIPI_ORDINE: TipoOrdine[] = ["attacca", "difendi", "sposta", "ritirata"];
+export const ORDINI_FORMA: TipoOrdine[] = ["trasforma"];
+
+/** L'ordine chiede di toccare un bersaglio dopo averlo scelto? */
+export function conBersaglio(tipo: TipoOrdine, carta?: CartaBasi | null): boolean {
+  if (tipo === "abilita") return !!carta && carta.bersaglio_attiva !== "nessuno";
+  return tipo === "attacca" || tipo === "difendi" || tipo === "sposta";
+}
 
 export interface SchieraBasi {
   carta: string;
@@ -155,12 +168,18 @@ export function dove(
   return null;
 }
 
+/** Energia che costa un ordine: il supplemento della forma o l'energia dell'abilità. */
+export function costoOrdine(stato: StatoBasi, o: OrdineBasi): number {
+  const ist = trovaIstanza(stato, o.uid);
+  if (o.tipo === "trasforma") return ist?.forma?.supplemento ?? 0;
+  if (o.tipo === "abilita") return ist?.carta.costo_attiva ?? 0;
+  return 0;
+}
+
 export function energiaRimasta(stato: StatoBasi, piano: PianoBasi): number {
   const costo = (id: string) => stato.mano.find((c) => c.id === id)?.costo ?? 0;
-  const forme = piano.ordini
-    .filter((o) => ORDINI_FORMA.includes(o.tipo))
-    .reduce((s, o) => s + (trovaIstanza(stato, o.uid)?.forma?.supplemento ?? 0), 0);
-  return stato.energia - forme - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
+  const ordini = piano.ordini.reduce((s, o) => s + costoOrdine(stato, o), 0);
+  return stato.energia - ordini - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
 }
 
 /** Il mio posto è libero, tenendo conto del piano (chi esce o si sposta lo libera; chi arriva lo
@@ -175,7 +194,7 @@ export function postoLibero(
   if (
     piano.ordini.some(
       (o) =>
-        (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia === corsia && o.posto === posto,
+        (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia === corsia && o.posto === posto,
     )
   )
     return false;
@@ -184,10 +203,7 @@ export function postoLibero(
   return piano.ordini.some(
     (o) =>
       o.uid === qui.uid &&
-      (o.tipo === "sposta" ||
-        o.tipo === "passa" ||
-        o.tipo === "ritirata" ||
-        (o.tipo === "trasforma" && o.corsia != null)),
+      (o.tipo === "sposta" || o.tipo === "ritirata" || (o.tipo === "abilita" && o.corsia != null)),
   );
 }
 
@@ -220,7 +236,6 @@ export type MotivoOrdine =
   | "finiti"
   | "nessunNemico"
   | "nessunAlleato"
-  | "schivaDiFila"
   | "nessunPosto"
   | "presto"
   | "energia";
@@ -234,26 +249,24 @@ export function motivoOrdine(
   if (ordinePossibile(stato, piano, uid, tipo)) return null;
   if (piano.ordini.some((o) => o.uid === uid)) return "giaOrdinata";
   if (piano.ordini.length >= stato.ordini_max) return "finiti";
+  const ist = trovaIstanza(stato, uid);
   switch (tipo) {
     case "attacca":
       return "nessunNemico";
     case "difendi":
-    case "passa":
       return "nessunAlleato";
-    case "schiva":
-      return "schivaDiFila";
     case "trasforma":
-    case "annuncia": {
-      const ist = trovaIstanza(stato, uid);
       if (ist?.forma && stato.turno - ist.entrata < ist.forma.attesa) return "presto";
       return "energia";
-    }
+    case "abilita":
+      if (ist && ist.carta.costo_attiva > energiaRimasta(stato, piano)) return "energia";
+      return ist?.carta.bersaglio_attiva === "posto" ? "nessunPosto" : "nessunNemico";
     default:
       return "nessunPosto";
   }
 }
 
-/** Il campione può prendere la sua forma in questo turno (ordine del tipo giusto)? */
+/** Il campione può prendere la sua forma in questo turno? */
 export function formaPossibile(stato: StatoBasi, piano: PianoBasi, ist: IstanzaBasi): boolean {
   const f = ist.forma;
   if (!f) return false;
@@ -261,13 +274,12 @@ export function formaPossibile(stato: StatoBasi, piano: PianoBasi, ist: IstanzaB
   return f.supplemento <= energiaRimasta(stato, piano);
 }
 
-/** I posti liberi in cui la forma può balzare (Gear 4). */
-export function puoBalzare(stato: StatoBasi, piano: PianoBasi, uid: number): boolean {
-  const d = dove(stato, uid);
-  if (!d) return false;
-  return [d.corsia - 1, d.corsia + 1].some(
-    (c) =>
-      c >= 0 && c < stato.corsie.length && [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)),
+function postiLiberiAltrove(stato: StatoBasi, piano: PianoBasi, corsia: number, vicine: boolean) {
+  return stato.corsie.some(
+    (_, c) =>
+      c !== corsia &&
+      (!vicine || Math.abs(c - corsia) === 1) &&
+      [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)),
   );
 }
 
@@ -289,26 +301,27 @@ export function ordinePossibile(
     case "attacca":
       return posti[1].some(Boolean);
     case "difendi":
-    case "passa":
       return alleati > 0;
-    case "schiva":
-      return ist.puo_schivare;
     case "sposta":
-      return [d.corsia - 1, d.corsia + 1].some(
-        (c) =>
-          c >= 0 &&
-          c < stato.corsie.length &&
-          [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)),
-      );
+      return postiLiberiAltrove(stato, piano, d.corsia, true);
     case "ritirata":
       return true;
     case "trasforma":
-    case "annuncia":
-      return (
-        !!ist.forma &&
-        ist.forma.annuncio === (tipo === "annuncia") &&
-        formaPossibile(stato, piano, ist)
-      );
+      return formaPossibile(stato, piano, ist);
+    case "abilita": {
+      const c = ist.carta;
+      if (!c.attiva || c.costo_attiva > energiaRimasta(stato, piano)) return false;
+      switch (c.bersaglio_attiva) {
+        case "nemico":
+          return posti[1].some(Boolean);
+        case "nemico_ovunque":
+          return stato.corsie.some((k) => k.posti[1].some(Boolean));
+        case "posto":
+          return postiLiberiAltrove(stato, piano, d.corsia, false);
+        default:
+          return true;
+      }
+    }
   }
 }
 
@@ -322,21 +335,32 @@ export function bersaglioValido(
 ): boolean {
   const d = dove(stato, uid);
   if (!d) return false;
-  if (tipo === "attacca")
-    return bersaglio.lato === 1 && bersaglio.corsia === d.corsia && !!bersaglio.uid;
-  if (tipo === "difendi" || tipo === "passa")
-    return (
-      bersaglio.lato === 0 &&
-      bersaglio.corsia === d.corsia &&
-      !!bersaglio.uid &&
-      bersaglio.uid !== uid
-    );
-  if (tipo === "sposta" || tipo === "trasforma")
+  const nemicoQui = bersaglio.lato === 1 && bersaglio.corsia === d.corsia && !!bersaglio.uid;
+  const alleatoQui = bersaglio.lato === 0 && bersaglio.corsia === d.corsia && !!bersaglio.uid;
+  if (tipo === "attacca") return nemicoQui;
+  if (tipo === "difendi") return alleatoQui && bersaglio.uid !== uid;
+  if (tipo === "sposta")
     return (
       bersaglio.lato === 0 &&
       Math.abs(bersaglio.corsia - d.corsia) === 1 &&
       postoLibero(stato, piano, bersaglio.corsia, bersaglio.posto)
     );
+  if (tipo === "abilita") {
+    switch (trovaIstanza(stato, uid)?.carta.bersaglio_attiva) {
+      case "nemico":
+        return nemicoQui;
+      case "nemico_ovunque":
+        return bersaglio.lato === 1 && !!bersaglio.uid;
+      case "alleato":
+        return alleatoQui;
+      case "posto":
+        return (
+          bersaglio.lato === 0 &&
+          bersaglio.corsia !== d.corsia &&
+          postoLibero(stato, piano, bersaglio.corsia, bersaglio.posto)
+        );
+    }
+  }
   return false;
 }
 
@@ -370,6 +394,9 @@ export interface RigaRacconto {
     | "movimento"
     | "potere"
     | "forma"
+    | "abilita"
+    | "cura"
+    | "turno"
     | "fine";
   lato: number | null;
 }
@@ -410,8 +437,53 @@ export function raccontoRicco(
           );
         break;
       case "danno":
-        if (e.schivata) r("schiva", fmt(E.schivata, { carta: nome(e.uid) }), latoDi(e.uid));
-        else if (e.protetta) r("difesa", fmt(E.protetta, { carta: nome(e.uid) }), latoDi(e.uid));
+        if (e.fonte && e.fonte !== "colpo")
+          r(
+            "colpo",
+            fmt(E.danno, {
+              carta: nome(e.uid),
+              n: Number(e.n),
+              fonte: (E.fonti as Record<string, string>)[String(e.fonte)] ?? "",
+            }),
+            latoDi(e.uid),
+          );
+        break;
+      case "schiva":
+        r("schiva", fmt(E.schivata, { carta: nome(e.uid) }), latoDi(e.uid));
+        break;
+      case "abilita":
+        r(
+          "abilita",
+          fmt(E.abilita, {
+            carta: nome(e.uid),
+            abilita: String(e.nome ?? ""),
+            bersaglio: e.bersaglio != null ? fmt(E.su, { carta: nome(e.bersaglio) }) : "",
+          }),
+          Number(e.lato),
+        );
+        break;
+      case "cura":
+        r("cura", fmt(E.cura, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
+        break;
+      case "resiste":
+        r("difesa", fmt(E.resiste, { carta: nome(e.uid) }), latoDi(e.uid));
+        break;
+      case "sfonda":
+        r("colpoBase", fmt(E.sfonda, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
+        break;
+      case "ripara":
+        r(
+          "potere",
+          fmt(E.ripara, { di: di(e.lato === 0 ? 0 : 1), corsia, n: Number(e.n) }),
+          e.lato === 0 ? 0 : 1,
+        );
+        break;
+      case "turno":
+        r(
+          "turno",
+          fmt(E.turno, { n: Number(e.turno), chi: e.iniziativa === 0 ? it.basi.tu : it.basi.lui }),
+          null,
+        );
         break;
       case "difende":
         r("difesa", fmt(E.difende, { carta: nome(e.uid) }), latoDi(e.uid));
@@ -438,9 +510,6 @@ export function raccontoRicco(
           latoDi(e.uid),
         );
         break;
-      case "passa":
-        r("movimento", fmt(E.passa, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
-        break;
       case "ritirata":
         r("movimento", fmt(E.ritirata, { carta: nome(e.uid) }), latoDi(e.uid));
         break;
@@ -463,13 +532,6 @@ export function raccontoRicco(
         r(
           "forma",
           fmt(E.trasforma, { carta: nome(e.uid), forma: String(e.nome ?? ""), n: Number(e.n) }),
-          Number(e.lato),
-        );
-        break;
-      case "annuncia":
-        r(
-          "forma",
-          fmt(E.annuncia, { carta: nome(e.uid), forma: String(e.nome ?? "") }),
           Number(e.lato),
         );
         break;

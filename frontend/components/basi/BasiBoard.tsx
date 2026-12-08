@@ -21,9 +21,11 @@ import {
   SchedePiste,
   StemmaBase,
   AvvisoSenzaOrdini,
+  AttDif,
   TargaPista,
 } from "@/components/basi/BasiHud";
 import {
+  IconaAbilita,
   IconaForma,
   IconaOrdine,
   ManoCoperta,
@@ -31,11 +33,10 @@ import {
   TastoBarra,
 } from "@/components/basi/BasiComandi";
 import {
-  CON_BERSAGLIO,
   PIANO_VUOTO,
   TIPI_ORDINE,
+  conBersaglio,
   formaPossibile,
-  puoBalzare,
   ordinePossibile,
   bersaglioValido,
   energiaRimasta,
@@ -116,7 +117,7 @@ function Posto3D({
       data-carta={carta ? "" : undefined}
       aria-label={
         carta
-          ? `${carta.nome}, ${fmt(B.vita, { n: ist ? ist.vita : carta.potenza })}`
+          ? `${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: ist ? ist.vita : carta.vita })}`
           : B.postoLibero
       }
       title={carta?.nome}
@@ -132,13 +133,12 @@ function Posto3D({
       )}
       {carta && (
         <span className="absolute left-0 top-0 rounded-br-[4px] bg-[#101d26f2] px-1 py-0.5 text-[0.65rem] font-black leading-none text-[#fff8db] md:text-sm">
-          {ist ? ist.vita : carta.potenza}
+          {ist ? ist.vita : carta.vita}
         </span>
       )}
+      {carta && <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
-      {ist && (
-        <SegnoForma uid={ist.uid} trasformata={ist.trasformata} annunciata={ist.annunciata} />
-      )}
+      {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
       {etichetta && (
         <span
@@ -274,7 +274,7 @@ export default function BasiBoard({
   const cartaDi = (id: string) => stato.mano.find((c) => c.id === id);
   const arrivaIn = (c: number, p: number) =>
     piano.ordini.find(
-      (o) => (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia === c && o.posto === p,
+      (o) => (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia === c && o.posto === p,
     );
 
   const aggiungiOrdine = (o: PianoBasi["ordini"][number]) => {
@@ -302,7 +302,9 @@ export default function BasiBoard({
       })
     ) {
       aggiungiOrdine(
-        sel.tipo === "sposta" || sel.tipo === "trasforma"
+        sel.tipo === "sposta" ||
+          (sel.tipo === "abilita" &&
+            trovaIstanza(stato, sel.uid)?.carta.bersaglio_attiva === "posto")
           ? { tipo: sel.tipo, uid: sel.uid, corsia: c, posto: p }
           : { tipo: sel.tipo, uid: sel.uid, bersaglio: ist!.uid },
       );
@@ -338,30 +340,37 @@ export default function BasiBoard({
   };
 
   const scegliOrdine = (uid: number, tipo: TipoOrdine) => {
-    if (CON_BERSAGLIO.includes(tipo)) setSel({ k: "ordine", uid, tipo });
+    if (conBersaglio(tipo, trovaIstanza(stato, uid)?.carta)) setSel({ k: "ordine", uid, tipo });
     else aggiungiOrdine({ tipo, uid });
   };
-  // la forma che balza (Gear 4): prima si sceglie il posto libero nella corsia vicina
-  const balza = (uid: number) => setSel({ k: "ordine", uid, tipo: "trasforma" });
 
   const etichettaOrdine = (uid: number) => {
     const o = ordineDi(uid);
     if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
+    const nomeOrdine =
+      o.tipo === "abilita" ? (trovaIstanza(stato, uid)?.carta.attiva ?? "") : B.ordini[o.tipo];
     const dove =
-      (o.tipo === "sposta" || o.tipo === "trasforma") && o.corsia != null
+      (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia != null
         ? ` → ${Number(o.corsia) + 1}`
         : bers
           ? ` → ${bers}`
           : "";
-    return `${B.ordini[o.tipo]}${dove}`;
+    return `${nomeOrdine}${dove}`;
   };
 
   const istruzione =
     sel?.k === "mano"
       ? fmt(B.selezionaPosto, { nome: sel.carta.nome })
       : sel?.k === "ordine"
-        ? (B.scegliBersaglio as Record<string, string>)[sel.tipo]
+        ? sel.tipo === "abilita"
+          ? fmt(
+              (B.scegliBersaglio as Record<string, string>)[
+                trovaIstanza(stato, sel.uid)?.carta.bersaglio_attiva ?? "nemico"
+              ] ?? "",
+              { abilita: trovaIstanza(stato, sel.uid)?.carta.attiva ?? "" },
+            )
+          : (B.scegliBersaglio as Record<string, string>)[sel.tipo]
         : sel?.k === "campo"
           ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
           : B.selezionaCarta;
@@ -395,8 +404,7 @@ export default function BasiBoard({
     const suo = ist ? ordineDi(ist.uid) : undefined;
     const via =
       !!suo &&
-      (["sposta", "passa", "ritirata"].includes(suo.tipo) ||
-        (suo.tipo === "trasforma" && suo.corsia != null));
+      (["sposta", "ritirata"].includes(suo.tipo) || (suo.tipo === "abilita" && suo.corsia != null));
     const valido =
       (sel?.k === "mano" && puoSchierare(stato, piano, sel.carta, c, p)) ||
       (sel?.k === "ordine" &&
@@ -426,7 +434,9 @@ export default function BasiBoard({
       c.posti[0].some(
         (ist) =>
           ist &&
-          (TIPI_ORDINE.some((t) => ordinePossibile(stato, piano, ist.uid, t)) ||
+          ([...TIPI_ORDINE, "abilita" as const].some((t) =>
+            ordinePossibile(stato, piano, ist.uid, t),
+          ) ||
             formaPossibile(stato, piano, ist)),
       ),
     );
@@ -474,7 +484,7 @@ export default function BasiBoard({
   // partita a tutto schermo: la plancia copre il sito; finita la partita si torna alla pagina
   const grande = grandePref && !stato.finita;
   const forma = selCampo?.forma ?? null;
-  const tipoForma: TipoOrdine = forma?.annuncio ? "annuncia" : "trasforma";
+  const tipoForma: TipoOrdine = "trasforma";
   const motivoForma = selCampo ? motivoOrdine(stato, piano, selCampo.uid, tipoForma) : null;
   const cartaInfo = selCampo?.carta ?? cartaMano;
 
@@ -498,6 +508,21 @@ export default function BasiBoard({
             >
               {fmt(B.turno, { n: stato.turno, max: stato.turni_max })}
             </h1>
+            {!stato.finita && (
+              <span
+                className="shrink-0 whitespace-nowrap rounded-[3px] bg-[#101d26] px-1 py-px text-[0.6rem] font-black"
+                style={{ color: stato.iniziativa === 0 ? TU : RIVALE }}
+                title={U.iniziativa.spiega}
+                data-testid="basi-iniziativa"
+              >
+                <span className="sm:hidden">
+                  {stato.iniziativa === 0 ? U.iniziativa.tuBreve : U.iniziativa.luiBreve}
+                </span>
+                <span className="hidden sm:inline">
+                  {stato.iniziativa === 0 ? U.iniziativa.tu : U.iniziativa.lui}
+                </span>
+              </span>
+            )}
             <span
               className={`truncate text-[0.65rem] font-bold ${assedio ? "text-[#ff5a5a]" : "hidden text-[#9aa5a0] sm:inline"}`}
             >
@@ -685,24 +710,20 @@ export default function BasiBoard({
                       onClick={() => scegliOrdine(selCampo.uid, tipoForma)}
                       onSpiega={spiega}
                     />
-                    {forma.balzo && (
-                      <IconaForma
-                        forma={forma}
-                        vita={selCampo.vita}
-                        tipo="trasforma"
-                        motivo={
-                          motivoForma ??
-                          (puoBalzare(stato, piano, selCampo.uid) ? null : "nessunPosto")
-                        }
-                        max={stato.ordini_max}
-                        balzo
-                        onClick={() => balza(selCampo.uid)}
-                        onSpiega={spiega}
-                      />
-                    )}
                   </div>
                 )}
-                <div className="grid grid-cols-4 gap-1.5 md:flex">
+                {selCampo.carta.attiva && (
+                  <div className="flex w-full max-w-[16.5rem] md:max-w-xl">
+                    <IconaAbilita
+                      carta={selCampo.carta}
+                      motivo={motivoOrdine(stato, piano, selCampo.uid, "abilita")}
+                      max={stato.ordini_max}
+                      onClick={() => scegliOrdine(selCampo.uid, "abilita")}
+                      onSpiega={spiega}
+                    />
+                  </div>
+                )}
+                <div className="grid grid-cols-5 gap-1.5 md:flex">
                   {TIPI_ORDINE.map((t) => (
                     <IconaOrdine
                       key={t}
@@ -754,6 +775,9 @@ export default function BasiBoard({
                 <SchedaCarta
                   carta={cartaInfo}
                   vita={selCampo?.vita}
+                  vitaMax={selCampo?.vita_max}
+                  att={selCampo?.att}
+                  dif={selCampo?.dif}
                   costo={cartaMano ? cartaMano.costo : undefined}
                 />
                 {selCampo?.forma && (
@@ -809,19 +833,19 @@ export default function BasiBoard({
                 data-testid="basi-mano"
               >
                 {mano.map((carta, k) => (
-                  <div key={`${carta.id}-${k}`} className="w-[3.7rem] shrink-0 md:w-20">
+                  <div key={`${carta.id}-${k}`} className="relative w-[3.7rem] shrink-0 md:w-20">
                     <Carta
                       nome={carta.nome}
                       anime={carta.anime}
                       rating={carta.rating}
                       immagine={carta.immagine_url}
                       costo={carta.costo}
-                      potenza={carta.potenza}
+                      potenza={carta.vita}
                       misura="mano"
                       scelta={sel?.k === "mano" && sel.carta === carta}
                       className={carta.costo > energia ? "opacity-40 grayscale" : ""}
                       testId={`basi-mano-${k}`}
-                      ariaLabel={`${carta.nome}, ${fmt(B.costa, { n: carta.costo })}`}
+                      ariaLabel={`${carta.nome}, ${fmt(B.costa, { n: carta.costo })}, ${fmt(U.numeriCarta, { att: carta.att, dif: carta.dif, vita: carta.vita })}`}
                       onClick={() =>
                         !bloccato &&
                         setSel(
@@ -829,6 +853,7 @@ export default function BasiBoard({
                         )
                       }
                     />
+                    <AttDif att={carta.att} dif={carta.dif} />
                   </div>
                 ))}
               </div>
@@ -900,23 +925,22 @@ function Posto({
           {etichetta}
         </span>
       )}
-      {ist && (
-        <SegnoForma uid={ist.uid} trasformata={ist.trasformata} annunciata={ist.annunciata} />
-      )}
+      {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
+      <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
       <Carta
         nome={carta.nome}
         anime={carta.anime}
         rating={carta.rating}
         immagine={carta.immagine_url}
-        potenza={ist ? ist.vita : carta.potenza}
-        base={carta.potenza}
+        potenza={ist ? ist.vita : carta.vita}
+        base={ist ? ist.vita_max : carta.vita}
         misura="mini"
         fermo
         scelta={scelto}
         title=""
         className={rivale ? "tile-cpu" : "tile-tu"}
-        ariaLabel={`${carta.nome}, ${fmt(B.vita, { n: ist ? ist.vita : carta.potenza })}`}
+        ariaLabel={`${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: ist ? ist.vita : carta.vita })}`}
         onClick={onClick}
       />
     </div>
