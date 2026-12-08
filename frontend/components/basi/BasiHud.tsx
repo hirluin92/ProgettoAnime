@@ -38,6 +38,9 @@ const TRATTI: Record<string, string> = {
   annuncia:
     "M10 4.5c-4 0-6.8 3.4-7.5 5.5.7 2.1 3.5 5.5 7.5 5.5s6.8-3.4 7.5-5.5c-.7-2.1-3.5-5.5-7.5-5.5zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
   forma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
+  abilita: "M10 2.5 12 8l5.5.2-4.3 3.4 1.5 5.4L10 14l-4.7 3 1.5-5.4-4.3-3.4L8 8z",
+  cura: "M10 4v12M4 10h12",
+  turno: "M10 3.5a6.5 6.5 0 1 0 6.5 6.5M10 6v4l2.5 2.5M16.5 3.5v3.5H13",
   racconto: "M5 3h10v14H5zM7.5 6.5h5m-5 3h5m-5 3h3",
   info: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 9v5m0-7.5v.5",
   schermo: "M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5",
@@ -304,6 +307,22 @@ export function PalliniBasi({ in_piedi, mia }: { in_piedi: boolean[]; mia: boole
   );
 }
 
+/** Attacco e Difesa sulla carta (la Vita è il numero grande): rosso e azzurro. */
+export function AttDif({ att, dif, piccola }: { att: number; dif: number; piccola?: boolean }) {
+  return (
+    <span
+      className={`pointer-events-none absolute bottom-0 left-0 z-10 flex overflow-hidden rounded-tr-[4px] font-black leading-none ${
+        piccola ? "text-[0.5rem] md:text-[0.65rem]" : "text-[0.6rem] md:text-xs"
+      }`}
+      aria-hidden="true"
+      data-testid="basi-attdif"
+    >
+      <span className="bg-[#7a1f1af2] px-0.5 py-px text-[#ffd6cf]">{att}</span>
+      <span className="bg-[#163e5af2] px-0.5 py-px text-[#d6efff]">{dif}</span>
+    </span>
+  );
+}
+
 /** Gettoni d'energia: pieni quelli che restano, vuoti quelli già spesi nel piano. */
 export function Gettoni({ rimasta, totale }: { rimasta: number; totale: number }) {
   return (
@@ -322,12 +341,19 @@ export function Gettoni({ rimasta, totale }: { rimasta: number; totale: number }
 export function SchedaCarta({
   carta,
   vita,
+  vitaMax,
+  att,
+  dif,
   costo,
   rivale,
   children,
 }: {
   carta: CartaBasi;
+  /** in campo: Vita, Attacco e Difesa di adesso */
   vita?: number;
+  vitaMax?: number;
+  att?: number;
+  dif?: number;
   costo?: number;
   rivale?: boolean;
   children?: ReactNode;
@@ -364,33 +390,45 @@ export function SchedaCarta({
           )}
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-black">
-          {vita !== undefined && (
-            <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5" style={{ color: colore }}>
-              {vita > carta.potenza
-                ? fmt(U.vitaPiu, { n: vita, base: carta.potenza })
-                : fmt(U.vitaDi, { n: vita, max: carta.potenza })}
-            </span>
-          )}
-          {vita === undefined && (
-            <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#fff3d4]">
-              {fmt(U.potenza, { n: carta.potenza })}
-            </span>
-          )}
+          <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#e8e2cf]">
+            {(U.ruoli as Record<string, string>)[carta.ruolo] ?? carta.ruolo}
+          </span>
+          <span
+            className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ff9a8a]"
+            data-testid="basi-scheda-att"
+          >
+            {U.statistiche.attBreve} {att ?? carta.att}
+          </span>
+          <span
+            className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#8fd8ff]"
+            data-testid="basi-scheda-dif"
+          >
+            {U.statistiche.difBreve} {dif ?? carta.dif}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5" style={{ color: colore }}>
+            {vita !== undefined
+              ? fmt(U.vitaDi, { n: vita, max: vitaMax ?? carta.vita })
+              : `${U.statistiche.vita} ${carta.vita}`}
+          </span>
           {costo !== undefined && (
             <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]">
               {fmt(U.costo, { n: costo })}
             </span>
           )}
         </div>
-        {carta.testo_mossa && (
+        {carta.testo_attiva && (
           <p className="text-[0.78rem] leading-snug text-[#e1e6d9] md:text-sm">
-            <span className="font-black text-[#ffd21f]">{U.abilita} · </span>
-            {carta.testo_mossa}
+            <span className="font-black text-[#ffd21f]">
+              {carta.attiva} · {fmt(U.abilitaCosto, { n: carta.costo_attiva })} ·{" "}
+            </span>
+            {carta.testo_attiva}
           </p>
         )}
         {carta.testo_passiva && (
           <p className="text-[0.78rem] leading-snug text-[#e1e6d9] md:text-sm">
-            <span className="font-black text-[#8fd8ff]">{U.passiva} · </span>
+            <span className="font-black text-[#8fd8ff]">
+              {U.passiva}: {carta.passiva} ·{" "}
+            </span>
             {carta.testo_passiva}
           </p>
         )}
@@ -456,7 +494,6 @@ export function PulsanteForma({
   motivo,
   max,
   onClick,
-  balzo,
 }: {
   forma: FormaBasi;
   vita: number;
@@ -464,8 +501,6 @@ export function PulsanteForma({
   motivo: MotivoOrdine | null;
   max: number;
   onClick: () => void;
-  /** il pulsante «Trasformati e balza» (Gear 4) */
-  balzo?: boolean;
 }) {
   const F = U.forma;
   const spenta = motivo !== null;
@@ -479,16 +514,16 @@ export function PulsanteForma({
       }`}
       disabled={spenta}
       title={(B.spiegaOrdini as Record<string, string>)[tipo]}
-      aria-label={balzo ? F.balza : `${B.ordini[tipo]}: ${forma.nome}`}
-      data-testid={balzo ? "basi-ordine-balza" : `basi-ordine-${tipo}`}
+      aria-label={`${B.ordini[tipo]}: ${forma.nome}`}
+      data-testid={`basi-ordine-${tipo}`}
       onClick={onClick}
     >
       <span className={spenta ? "text-[#7d8a86]" : "text-[#ffd21f]"}>
-        <Icona nome={balzo ? "sposta" : tipo} className="mt-0.5 size-6" />
+        <Icona nome={tipo} className="mt-0.5 size-6" />
       </span>
       <span className="min-w-0 space-y-0.5">
         <span className="block text-sm font-black leading-tight text-[#fff3d4]">
-          {balzo ? F.balza : B.ordini[tipo]} · <span style={{ color: ORO }}>{forma.nome}</span>
+          {B.ordini[tipo]} · <span style={{ color: ORO }}>{forma.nome}</span>
         </span>
         <span className="flex flex-wrap gap-1.5 text-[0.7rem] font-black">
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]">
@@ -497,6 +532,9 @@ export function PulsanteForma({
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#a3f4db]">
             {fmt(F.vita, { n: forma.aumento, max: vita + forma.aumento })}
           </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#e8e2cf]">
+            {fmt(F.numeri, { att: forma.att, dif: forma.dif, vita: forma.vita })}
+          </span>
         </span>
         {spenta ? (
           <span className="block text-[0.7rem] leading-snug text-[#ff9a8a]">
@@ -504,18 +542,16 @@ export function PulsanteForma({
           </span>
         ) : (
           <span className="block space-y-0.5 text-[0.7rem] leading-snug text-[#e8e2cf]">
-            {balzo && <span className="block">{F.balzaBreve}</span>}
-            {forma.testo_effetto && (
+            {forma.testo_attiva && (
               <span className="block">
-                <b className="text-[#ffd21f]">{F.effetto}:</b> {forma.testo_effetto}
+                <b className="text-[#ffd21f]">{forma.attiva}:</b> {forma.testo_attiva}
               </span>
             )}
             {forma.testo_passiva && (
               <span className="block">
-                <b className="text-[#ffd21f]">{F.passiva}:</b> {forma.testo_passiva}
+                <b className="text-[#ffd21f]">{forma.passiva}:</b> {forma.testo_passiva}
               </span>
             )}
-            {forma.annuncio && <span className="block italic text-[#ffb494]">{F.annuncio}</span>}
             {forma.attesa > 1 && (
               <span className="block">{fmt(F.attesa, { n: forma.attesa })}</span>
             )}
@@ -526,27 +562,17 @@ export function PulsanteForma({
   );
 }
 
-/** Il segno sulla carta in campo: forma presa (oro) o annunciata (pulsa, vista da entrambi). */
-export function SegnoForma({
-  trasformata,
-  annunciata,
-  uid,
-}: {
-  trasformata?: boolean;
-  annunciata?: string | null;
-  uid: number;
-}) {
-  if (!trasformata && !annunciata) return null;
+/** Il segno sulla carta in campo: la forma presa (oro, vista da entrambi). */
+export function SegnoForma({ trasformata, uid }: { trasformata?: boolean; uid: number }) {
+  if (!trasformata) return null;
   return (
     <span
-      className={`pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-[3px] px-1 py-px text-[0.6rem] font-black leading-none text-[#1b1407] shadow-[0_0_10px_#ffd21f] ${
-        annunciata ? "animate-pulse" : ""
-      }`}
+      className="pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-[3px] px-1 py-px text-[0.6rem] font-black leading-none text-[#1b1407] shadow-[0_0_10px_#ffd21f]"
       style={{ background: ORO }}
-      data-testid={annunciata ? `basi-annunciata-${uid}` : `basi-trasformata-${uid}`}
+      data-testid={`basi-trasformata-${uid}`}
     >
       <Icona nome="trasforma" className="size-3" />
-      {annunciata ? fmt(U.forma.annunciata, { forma: annunciata }) : U.forma.trasformata}
+      {U.forma.trasformata}
     </span>
   );
 }
@@ -563,6 +589,9 @@ const ICONA_RIGA: Record<RigaRacconto["tipo"], string> = {
   movimento: "sposta",
   potere: "passa",
   forma: "trasforma",
+  abilita: "abilita",
+  cura: "cura",
+  turno: "turno",
   fine: "fine",
 };
 

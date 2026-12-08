@@ -321,20 +321,49 @@
           "title": "Anime",
           "type": "string"
         },
-        "potenza": {
-          "title": "Potenza",
-          "type": "integer"
+        "ruolo": {
+          "title": "Ruolo",
+          "type": "string"
         },
         "costo": {
           "title": "Costo",
           "type": "integer"
         },
-        "testo_mossa": {
-          "title": "Testo Mossa",
+        "att": {
+          "title": "Att",
+          "type": "integer"
+        },
+        "dif": {
+          "title": "Dif",
+          "type": "integer"
+        },
+        "vita": {
+          "title": "Vita",
+          "type": "integer"
+        },
+        "passiva": {
+          "title": "Passiva",
           "type": "string"
         },
         "testo_passiva": {
           "title": "Testo Passiva",
+          "type": "string"
+        },
+        "attiva": {
+          "title": "Attiva",
+          "type": "string"
+        },
+        "testo_attiva": {
+          "title": "Testo Attiva",
+          "type": "string"
+        },
+        "costo_attiva": {
+          "title": "Costo Attiva",
+          "type": "integer"
+        },
+        "bersaglio_attiva": {
+          "enum": ["nemico", "nemico_ovunque", "alleato", "posto", "nessuno"],
+          "title": "Bersaglio Attiva",
           "type": "string"
         },
         "immagine_url": {
@@ -368,10 +397,17 @@
         "id",
         "nome",
         "anime",
-        "potenza",
+        "ruolo",
         "costo",
-        "testo_mossa",
+        "att",
+        "dif",
+        "vita",
+        "passiva",
         "testo_passiva",
+        "attiva",
+        "testo_attiva",
+        "costo_attiva",
+        "bersaglio_attiva",
         "immagine_url",
         "rating",
         "forma"
@@ -898,28 +934,36 @@
           "title": "Aumento",
           "type": "integer"
         },
-        "potenza": {
-          "title": "Potenza",
+        "att": {
+          "title": "Att",
           "type": "integer"
         },
-        "annuncio": {
-          "title": "Annuncio",
-          "type": "boolean"
+        "dif": {
+          "title": "Dif",
+          "type": "integer"
+        },
+        "vita": {
+          "title": "Vita",
+          "type": "integer"
         },
         "attesa": {
           "title": "Attesa",
           "type": "integer"
         },
-        "balzo": {
-          "title": "Balzo",
-          "type": "boolean"
-        },
-        "testo_effetto": {
-          "title": "Testo Effetto",
+        "passiva": {
+          "title": "Passiva",
           "type": "string"
         },
         "testo_passiva": {
           "title": "Testo Passiva",
+          "type": "string"
+        },
+        "attiva": {
+          "title": "Attiva",
+          "type": "string"
+        },
+        "testo_attiva": {
+          "title": "Testo Attiva",
           "type": "string"
         },
         "immagine_url": {
@@ -940,12 +984,14 @@
         "nome",
         "supplemento",
         "aumento",
-        "potenza",
-        "annuncio",
+        "att",
+        "dif",
+        "vita",
         "attesa",
-        "balzo",
-        "testo_effetto",
+        "passiva",
         "testo_passiva",
+        "attiva",
+        "testo_attiva",
         "immagine_url"
       ],
       "title": "FormaView",
@@ -2755,6 +2801,10 @@
           "title": "Ordini Max",
           "type": "integer"
         },
+        "iniziativa": {
+          "title": "Iniziativa",
+          "type": "integer"
+        },
         "mano": {
           "items": {
             "$ref": "#/$defs/CartaBasiView"
@@ -2804,6 +2854,7 @@
         "energia_rivale",
         "riserva_max",
         "ordini_max",
+        "iniziativa",
         "mano",
         "mano_rivale",
         "mazzo",
@@ -3155,9 +3206,17 @@
           "title": "Vita",
           "type": "integer"
         },
-        "puo_schivare": {
-          "title": "Puo Schivare",
-          "type": "boolean"
+        "vita_max": {
+          "title": "Vita Max",
+          "type": "integer"
+        },
+        "att": {
+          "title": "Att",
+          "type": "integer"
+        },
+        "dif": {
+          "title": "Dif",
+          "type": "integer"
         },
         "entrata": {
           "title": "Entrata",
@@ -3174,18 +3233,6 @@
           ],
           "default": null
         },
-        "annunciata": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Annunciata"
-        },
         "trasformata": {
           "default": false,
           "title": "Trasformata",
@@ -3196,10 +3243,11 @@
         "uid",
         "carta",
         "vita",
-        "puo_schivare",
+        "vita_max",
+        "att",
+        "dif",
         "entrata",
         "forma",
-        "annunciata",
         "trasformata"
       ],
       "title": "IstanzaView",

@@ -3,6 +3,8 @@
 import it from "@/i18n/it.json";
 import type { CampioneBasi } from "@/lib/basi";
 
+const fmt = (t: string, v: Record<string, string | number>) =>
+  t.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 const F = it.basi.ui.forma;
 
 /** In lobby: per ogni campione del mazzo, la forma che potrà prendere (milestone 67). Il rivale
@@ -53,12 +55,10 @@ export default function SceltaForme({
                   />
                   <b>{f.nome}</b>{" "}
                   <span className="muted">
-                    +{f.supplemento}⚡ · {f.potenza}
-                    {f.annuncio ? " · 👁" : ""}
+                    +{f.supplemento}⚡ · {fmt(F.numeri, { att: f.att, dif: f.dif, vita: f.vita })}
                   </span>
                   <span className="block muted">
-                    {[f.testo_effetto, f.testo_passiva].filter(Boolean).join(" ")}
-                    {f.annuncio ? ` ${F.annuncio}.` : ""}
+                    {f.attiva}: {f.testo_attiva} {f.passiva}: {f.testo_passiva}
                   </span>
                   <span className="block clear-both" />
                 </label>

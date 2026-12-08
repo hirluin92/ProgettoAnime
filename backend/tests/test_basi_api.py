@@ -1,11 +1,11 @@
-"""Milestone 62: API del Duello a basi contro la CPU."""
+"""Milestone 62 (regole della 70): API del Duello a basi contro la CPU."""
 
 from fastapi.testclient import TestClient
 
 from app.db.models import ProfileRow
 from app.db.session import session_scope
-from app.duello import basi as B
-from app.duello.mazzi_basi import CAMPIONI_BASI, MAZZI_PRONTI_BASI, VALORI_BASI
+from app.duello import basi2 as B
+from app.duello.mazzi_basi import CAMPIONI_BASI, MAZZI_PRONTI_BASI
 from app.main import app
 from tests.test_album import economiche, profilo_con
 
@@ -17,15 +17,15 @@ def test_mazzi_pronti_da_quattordici() -> None:
     assert [m["id"] for m in mazzi] == ["ciurma", "shinobi", "saiyan", "cacciatori"]
     assert all(len(m["carte"]) == B.MAZZO == 14 for m in mazzi)
     assert all(len({c["id"] for c in m["carte"]}) == B.MAZZO for m in mazzi)
-    assert mazzi[0]["carte"][0]["testo_mossa"]
-    # i campioni ci sono tutti, e le carte mostrano i valori propri del Duello a basi
+    c0 = mazzi[0]["carte"][0]
+    assert c0["testo_attiva"] and c0["testo_passiva"] and c0["attiva"] and c0["passiva"]
+    # i campioni ci sono tutti, con le forme fra cui scegliere
     carte = {c["id"]: c for m in mazzi for c in m["carte"]}
     assert all(i in carte for cs in CAMPIONI_BASI.values() for i in cs)
-    for i, (costo, potenza) in VALORI_BASI.items():
-        assert (carte[i]["costo"], carte[i]["potenza"]) == (costo, potenza), i
-    # la forza segue gli anime: Goku sopra Vegeta, Vegeta sopra Luffy e Naruto
-    p = {i: carte[i]["potenza"] for i in ("son-goku", "vegeta", "monkey-d-luffy", "naruto-uzumaki")}
-    assert p["son-goku"] > p["vegeta"] > max(p["monkey-d-luffy"], p["naruto-uzumaki"])
+    assert all(len(m["campioni"]) == 2 for m in mazzi)
+    # i ruoli seguono gli anime: Jinbe è un tank, Zoro un attaccante
+    assert carte["jinbe"]["ruolo"] == "tank" and carte["roronoa-zoro"]["ruolo"] == "attaccante"
+    assert carte["son-goku"]["costo"] > carte["portgas-d-ace"]["costo"]
 
 
 def _primo_posto_libero(stato: dict, corsia: int) -> int | None:  # type: ignore[type-arg]

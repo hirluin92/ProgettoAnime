@@ -13,7 +13,7 @@ from app.data_loader import load_characters, load_forms, load_ruleset
 from app.db import repo
 from app.duello import prova as P
 from app.duello import serie as S
-from app.duello.basi import MossaNonValida as BasiNonValida
+from app.duello.basi2 import MossaNonValida as BasiNonValida
 from app.duello.carte import Carta
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
 from app.duello.motore import MossaNonValida, corsie_vinte

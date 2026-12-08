@@ -81,8 +81,8 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
   const mia = page.locator("[data-testid^='basi-posto-0-'][data-carta]").first();
   await mia.click();
   await expect(page.getByTestId("basi-menu-ordini")).toBeVisible();
-  await page.getByTestId("basi-ordine-schiva").click();
-  await expect(page.getByTestId("basi-etichetta")).toContainText("Schiva");
+  await page.getByTestId("basi-ordine-ritirata").click();
+  await expect(page.getByTestId("basi-etichetta")).toContainText("Ritirata");
   await expect(page.getByTestId("basi-ordini")).toContainText("Ordini: 1 di 2");
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
@@ -139,7 +139,7 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/30/); // fortezza: +6
+  await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/20/); // fortezza: +6
   expect(modelli).toEqual([]);
   await expect(page.getByTestId("segno-3d-potere-1")).toBeVisible();
 
@@ -210,8 +210,8 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
   await conSeme(page, 11); // in mano Tanjiro e Zenitsu, i campioni dei Cacciatori
   await page.goto("/duello/basi");
   await page.getByTestId("basi-mazzo-cacciatori").check();
-  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Segno del Cacciatore");
-  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Dio del Tuono");
+  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Segno del cacciatore");
+  await expect(page.getByTestId("basi-scelta-forme")).toContainText("Dio del tuono");
   // gli altri mazzi hanno due forme per campione: la scelta parte con la prima
   await page.getByTestId("basi-mazzo-saiyan").check();
   await expect(page.getByTestId("basi-forma-son-goku--super-saiyan")).toBeChecked();
@@ -232,7 +232,7 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
   const tanjiro = page.locator("[data-testid^='basi-posto-0-'][aria-label^='Tanjiro']");
   await tanjiro.click();
   const forma = page.getByTestId("basi-ordine-trasforma");
-  await expect(forma).toContainText("Segno del Cacciatore");
+  await expect(forma).toContainText("Segno del cacciatore");
   await expect(forma).toContainText("+2 energia");
   await forma.click();
   await expect(page.getByTestId("basi-etichetta")).toContainText("Trasformati");
@@ -240,7 +240,7 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 4 di 12");
   await page.getByTestId("basi-apri-racconto").click();
   await expect(page.getByTestId("basi-racconto")).toContainText(
-    "si trasforma: Segno del Cacciatore",
+    "si trasforma: Segno del cacciatore",
   );
   // una volta sola: la carta trasformata non ha più il pulsante della forma
   const trasformato = page.locator("[data-testid^='basi-trasformata-']");
@@ -278,8 +278,8 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   await expect(page.getByTestId("basi-racconto")).toHaveCount(0); // toccare una carta lo chiude
   // icone sull'arena: un'icona spenta, toccata, dice il perché
   await expect(page.getByTestId("basi-menu-ordini")).toBeVisible();
-  await page.getByTestId("basi-ordine-attacca").click({ force: true });
-  await expect(page.getByTestId("basi-istruzione")).toContainText("Nessun nemico");
+  await page.getByTestId("basi-ordine-difendi").click({ force: true });
+  await expect(page.getByTestId("basi-istruzione")).toContainText("Nessun alleato");
   await expect(page.getByTestId("basi-ordini")).toContainText("Ordini: 0 di 2");
   // i dettagli della carta si aprono dal nome
   await page.getByTestId("basi-dettagli").click();

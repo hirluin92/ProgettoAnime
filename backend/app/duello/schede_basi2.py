@@ -13,7 +13,7 @@ Il valore delle abilità è nelle tabelle VALORE_PASSIVA e VALORE_ATTIVA (stime 
 
 from collections.abc import Callable
 
-from app.duello.basi2 import Abilita, Carta2, Forma2
+from app.duello.basi2 import NESSUNA, Abilita, Carta2, Forma2
 
 PESO_ATT, PESO_DIF = 2.8, 3.3  # misurati: +1 Attacco vale 2,8 Vita, +1 Difesa 3,3
 
@@ -337,3 +337,49 @@ def valore(c: Carta2) -> float:
     """Il valore della carta secondo il budget (senza il ritocco misurato)."""
     numeri = PESO_ATT * c.att + PESO_DIF * c.dif + c.pv - RITOCCHI.get(c.id, 0) * (c.forma is None)
     return numeri + valore_passiva(c.passiva) + valore_attiva(c.attiva)
+
+
+# Per i personaggi senza scheda (mazzi personali dall'album): ruolo e abilità ricavati dalla
+# vecchia scheda del Duello, numeri dal budget del costo.
+_ATTIVA_DA_MOSSA: dict[str, Abilita] = {
+    "strike": _a("carica", 3, 1, "Colpo potente"),
+    "pierce": _a("colpo", 3, 1, "Colpo perforante"),
+    "heal": _a("cura", 4, 1, "Cura"),
+    "stun": _a("stordisci", 1, 2, "Stordimento"),
+    "multi": _a("cecchino", 2, 1, "Raffica"),
+    "aoe": _a("raffica", 2, 2, "Onda d'urto"),
+    "execute": _a("esegui", 4, 2, "Colpo di grazia"),
+    "haste": _a("energia", 1, 1, "Slancio"),
+    "revive": _a("pesca", 0, 1, "Rinforzi"),
+    "snipe": _a("cecchino", 3, 1, "Tiro di precisione"),
+    "healall": _a("cura_tutti", 1, 1, "Cura di gruppo"),
+    "drain": _a("assorbi", 2, 1, "Assorbimento"),
+    "barrier": _a("scudo", 3, 1, "Barriera"),
+    "debuff": _a("raffica", 1, 1, "Maledizione"),
+    "buff": _a("cura_tutti", 2, 2, "Incoraggiamento"),
+}
+_PASSIVA_DA_VECCHIA: dict[str, Abilita] = {
+    "aura_atk": _p("aura_att", 1, "Guida"),
+    "crit": _p("solitario", 2, "Colpo critico"),
+    "firststrike": _p("assalto", 2, "Primo colpo"),
+    "energy": _p("energia", 0, "Energia"),
+    "rage": _p("furia", 2, "Furia"),
+    "laststand": _p("resiste", 0, "Ultima resistenza"),
+    "dodge": _p("riflessi", 2, "Riflessi"),
+    "regen": _p("rigenera", 1, "Rigenerazione"),
+    "lifesteal": _p("vampiro", 0, "Vampiro"),
+    "thorns": _p("spine", 1, "Spine"),
+}
+
+
+def carta2_da_catalogo(id: str, nome: str, costo: int, mossa: str, passiva: str) -> Carta2:
+    """La carta del Duello a basi 2: la scheda se c'è, altrimenti ricavata dalla vecchia."""
+    if id in SCHEDE:
+        return carta2(id, nome)
+    costo = max(1, min(6, costo))
+    p = _PASSIVA_DA_VECCHIA.get(passiva, NESSUNA)
+    a = _ATTIVA_DA_MOSSA.get(mossa, NESSUNA)
+    att = min(costo, 7)
+    dif = (1 if costo >= 4 else 0) + (1 if passiva == "armor" else 0)
+    ruolo = "tank" if passiva == "armor" else "lottatore"
+    return Carta2(id, nome, ruolo, costo, att, dif, vita_da_budget(costo, att, dif, p, a), p, a)
