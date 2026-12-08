@@ -1,6 +1,6 @@
 """Fabbrica di video brevi per i social (TikTok, Reels, Shorts): «Chi è?» in verticale.
 
-Ogni video: 3 personaggi. Per ognuno un dettaglio del volto a quadretti che si scopre a tappe in
+Ogni video: 3 personaggi. Per ognuno un dettaglio del volto sfocato che si scopre a tappe in
 7 secondi, con il conto alla rovescia e la barra del tempo, poi il nome con un colpo di scena;
 in fondo il riepilogo e «Gioca gratis su inkiri.it». MP4 1080x1920, 30 fps, suoni sintetizzati
 (niente musica con diritti: la musica si aggiunge nell'app).
@@ -41,8 +41,8 @@ CACHE = USCITA / ".cache"
 FONT = RADICE / "frontend" / "app" / "fonts"
 
 W, H, FPS = 1080, 1920, 30
-# le tappe dello scorcio: (ingrandimento, lato dei quadretti in pixel); ognuna dura TAPPA secondi
-TAPPE = [(3.4, 44), (2.8, 30), (2.2, 21), (1.7, 15), (1.3, 10)]
+# le tappe dello scorcio: (ingrandimento, raggio della sfocatura); ognuna dura TAPPA secondi
+TAPPE = [(3.4, 30.0), (2.8, 21.0), (2.2, 14.0), (1.7, 8.5), (1.3, 4.5)]
 TAPPA = 1.4
 SCOPRI = TAPPA * len(TAPPE)  # 7 secondi per indovinare
 RIVELA = 2.6
@@ -213,9 +213,8 @@ def inquadra(img: Image.Image, zoom: float, fuoco: tuple[float, float]) -> Image
     return img.resize((CARTA_W, CARTA_H), Image.Resampling.LANCZOS, box=(x, y, x + vw, y + vh))
 
 
-def quadretti(foto: Image.Image, lato: int) -> Image.Image:
-    piccola = foto.resize((max(1, CARTA_W // lato), max(1, CARTA_H // lato)), Image.Resampling.BOX)
-    return piccola.resize((CARTA_W, CARTA_H), Image.Resampling.NEAREST)
+def sfoca(foto: Image.Image, raggio: float) -> Image.Image:
+    return foto.filter(ImageFilter.GaussianBlur(raggio))
 
 
 def metti_carta(im: Image.Image, foto: Image.Image, scala: float = 1.0) -> None:
@@ -283,13 +282,14 @@ def firma(im: Image.Image) -> None:
 
 def fotogramma_scopri(sc: Scena, sotto: str, n: int, t: float, k: int, tv: float) -> Image.Image:
     i = min(len(TAPPE) - 1, int(t / TAPPA))
-    zoom, lato = TAPPE[i]
+    zoom, raggio = TAPPE[i]
     # ogni tappa: un piccolo scatto indietro dell'inquadratura, poi ferma (si ha tempo di guardare)
     dentro = (t - i * TAPPA) / 0.25
     if i > 0 and dentro < 1:
-        zp, lp = TAPPE[i - 1]
+        zp, rp = TAPPE[i - 1]
         zoom = zp + (zoom - zp) * facile(dentro)
-    foto = quadretti(inquadra(sc.img, zoom, (0.5, 0.3)), lato)
+        raggio = rp + (raggio - rp) * facile(dentro)
+    foto = sfoca(inquadra(sc.img, zoom, (0.5, 0.3)), raggio)
     im = sc.base(k)
     metti_carta(im, foto, 1.0 + (0.03 * (1 - facile(dentro)) if i > 0 and dentro < 1 else 0))
     firma(im)
