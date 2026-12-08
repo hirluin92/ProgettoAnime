@@ -548,3 +548,10 @@ Richiesta dell'utente del 2026-12-08 (ha creato la proprietà, stream «inkiri.i
 - Gli eventi di `lib/eventi.ts` (apertura, partita_inizio, partita_fine, rivincita, abbandono, condividi) vanno anche a GA, oltre che al nostro server.
 - /info: testo aggiornato (GA con cookie, Vercel senza cookie, conteggio anonimo) e pulsante «Cambia la scelta sui cookie» (`cambiaScelta` in CookieBanner); testo del banner con i nomi degli strumenti.
 - Da fare dall'utente: collegare Search Console ad Analytics (Amministrazione → Collegamenti di prodotti → Search Console). Per i canali (TikTok, Reddit, Discord…) usare link con `?utm_source=...`.
+
+## Milestone 74 — Fabbrica di video per i social
+Richiesta dell'utente del 2026-12-08 («non so come far crescere il pubblico, come montare video brevi»).
+- `scripts/fabbrica_video.py`: video verticali «Chi è?» (1080x1920, ~22 s, 3 personaggi: dettaglio sfocato che si scopre in 4 s con conto alla rovescia, poi il nome; cartello finale «Gioca gratis su inkiri.it»), suoni sintetizzati, didascalia e hashtag in `testi.txt`. Uso: dalla cartella backend `uv run --with pillow --with fonttools --with brotli python ../scripts/fabbrica_video.py --settimana` (o `--serie famosi one-piece ...`).
+- Uscita in `video_social/<data>/` (in .gitignore); `video_social/usati.json` evita di ripetere i personaggi. I ritratti AniList vengono scaricati solo in una cache locale per comporre i video, non sono serviti dal sito.
+- Zona sicura TikTok rispettata (niente testo nei ~180 px in alto e nella parte bassa coperta dalla didascalia).
+- Primi 3 video inviati all'utente per approvazione; poi 7 a settimana.
