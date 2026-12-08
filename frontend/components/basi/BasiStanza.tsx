@@ -9,6 +9,7 @@ import type { RoomView } from "@/lib/messages";
 import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
 import BasiBoard, { fmt } from "./BasiBoard";
+import SegnalaProblema from "./SegnalaProblema";
 import { RegoleBasi } from "./BasiGame";
 import SceltaForme from "./SceltaForme";
 
@@ -133,6 +134,7 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
               {fmt(B.rivincitaChiesta, { chi: basi.rivincita.join(", ") })}
             </p>
           )}
+          <SegnalaProblema codice={basi.codice} />
         </div>
       )}
       <BasiBoard
@@ -142,6 +144,7 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
         inviato={basi.inviato}
         rivalePronto={basi.avversario_pronto}
         nomeRivale={basi.avversario}
+        codice={basi.codice}
         secondi={basi.scadenza - (adesso + offset)}
         onConferma={(piano) => socket.send({ type: "basi_piano", ...piano })}
       />

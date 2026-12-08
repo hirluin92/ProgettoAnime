@@ -243,6 +243,11 @@
         "partita": {
           "title": "Partita",
           "type": "integer"
+        },
+        "codice": {
+          "default": "",
+          "title": "Codice",
+          "type": "string"
         }
       },
       "required": [
@@ -256,7 +261,8 @@
         "avversario",
         "mazzi",
         "rivincita",
-        "partita"
+        "partita",
+        "codice"
       ],
       "title": "BasiAggiornamento",
       "type": "object"

@@ -6,6 +6,7 @@ import Carta from "@/components/carta/Carta";
 import type { SegnoArena } from "@/components/basi/ArenaSantuario";
 import it from "@/i18n/it.json";
 import { Z_BASI_3D, costruisciBasi } from "@/lib/arena/basi3d";
+import SegnalaProblema from "@/components/basi/SegnalaProblema";
 import {
   Gettoni,
   PANNELLO,
@@ -176,6 +177,8 @@ interface Props {
   /** secondi rimasti (stanze fra amici) */
   secondi?: number | null;
   nomeRivale?: string;
+  /** codice del registro della partita, per «Segnala un problema» (milestone 71) */
+  codice?: string | null;
 }
 
 export default function BasiBoard({
@@ -187,6 +190,7 @@ export default function BasiBoard({
   rivalePronto,
   secondi,
   nomeRivale,
+  codice,
 }: Props) {
   const [piano, setPiano] = useState<PianoBasi>(PIANO_VUOTO);
   const [sel, setSel] = useState<Sel>(null);
@@ -752,6 +756,9 @@ export default function BasiBoard({
             {pannello === "racconto" && righe.length > 0 && (
               <PannelloArena titolo={B.racconto} onChiudi={() => setPannello(null)}>
                 <Racconto righe={righe} nudo />
+                <div className="mt-2 border-t border-[#e6d6a92e] pt-2">
+                  <SegnalaProblema codice={codice} />
+                </div>
               </PannelloArena>
             )}
             {pannello === "piste" && (
@@ -764,6 +771,9 @@ export default function BasiBoard({
                   fuoco={fuoco}
                   onFuoco={setFuoco}
                 />
+                <div className="mt-2 border-t border-[#e6d6a92e] pt-2">
+                  <SegnalaProblema codice={codice} />
+                </div>
               </PannelloArena>
             )}
             {pannello === "carta" && cartaInfo && (

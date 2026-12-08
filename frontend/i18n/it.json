@@ -1824,6 +1824,15 @@
       },
       "abilitaCosto": "{n} energia",
       "numeriCarta": "Attacco {att}, Difesa {dif}, Vita {vita}"
+    },
+    "segnala": {
+      "tasto": "Segnala un problema",
+      "domanda": "Cosa ti è sembrato sbagliato?",
+      "esempio": "Es.: al turno 5 Goku non ha colpito la base anche se la corsia era vuota.",
+      "invia": "Invia",
+      "grazie": "Grazie! Codice della partita:",
+      "spiega": "Comunica questo codice: con il registro della partita si rivede ogni turno, colpo per colpo.",
+      "errore": "Invio non riuscito, riprova."
     }
   }
 }

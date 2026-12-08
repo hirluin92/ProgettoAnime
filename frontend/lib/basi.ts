@@ -137,6 +137,8 @@ export interface BasiState {
   livello: string;
   stato: StatoBasi;
   mazzo_cpu: string;
+  /** codice del registro della partita (milestone 71) */
+  codice?: string;
 }
 
 export interface TurnoBasiOut {

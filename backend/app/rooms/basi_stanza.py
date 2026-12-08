@@ -4,8 +4,10 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
+from app import basi_registro
 from app.basi_api import carte_di, carte_note, eventi_basi, forme_per, vista_basi
 from app.duello import basi2 as B
+from app.duello import registro_basi as REG
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
 
 MARGINE_RACCONTO = 6.0  # secondi in più dopo un turno, per leggere il racconto
@@ -24,11 +26,17 @@ class StanzaBasi:
     rivincita: set[str] = field(default_factory=set)
     partita: int = 1
     forme: list[dict[str, str]] = field(default_factory=lambda: [{}, {}])  # segrete, per lato
+    codice: str = ""  # codice del registro della partita (milestone 71)
+    registro: dict[str, Any] = field(default_factory=dict)
 
     def avvia(self, adesso: float) -> None:
         m0, m1 = (carte_di(MAZZI_PRONTI_BASI[m][1]) for m in self.mazzi)
         forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
         self.stato = B.nuovo(self.seed, m0, m1, forme=forme)
+        self.codice = basi_registro.nuovo_codice()
+        self.registro = REG.nuovo_registro("amici", self.seed, [m0, m1], self.stato.poteri, forme,
+                                           {"mazzi_nomi": list(self.mazzi)})  # fmt: skip
+        basi_registro.salva(self.codice, self.registro)
         self.piani = [None, None]
         self.eventi = [[], []]
         self.scadenza = adesso + self.durata
@@ -59,6 +67,8 @@ class StanzaBasi:
         piani = [p or B.Piano() for p in self.piani]
         carte = carte_note(self.stato)
         ev = B.gioca_turno(self.stato, piani[0], piani[1])
+        REG.aggiungi_turno(self.registro, piani[0], piani[1], self.stato)
+        basi_registro.salva(self.codice, self.registro)
         self.eventi = [eventi_basi(ev, 0, carte), eventi_basi(ev, 1, carte)]
         self.piani = [None, None]
         self.scadenza = adesso + self.durata + MARGINE_RACCONTO
@@ -93,4 +103,5 @@ class StanzaBasi:
             ],  # fmt: skip
             "rivincita": sorted(nomi.get(p, "") for p in self.rivincita),
             "partita": self.partita,
+            "codice": self.codice,
         }
