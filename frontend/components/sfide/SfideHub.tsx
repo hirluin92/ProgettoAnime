@@ -161,6 +161,9 @@ export default function SfidePage() {
             {it.quiz.serie.replace("{n}", String(animedle.serie))}
           </p>
         )}
+        <Link href="/quiz" className="chip mt-2 hover:text-white" data-testid="sfide-quiz-anime">
+          {it.quizAnime.hub.dalleSfide}
+        </Link>
       </header>
       <div className="grid gap-5 md:grid-cols-2 md:[&>*:last-child]:col-span-2 lg:grid-cols-6 lg:[&>*:nth-child(-n+3)]:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3">
         <Carta

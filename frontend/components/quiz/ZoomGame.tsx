@@ -50,7 +50,19 @@ type Tentativo = VoceAnime & { vicina?: boolean };
 
 const chiave = (g: string, giorno: string) => `arena.zoom.${g}.${giorno}`;
 
-export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: boolean }) {
+export default function ZoomGame({
+  gioco,
+  libero,
+  serie,
+  incorporato,
+}: {
+  gioco: GiocoZoom;
+  libero: boolean;
+  /** solo i personaggi di questa serie (pagine «Quiz anime», milestone 72) */
+  serie?: number;
+  /** dentro un'altra pagina: senza titolo né cambio di modalità */
+  incorporato?: boolean;
+}) {
   const { profile, loading, reload } = useProfile();
   const testi = it.quiz[gioco];
   const [stato, setStato] = useState<ZoomStato | null>(null);
@@ -79,7 +91,7 @@ export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: 
       if (libero) {
         const n = await api<ZoomNuovo>(`/api/quiz/zoom/${gioco}/nuovo`, {
           method: "POST",
-          body: JSON.stringify({ visti: leggiVisti(gioco) }),
+          body: JSON.stringify({ visti: leggiVisti(gioco), serie }),
         });
         segnaVisto(gioco, n.token);
         setToken(n.token);
@@ -114,7 +126,7 @@ export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: 
     } catch (e) {
       setMessaggio((e as Error).message);
     }
-  }, [libero, profile, gioco]);
+  }, [libero, profile, gioco, serie]);
 
   useEffect(() => {
     if (!loading) void avvia();
@@ -211,28 +223,42 @@ export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: 
   };
 
   if (loading || !stato)
-    return <Caricamento titolo={it.seo[gioco].h1} testo={messaggio ?? undefined} />;
+    return incorporato ? (
+      <p className="text-sm font-bold muted" role="status" aria-busy="true">
+        {messaggio ?? it.caricamento}
+      </p>
+    ) : (
+      <Caricamento titolo={it.seo[gioco].h1} testo={messaggio ?? undefined} />
+    );
   const ritratto = gioco === "personaggio";
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 p-4 pt-6" data-testid={`quiz-${gioco}`}>
-      <header className="testata flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <span className="eyebrow">{libero ? it.quiz.allenamento : it.quiz.delGiorno}</span>
-          <h1 className="text-4xl sm:text-5xl">{testi.titolo}</h1>
-          <p className="max-w-2xl text-[0.95rem] font-medium muted">{testi.intro}</p>
+    <Contenitore incorporato={!!incorporato} testId={`quiz-${gioco}`}>
+      {incorporato ? (
+        <div className="flex justify-end">
+          <button className="btn" onClick={() => void avvia()} data-testid="zoom-nuovo">
+            {it.quiz.nuova}
+          </button>
         </div>
-        <div className="flex gap-2">
-          <Link href={libero ? `/sfide/${gioco}` : `/sfide/${gioco}?libero=1`} className="btn">
-            {libero ? it.quiz.delGiorno : it.quiz.allenamento}
-          </Link>
-          {libero && (
-            <button className="btn" onClick={() => void avvia()} data-testid="zoom-nuovo">
-              {it.quiz.nuova}
-            </button>
-          )}
-        </div>
-      </header>
+      ) : (
+        <header className="testata flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <span className="eyebrow">{libero ? it.quiz.allenamento : it.quiz.delGiorno}</span>
+            <h1 className="text-4xl sm:text-5xl">{testi.titolo}</h1>
+            <p className="max-w-2xl text-[0.95rem] font-medium muted">{testi.intro}</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href={libero ? `/sfide/${gioco}` : `/sfide/${gioco}?libero=1`} className="btn">
+              {libero ? it.quiz.delGiorno : it.quiz.allenamento}
+            </Link>
+            {libero && (
+              <button className="btn" onClick={() => void avvia()} data-testid="zoom-nuovo">
+                {it.quiz.nuova}
+              </button>
+            )}
+          </div>
+        </header>
+      )}
 
       {!libero && !profile && <p className="balloon text-sm">{it.quiz.senzaProfilo}</p>}
 
@@ -377,6 +403,29 @@ export default function ZoomGame({ gioco, libero }: { gioco: GiocoZoom; libero: 
           testId="zoom"
         />
       )}
+    </Contenitore>
+  );
+}
+
+/** La pagina del quiz, oppure (dentro una pagina «Quiz <anime>») solo il gioco. */
+function Contenitore({
+  incorporato,
+  testId,
+  children,
+}: {
+  incorporato: boolean;
+  testId: string;
+  children: React.ReactNode;
+}) {
+  if (incorporato)
+    return (
+      <div className="space-y-5" data-testid={testId}>
+        {children}
+      </div>
+    );
+  return (
+    <main className="mx-auto max-w-4xl space-y-5 p-4 pt-6" data-testid={testId}>
+      {children}
     </main>
   );
 }

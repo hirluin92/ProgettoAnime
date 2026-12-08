@@ -1013,13 +1013,14 @@
     "guidaOcchiello": "Come funziona",
     "briciole": {
       "home": "Home",
-      "sfide": "Sfide del giorno"
+      "sfide": "Sfide del giorno",
+      "quiz": "Quiz anime"
     },
     "home": {
-      "titolo": "{app} – Gioco di carte anime online, gratis",
-      "descrizione": "Duelli di carte con i personaggi degli anime: tre corsie, sei turni, partite da tre minuti. Gratis, nel browser, senza scaricare nulla.",
+      "titolo": "{app} – Giochi anime online gratis: duelli di carte e quiz",
+      "descrizione": "Giochi anime gratis nel browser: duelli di carte con i personaggi di One Piece, Naruto, Dragon Ball e altri, quiz sui personaggi e sfide sulle sigle ogni giorno. In italiano, senza scaricare nulla.",
       "h1": "{app}",
-      "og": "Gioco di carte anime online, gratis",
+      "og": "Giochi anime online gratis",
       "guida": {
         "titolo": "Un gioco di carte anime da giocare subito, nel browser",
         "paragrafi": [
@@ -1030,8 +1031,8 @@
       }
     },
     "duello": {
-      "titolo": "Duello di carte anime: 3 corsie, 6 turni",
-      "descrizione": "Scegli otto carte, gioca in segreto e conquista due corsie su tre. Sfida la CPU gratis, direttamente dal browser.",
+      "titolo": "Gioco di carte anime online: il Duello",
+      "descrizione": "Gioco di carte anime gratis: scegli i personaggi, gioca in segreto e conquista le corsie. Contro la CPU o un amico, direttamente dal browser.",
       "h1": "Duello a corsie",
       "og": "Duello di carte anime",
       "guida": {
@@ -1833,6 +1834,55 @@
       "grazie": "Grazie! Codice della partita:",
       "spiega": "Comunica questo codice: con il registro della partita si rivede ogni turno, colpo per colpo.",
       "errore": "Invio non riuscito, riprova."
+    }
+  },
+  "quizAnime": {
+    "hub": {
+      "titolo": "Quiz anime: indovina il personaggio",
+      "descrizione": "Quiz anime gratis in italiano: riconosci i personaggi di One Piece, Naruto, Demon Slayer, Jujutsu Kaisen e altri da un dettaglio del volto. Tutti gli anime o una serie sola.",
+      "h1": "Quiz anime",
+      "intro": "Riconosci il personaggio da un dettaglio del volto, che si scopre un po' di più a ogni errore. Gioca con tutti gli anime o scegli la tua serie. Gratis, nel browser, senza registrazione.",
+      "scegli": "Anime",
+      "tutti": "Tutti gli anime",
+      "personaggi": "{nome} ({n} personaggi)",
+      "comeTitolo": "Come funziona il quiz anime",
+      "come": [
+        "Vedi un dettaglio ingrandito e sfocato del ritratto di un personaggio. Scrivi il suo nome e sceglilo dall'elenco.",
+        "A ogni errore il ritratto si scopre un po' di più e arriva un indizio: il ruolo nella storia, il genere, l'anno. Hai sei tentativi.",
+        "Con «Tutti gli anime» i personaggi vengono da centinaia di serie; scegliendo una serie escono solo i suoi, tutti prima di ripetersi."
+      ],
+      "altriGiochi": "Altri giochi anime",
+      "altriGiochiTesto": "Ogni giorno una sfida nuova, uguale per tutti: indovina l'anime dalla sigla, da uno scorcio o dagli indizi di Animedle. Oppure gioca al Duello, il gioco di carte con i personaggi.",
+      "dalleSfide": "Quiz anime: tutti i personaggi, o scegli la serie →",
+      "onePiece": "Quiz One Piece →"
+    },
+    "pagina": {
+      "titolo": "Quiz {anime}: indovina il personaggio",
+      "descrizione": "Quanto conosci {anime}? Riconosci {n} personaggi da un dettaglio del volto, sempre più chiaro a ogni errore. Quiz gratis, nel browser, senza registrazione.",
+      "h1": "Quiz {anime}",
+      "sottotitolo": "Chi è? Indovina il personaggio di {anime} da un dettaglio del volto.",
+      "comeTitolo": "Come funziona il quiz su {anime}",
+      "come": [
+        "Vedi un dettaglio ingrandito e sfocato del ritratto di un personaggio di {anime}. Scrivi il suo nome e sceglilo dall'elenco.",
+        "A ogni errore il ritratto si scopre un po' di più e arriva un indizio: il ruolo nella storia, il genere, l'anno. Hai sei tentativi.",
+        "Finito un personaggio, tocca «Nuova partita» per il successivo: i {n} personaggi escono tutti prima di ripetersi."
+      ],
+      "personaggiTitolo": "I personaggi del quiz su {anime}",
+      "animeTitolo": "L'anime",
+      "titoloOriginale": "Titolo originale",
+      "anno": "Anno",
+      "studio": "Studio",
+      "episodi": "Episodi",
+      "generi": "Generi",
+      "giocaAncora": "Ti piacciono gli anime? Prova anche il Duello: carte con i personaggi, tre corsie, partite brevi contro la CPU o un amico.",
+      "duello": "Gioca al Duello",
+      "ruoli": {
+        "MAIN": "protagonista",
+        "SUPPORTING": "secondario",
+        "BACKGROUND": "comparsa"
+      },
+      "fonte": "Dati e immagini da AniList.",
+      "tuttiGliAnime": "Quiz con tutti gli anime"
     }
   }
 }

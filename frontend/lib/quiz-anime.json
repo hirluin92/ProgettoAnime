@@ -1,0 +1,1178 @@
+[
+  {
+    "slug": "attack-on-titan",
+    "serie": 16498,
+    "nome": "L'attacco dei giganti (Attack on Titan)",
+    "titolo": "Shingeki no Kyojin",
+    "titolo_en": "Attack on Titan",
+    "anno": 2013,
+    "studio": ["WIT STUDIO"],
+    "generi": ["Action", "Drama", "Fantasy", "Mystery"],
+    "episodi": 25,
+    "personaggi": [
+      {
+        "nome": "Levi",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Eren Yeager",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Mikasa Ackerman",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Armin Arlert",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Hange Zoe",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Erwin Smith",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Gabi Braun",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Sasha Blouse",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Reiner Braun",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Jean Kirstein",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Annie Leonhart",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Krista Lenz",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Zeke",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 0
+  },
+  {
+    "slug": "demon-slayer",
+    "serie": 101922,
+    "nome": "Demon Slayer",
+    "titolo": "Kimetsu no Yaiba",
+    "titolo_en": "Demon Slayer: Kimetsu no Yaiba",
+    "anno": 2019,
+    "studio": ["ufotable"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy", "Supernatural"],
+    "episodi": 26,
+    "personaggi": [
+      {
+        "nome": "Tanjirou Kamado",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Inosuke Hashibira",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Nezuko Kamado",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Zenitsu Agatsuma",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Giyuu Tomioka",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kyoujurou Rengoku",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Shinobu Kochou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tengen Uzui",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Mitsuri Kanroji",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kanao Tsuyuri",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Muichirou Tokitou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Akaza",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 1
+  },
+  {
+    "slug": "jujutsu-kaisen",
+    "serie": 113415,
+    "nome": "Jujutsu Kaisen",
+    "titolo": "Jujutsu Kaisen",
+    "titolo_en": "JUJUTSU KAISEN",
+    "anno": 2020,
+    "studio": ["MAPPA"],
+    "generi": ["Action", "Drama", "Supernatural"],
+    "episodi": 24,
+    "personaggi": [
+      {
+        "nome": "Satoru Gojou",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Yuuji Itadori",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Megumi Fushiguro",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kento Nanami",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Nobara Kugisaki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Maki Zenin",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Sukuna",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Yuuta Okkotsu",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Toge Inumaki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Suguru Getou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Touji Fushiguro",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Aoi Toudou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Chousou",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 2
+  },
+  {
+    "slug": "my-hero-academia",
+    "serie": 21459,
+    "nome": "My Hero Academia",
+    "titolo": "Boku no Hero Academia",
+    "titolo_en": "My Hero Academia",
+    "anno": 2016,
+    "studio": ["bones"],
+    "generi": ["Action", "Adventure", "Comedy"],
+    "episodi": 13,
+    "personaggi": [
+      {
+        "nome": "Shouto Todoroki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Katsuki Bakugou",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Izuku Midoriya",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shouta Aizawa",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Toshinori Yagi",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Eijirou Kirishima",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Himiko Toga",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ochako Uraraka",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Dabi",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tomura Shigaraki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Denki Kaminari",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tsuyu Asui",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Keigo Takami",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Mirio Togata",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kyouka Jirou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tamaki Amajiki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Fumikage Tokoyami",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Momo Yaoyorozu",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 4
+  },
+  {
+    "slug": "hunter-x-hunter",
+    "serie": 11061,
+    "nome": "Hunter x Hunter",
+    "titolo": "HUNTER×HUNTER (2011)",
+    "titolo_en": "Hunter x Hunter (2011)",
+    "anno": 2011,
+    "studio": ["MADHOUSE"],
+    "generi": ["Action", "Adventure", "Fantasy"],
+    "episodi": 148,
+    "personaggi": [
+      {
+        "nome": "Killua Zoldyck",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kurapika",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Gon Freecss",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Hisoka Morow",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Chrollo Lucilfer",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Meruem",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Leorio Paradinight",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Feitan Portor",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 5
+  },
+  {
+    "slug": "one-punch-man",
+    "serie": 21087,
+    "nome": "One Punch Man",
+    "titolo": "One Punch Man",
+    "titolo_en": "One-Punch Man",
+    "anno": 2015,
+    "studio": ["MADHOUSE"],
+    "generi": ["Action", "Comedy", "Sci-Fi", "Supernatural"],
+    "episodi": 12,
+    "personaggi": [
+      {
+        "nome": "Saitama",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Tatsumaki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Genos",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Garou",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Fubuki",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 6
+  },
+  {
+    "slug": "one-piece",
+    "serie": 21,
+    "nome": "One Piece",
+    "titolo": "ONE PIECE",
+    "titolo_en": "ONE PIECE",
+    "anno": 1999,
+    "studio": ["Toei Animation"],
+    "generi": ["Action", "Adventure", "Comedy", "Drama", "Fantasy"],
+    "episodi": 1180,
+    "personaggi": [
+      {
+        "nome": "Luffy Monkey",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Zoro Roronoa",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Sanji",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Robin Nico",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Law Trafalgar",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Nami",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ace Portgas",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Chopper Tony Tony",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Usopp",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shanks",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Brook",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Hancock Boa",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Doflamingo Donquixote",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Newgate Edward",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Franky",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 7
+  },
+  {
+    "slug": "fullmetal-alchemist",
+    "serie": 5114,
+    "nome": "Fullmetal Alchemist",
+    "titolo": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+    "titolo_en": "Fullmetal Alchemist: Brotherhood",
+    "anno": 2009,
+    "studio": ["bones"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy"],
+    "episodi": 64,
+    "personaggi": [
+      {
+        "nome": "Edward Elric",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Roy Mustang",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Alphonse Elric",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Winry Rockbell",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Riza Hawkeye",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ling Yao",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 10
+  },
+  {
+    "slug": "naruto",
+    "serie": 20,
+    "nome": "Naruto",
+    "titolo": "NARUTO",
+    "titolo_en": "Naruto",
+    "anno": 2002,
+    "studio": ["Studio Pierrot"],
+    "generi": ["Action", "Adventure", "Comedy", "Drama", "Fantasy", "Supernatural"],
+    "episodi": 220,
+    "personaggi": [
+      {
+        "nome": "Itachi Uchiha",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kakashi Hatake",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Naruto Uzumaki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Sasuke Uchiha",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shikamaru Nara",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Gaara",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Jiraiya",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Minato Namikaze",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Hinata Hyuuga",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Pain",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Rock Lee",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Madara Uchiha",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 11
+  },
+  {
+    "slug": "chainsaw-man",
+    "serie": 127230,
+    "nome": "Chainsaw Man",
+    "titolo": "Chainsaw Man",
+    "titolo_en": "Chainsaw Man",
+    "anno": 2022,
+    "studio": ["MAPPA"],
+    "generi": ["Action", "Drama", "Horror", "Supernatural"],
+    "episodi": 12,
+    "personaggi": [
+      {
+        "nome": "Makima",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Denji",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Power",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Aki Hayakawa",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Reze",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Pochita",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kobeni Higashiyama",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tenshi no Akuma",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Himeno",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 18
+  },
+  {
+    "slug": "re-zero",
+    "serie": 21355,
+    "nome": "Re:Zero",
+    "titolo": "Re:Zero kara Hajimeru Isekai Seikatsu",
+    "titolo_en": "Re:ZERO -Starting Life in Another World-",
+    "anno": 2016,
+    "studio": ["WHITE FOX"],
+    "generi": ["Action", "Adventure", "Drama", "Fantasy", "Psychological", "Romance", "Thriller"],
+    "episodi": 25,
+    "personaggi": [
+      {
+        "nome": "Emilia",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Rem",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Subaru Natsuki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Echidna",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Beatrice",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ram",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 22
+  },
+  {
+    "slug": "haikyuu",
+    "serie": 20464,
+    "nome": "Haikyu!!",
+    "titolo": "Haikyuu!!",
+    "titolo_en": "HAIKYU!!",
+    "anno": 2014,
+    "studio": ["Production I.G"],
+    "generi": ["Comedy", "Drama", "Sports"],
+    "episodi": 25,
+    "personaggi": [
+      {
+        "nome": "Shouyou Hinata",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Tobio Kageyama",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Yuu Nishinoya",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kenma Kozume",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tooru Oikawa",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kei Tsukishima",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Koutarou Bokuto",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Tetsurou Kuroo",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Koushi Sugawara",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ryuunosuke Tanaka",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 30
+  },
+  {
+    "slug": "kaguya-sama",
+    "serie": 101921,
+    "nome": "Kaguya-sama: Love is War",
+    "titolo": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen",
+    "titolo_en": "Kaguya-sama: Love is War",
+    "anno": 2019,
+    "studio": ["A-1 Pictures"],
+    "generi": ["Comedy", "Psychological", "Romance", "Slice of Life"],
+    "episodi": 12,
+    "personaggi": [
+      {
+        "nome": "Kaguya Shinomiya",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Chika Fujiwara",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Miko Iino",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Yuu Ishigami",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ai Hayasaka",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Miyuki Shirogane",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 33
+  },
+  {
+    "slug": "bleach",
+    "serie": 269,
+    "nome": "Bleach",
+    "titolo": "BLEACH",
+    "titolo_en": "Bleach",
+    "anno": 2004,
+    "studio": ["Studio Pierrot"],
+    "generi": ["Action", "Adventure", "Supernatural"],
+    "episodi": 366,
+    "personaggi": [
+      {
+        "nome": "Ichigo Kurosaki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kisuke Urahara",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Rukia Kuchiki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Sousuke Aizen",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Yoruichi Shihouin",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Kenpachi Zaraki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ulquiorra Cifer",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Grimmjow Jaegerjaquez",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Orihime Inoue",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Toushirou Hitsugaya",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Byakuya Kuchiki",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 44
+  },
+  {
+    "slug": "evangelion",
+    "serie": 30,
+    "nome": "Neon Genesis Evangelion",
+    "titolo": "Shin Seiki Evangelion",
+    "titolo_en": "Neon Genesis Evangelion",
+    "anno": 1995,
+    "studio": ["GAINAX", "Tatsunoko Production"],
+    "generi": ["Action", "Drama", "Mecha", "Mystery", "Psychological", "Sci-Fi"],
+    "episodi": 26,
+    "personaggi": [
+      {
+        "nome": "Asuka Langley Souryuu",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Rei Ayanami",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shinji Ikari",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Misato Katsuragi",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kaworu Nagisa",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 51
+  },
+  {
+    "slug": "fire-force",
+    "serie": 105310,
+    "nome": "Fire Force",
+    "titolo": "Enen no Shouboutai",
+    "titolo_en": "Fire Force",
+    "anno": 2019,
+    "studio": ["david production"],
+    "generi": ["Action", "Drama", "Sci-Fi", "Supernatural"],
+    "episodi": 24,
+    "personaggi": [
+      {
+        "nome": "Benimaru Shinmon",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Iris",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shinra Kusakabe",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Arthur Boyle",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Maki Oze",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Tamaki Kotatsu",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 54
+  },
+  {
+    "slug": "jojo",
+    "serie": 14719,
+    "nome": "Le bizzarre avventure di JoJo",
+    "titolo": "JoJo no Kimyou na Bouken (TV)",
+    "titolo_en": "JoJo's Bizarre Adventure (TV)",
+    "anno": 2012,
+    "studio": ["david production"],
+    "generi": ["Action", "Adventure", "Supernatural"],
+    "episodi": 26,
+    "personaggi": [
+      {
+        "nome": "Joseph Joestar",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Joutarou Kuujou",
+        "ruolo": "BACKGROUND"
+      },
+      {
+        "nome": "Dio Brando",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Jousuke Higashikata",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Yoshikage Kira",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Giorno Giovanna",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Rohan Kishibe",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Bruno Bucciarati",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Noriaki Kakyouin",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Jean-Pierre Polnareff",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Guido Mista",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 55
+  },
+  {
+    "slug": "bungo-stray-dogs",
+    "serie": 21311,
+    "nome": "Bungo Stray Dogs",
+    "titolo": "Bungou Stray Dogs",
+    "titolo_en": "Bungo Stray Dogs",
+    "anno": 2016,
+    "studio": ["bones"],
+    "generi": ["Action", "Comedy", "Mystery", "Supernatural"],
+    "episodi": 12,
+    "personaggi": [
+      {
+        "nome": "Osamu Dazai",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ranpo Edogawa",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Chuuya Nakahara",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ryuunosuke Akutagawa",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Atsushi Nakajima",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 77
+  },
+  {
+    "slug": "fate",
+    "serie": 356,
+    "nome": "Fate/Zero",
+    "titolo": "Fate/Zero",
+    "titolo_en": "Fate/Zero",
+    "anno": 2011,
+    "studio": ["ufotable"],
+    "generi": ["Action", "Drama", "Fantasy", "Supernatural"],
+    "episodi": 13,
+    "personaggi": [
+      {
+        "nome": "Sakura Matou",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Rin Toosaka",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Artoria Pendragon",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Gilgamesh",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kiritsugu Emiya",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shirou Emiya",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Archer",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Kirei Kotomine",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Iskandar",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 109
+  },
+  {
+    "slug": "monogatari",
+    "serie": 5081,
+    "nome": "Monogatari",
+    "titolo": "Bakemonogatari",
+    "titolo_en": "Bakemonogatari",
+    "anno": 2009,
+    "studio": ["Shaft"],
+    "generi": ["Comedy", "Drama", "Mystery", "Psychological", "Romance", "Supernatural"],
+    "episodi": 15,
+    "personaggi": [
+      {
+        "nome": "Hitagi Senjougahara",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Shinobu Oshino",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Koyomi Araragi",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Tsubasa Hanekawa",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Deishuu Kaiki",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Nadeko Sengoku",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Mayoi Hachikuji",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ougi Oshino",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Suruga Kanbaru",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Yotsugi Ononoki",
+        "ruolo": "SUPPORTING"
+      }
+    ],
+    "popolarita": 112
+  },
+  {
+    "slug": "oshi-no-ko",
+    "serie": 150672,
+    "nome": "Oshi no Ko",
+    "titolo": "[Oshi no Ko]",
+    "titolo_en": "OSHI NO KO",
+    "anno": 2023,
+    "studio": ["Doga Kobo"],
+    "generi": ["Drama", "Mystery", "Psychological", "Supernatural"],
+    "episodi": 11,
+    "personaggi": [
+      {
+        "nome": "Kana Arima",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Akane Kurokawa",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Ai Hoshino",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Aquamarine Hoshino",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ruby Hoshino",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 116
+  },
+  {
+    "slug": "quintuplets",
+    "serie": 103572,
+    "nome": "The Quintessential Quintuplets",
+    "titolo": "Go-toubun no Hanayome",
+    "titolo_en": "The Quintessential Quintuplets",
+    "anno": 2019,
+    "studio": ["Tezuka Productions"],
+    "generi": ["Comedy", "Drama", "Romance", "Slice of Life"],
+    "episodi": 12,
+    "personaggi": [
+      {
+        "nome": "Itsuki Nakano",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Miku Nakano",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Nino Nakano",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Yotsuba Nakano",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ichika Nakano",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 125
+  },
+  {
+    "slug": "k-on",
+    "serie": 5680,
+    "nome": "K-On!",
+    "titolo": "K-ON!",
+    "titolo_en": "K-ON!",
+    "anno": 2009,
+    "studio": ["Kyoto Animation"],
+    "generi": ["Comedy", "Music", "Slice of Life"],
+    "episodi": 13,
+    "personaggi": [
+      {
+        "nome": "Yui Hirasawa",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Mio Akiyama",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Azusa Nakano",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Tsumugi Kotobuki",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Ritsu Tainaka",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 165
+  },
+  {
+    "slug": "dragon-ball",
+    "serie": 223,
+    "nome": "Dragon Ball",
+    "titolo": "Dragon Ball Z",
+    "titolo_en": "Dragon Ball Z",
+    "anno": 1989,
+    "studio": ["Toei Animation"],
+    "generi": ["Action", "Adventure", "Comedy", "Fantasy", "Supernatural"],
+    "episodi": 291,
+    "personaggi": [
+      {
+        "nome": "Gokuu Son",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Vegeta",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Trunks",
+        "ruolo": "SUPPORTING"
+      },
+      {
+        "nome": "Gohan Son",
+        "ruolo": "MAIN"
+      },
+      {
+        "nome": "Piccolo",
+        "ruolo": "MAIN"
+      }
+    ],
+    "popolarita": 189
+  }
+]

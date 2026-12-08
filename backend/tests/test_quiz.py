@@ -470,3 +470,36 @@ def test_elenco_anime_porta_la_serie() -> None:
     per_id = {v["id"]: v for v in r}
     assert all(v["serie"] == anime_per_id()[v["id"]]["serie"] for v in r)
     assert per_id[16498]["serie"] == per_id[20958]["serie"]  # L'Attacco dei Giganti 1 e 2
+
+
+def test_quiz_dei_personaggi_di_una_sola_serie() -> None:
+    """Milestone 72: le pagine «Quiz <anime>» chiedono solo personaggi di quella serie."""
+    import json
+    from pathlib import Path
+
+    from app.quiz.dati import anime_per_id, personaggi_della_serie
+    from app.quiz_api import leggi_firma
+
+    pagine = json.loads(
+        (Path(__file__).parents[2] / "frontend" / "lib" / "quiz-anime.json").read_text("utf-8")
+    )
+    assert len(pagine) >= 20 and {p["slug"] for p in pagine} >= {"one-piece", "naruto"}
+    for pg in pagine:
+        assert len(personaggi_della_serie(pg["serie"])) >= 5, pg["slug"]
+    one_piece = next(p["serie"] for p in pagine if p["slug"] == "one-piece")
+    visti: list[str] = []
+    for _ in range(8):
+        n = client.post(
+            "/api/quiz/zoom/personaggio/nuovo", json={"serie": one_piece, "visti": visti}
+        ).json()
+        visti.append(n["token"])
+        pid = leggi_firma("personaggio", n["token"])
+        assert pid is not None
+        ids = {p["id"] for p in personaggi_della_serie(one_piece)}
+        assert pid in ids and anime_per_id()  # sempre un personaggio di One Piece
+    assert len({t.split(".")[0] for t in visti}) == 8  # senza ripetizioni finché ce ne sono
+    assert (
+        client.post("/api/quiz/zoom/personaggio/nuovo", json={"serie": 999_999_999}).status_code
+        == 404
+    )
+    assert client.post("/api/quiz/zoom/sigla/nuovo", json={"serie": one_piece}).status_code == 404
