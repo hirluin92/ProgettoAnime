@@ -51,7 +51,7 @@ TAPPE = [(3.4, 30.0), (2.8, 21.0), (2.2, 14.0), (1.7, 8.5), (1.3, 4.5)]
 TAPPA = 1.4
 SCOPRI = TAPPA * len(TAPPE)  # 7 secondi per indovinare
 SCOPRI_INDIZI = 10.0  # 4 indizi: 2,5 secondi l'uno
-INTRO = 2.6  # la sfida all'inizio
+INTRO = 5.0  # la sfida all'inizio: il tempo di leggerla tutta
 SCADUTO = 1.3  # «tempo scaduto!» dopo ogni personaggio (la risposta NON si mostra)
 FINE = 5.0
 PER_VIDEO = 3
@@ -474,18 +474,18 @@ def fotogramma_intro(sc: Scena, sotto: str, secondi: int, t: float, k: int) -> I
     e = facile(t / 0.35)
     incolla(im, logo("SFIDA!", ANTON, 280, FUOCO, 16, 16, inclina=4), W / 2, 420,
             (0.5 + 0.5 * e) * (1 + 0.02 * math.sin(t * 5)))  # fmt: skip
-    if t > 0.25:
-        e2 = facile((t - 0.25) / 0.3)
+    if t > 0.6:
+        e2 = facile((t - 0.6) / 0.3)
         incolla(im, etichetta(sotto.upper(), 56, ROSSO, BIANCO, inclina=3), W / 2, 640,
                 0.6 + 0.4 * e2)  # fmt: skip
-    if t > 0.55:
-        e3 = facile((t - 0.55) / 0.3)
+    if t > 1.3:
+        e3 = facile((t - 1.3) / 0.3)
         incolla(im, logo("SOLO I VERI FAN", ANTON, 118, NEVE, 10, 10, inclina=3), W / 2, 830,
                 0.6 + 0.4 * e3)  # fmt: skip
         incolla(im, logo("LI INDOVINANO TUTTI", ANTON, 118, ORO, 10, 10, inclina=3), W / 2, 970,
                 0.6 + 0.4 * e3)  # fmt: skip
-    if t > 0.9:
-        e4 = facile((t - 0.9) / 0.3)
+    if t > 2.2:
+        e4 = facile((t - 2.2) / 0.3)
         incolla(im, etichetta(f"{secondi} SECONDI A TESTA", 50, GIALLO, NERO, inclina=3),
                 W / 2, 1140, 0.6 + 0.4 * e4)  # fmt: skip
         incolla(im, fumetto("SCRIVI LE RISPOSTE NEI COMMENTI!"), W / 2, 1290, 0.6 + 0.4 * e4)
@@ -543,12 +543,10 @@ def fotogramma_fine(fondo: Image.Image, mini: list[Image.Image], t: float, k: in
         incolla(im, logo(str(i + 1), DELA, 86, FUOCO, 6, 5), cx, cy - 4)
     if t > 0.7:
         incolla(im, fumetto("SCRIVI LE TUE 3 RISPOSTE!"), W / 2, 1110)
-        incolla(im, etichetta("SOLUZIONI NEL COMMENTO FISSATO", 38, BIANCO, NERO, inclina=3),
-                W / 2, 1222)  # fmt: skip
     if t > 1.2:
         pulsa = 1 + 0.05 * math.sin(t * 7)
-        incolla(im, pulsante(), W / 2, 1350, pulsa)
-        incolla(im, logo("INKIRI.IT", ANTON, 110, FUOCO, 10, 10, inclina=3), W / 2, 1505)
+        incolla(im, pulsante(), W / 2, 1290, pulsa)
+        incolla(im, logo("INKIRI.IT", ANTON, 110, FUOCO, 10, 10, inclina=3), W / 2, 1450)
     return im
 
 
@@ -602,7 +600,7 @@ def crea_video(voci: list[dict[str, Any]], titolo: str, sotto: str, out: Path) -
     """`voci`: {img, nome, fuoco, indizi?}. Con gli indizi niente foto sfocata.
 
     Il video non dice mai le risposte: sfida all'inizio, «tempo scaduto» dopo ognuno, invito a
-    scriverle nei commenti alla fine (le soluzioni vanno nel commento fissato)."""
+    scriverle nei commenti alla fine."""
     gioco = SCOPRI_INDIZI if voci[0].get("indizi") else SCOPRI
     durata = INTRO + PER_VIDEO * (gioco + SCADUTO) + FINE
     eventi: list[tuple[float, str]] = [(0.0, "ding")]
@@ -813,10 +811,8 @@ def main() -> None:
         soluzioni = "  ".join(f"{i}) {v['nome']}" for i, v in enumerate(voci, 1))
         testi.append(
             f"=== {nome_file} ===\nDIDASCALIA:\n{domanda} Scrivi le tue risposte nei commenti "
-            f"(1, 2, 3) 👇 Soluzioni nel commento fissato. Il quiz completo è gratis su inkiri.it "
-            f"(link nella bio)\n{hashtag(nome_serie, formato)}\n"
-            f"COMMENTO DA FISSARE (dopo 3-4 ore): Soluzioni: {soluzioni}. Quante ne avevi "
-            f"indovinate? Altri quiz gratis su inkiri.it\n"
+            f"(1, 2, 3) 👇 Il quiz completo è gratis su inkiri.it (link nella bio)\n"
+            f"{hashtag(nome_serie, formato)}\n(Soluzioni, solo per te: {soluzioni})\n"
         )
     salva_usati(usati)
     (cartella / "testi.txt").write_text("\n".join(testi), encoding="utf-8")
