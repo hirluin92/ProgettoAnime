@@ -2332,11 +2332,11 @@ function createArenaRenderer(canvas,gl,extra){
     gl.activeTexture(gl.TEXTURE0);
     locMat(land,'uCamera',m);locMat(land,'uSun',sun);vec(land,'uEye',eye);f1(land,'uShadowStep',1/shadowSize);f1(land,'uMirror',mirror);gl.drawArrays(gl.TRIANGLES,0,world.length/9);
   };
-  function render(az,el,d,look,time,tactical=false){
+  function render(az,el,d,look,time,tactical=false,frame=null){
     lastTime=time;
     const aspect=canvas.width/canvas.height, fov=43*Math.PI/180;
     const eye=V3.add(look,[Math.sin(az)*Math.cos(el)*d,Math.sin(el)*d,Math.cos(az)*Math.cos(el)*d]);
-    const basis=cameraBasis(eye,look),halfHeight=Math.max(9.8,7.8/aspect);
+    const basis=cameraBasis(eye,look),halfHeight=Math.max(frame?frame[0]:9.8,(frame?frame[1]:7.8)/aspect);
     const projection=tactical
       ? orthographic(-halfHeight*aspect,halfHeight*aspect,-halfHeight,halfHeight,.2,310)
       : perspective(fov,aspect,.2,310);
@@ -2344,7 +2344,7 @@ function createArenaRenderer(canvas,gl,extra){
     // Static geometry reflections are refreshed only after camera or viewport changes.
     const rw=Math.max(128,Math.round(canvas.width*.40)),rh=Math.max(128,Math.round(canvas.height*.40));
     if(!ref||ref.w!==rw||ref.h!==rh){if(ref)disposeTarget(ref);ref=target(rw,rh,true);lastKey='';}
-    const key=[az,el,d,...look,aspect,Number(tactical)].map(x=>x.toFixed(5)).join(',');
+    const key=[az,el,d,...look,aspect,Number(tactical),...(frame||[0,0])].map(x=>x.toFixed(5)).join(',');
     if(key!==lastKey){
       const reflect=p=>[p[0],2*y-p[1],p[2]], mirrorEye=reflect(eye);
       const mirrored=cameraBasis(mirrorEye,reflect(look),[0,-1,0]);

@@ -19,6 +19,8 @@ const CENTRI = [-5, 0, 5];
 const QUOTA = 0.97; // altezza del piano delle corsie
 /** la vista di gioco del file del committente: dall'alto, proiezione ortogonale */
 const VISTA = { az: 0, el: 1.18, d: 27.5, at: [0, 0.8, 0] as [number, number, number] };
+/** in partita si inquadrano solo le tre piste con le basi: fuori resta il contorno dell'isola */
+const PISTE: [number, number] = [7.6, 8.1];
 const EFFETTI = "inkiri-arena-effetti";
 
 /**
@@ -33,8 +35,11 @@ export default function ArenaSantuario({
   mondo,
   chiaveMondo = "",
   onErrore,
+  senzaCornice,
   className = "h-[clamp(420px,128vw,560px)] md:h-[clamp(480px,62vw,640px)]",
 }: {
+  /** senza bordo né angoli: l'arena sfuma nella pagina */
+  senzaCornice?: boolean;
   /** altezza del riquadro (a schermo intero: «h-full») */
   className?: string;
   /** oggetti da aggiungere al mondo; il mondo si ricostruisce quando cambia `chiaveMondo` */
@@ -134,7 +139,7 @@ export default function ArenaSantuario({
       const muove = effettiRef.current;
       if (!sporco && !(muove && ora - dipinto >= 32)) return;
       if (muove) tempo += Math.min(0.1, (ora - (dipinto || ora)) / 1000);
-      const vista = renderer!.render(VISTA.az, VISTA.el, VISTA.d, VISTA.at, tempo, true);
+      const vista = renderer!.render(VISTA.az, VISTA.el, VISTA.d, VISTA.at, tempo, true, PISTE);
       posa(vista.camera);
       dipinto = ora;
       sporco = false;
@@ -198,7 +203,7 @@ export default function ArenaSantuario({
   return (
     <div
       ref={strato}
-      className={`relative w-full overflow-hidden rounded-[6px] border border-black/60 bg-[#12282b] ${className}`}
+      className={`relative w-full overflow-hidden bg-[#12282b] ${senzaCornice ? "" : "rounded-[6px] border border-black/60"} ${className}`}
       data-testid="arene-3d"
     >
       <canvas
