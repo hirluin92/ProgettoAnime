@@ -12,6 +12,8 @@ export interface RendererArena {
     look: [number, number, number],
     time: number,
     tactical?: boolean,
+    /** inquadratura ortogonale: [mezza altezza minima, mezza larghezza minima] */
+    frame?: [number, number] | null,
   ): VistaArena;
   setFocus(x: number, time: number, animate: boolean): void;
   triangles: number;

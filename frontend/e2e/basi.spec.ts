@@ -181,9 +181,11 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await expect(page.getByTestId("basi-etichetta")).toContainText("Ritirata");
 
   // plancia piatta e ritorno: la scelta resta anche dopo aver ricaricato
+  await page.getByTestId("basi-menu").click();
   await page.getByTestId("basi-vista").click();
   await expect(page.getByTestId("basi-plancia-3d")).toHaveCount(0);
   await expect(page.getByTestId("basi-posto-0-1-1")).toHaveAttribute("data-carta", "");
+  await page.getByTestId("basi-menu").click();
   await page.getByTestId("basi-vista").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
 });
@@ -293,6 +295,7 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   await page.getByTestId("basi-annulla").click();
   await expect(page.getByTestId("basi-menu-ordini")).toHaveCount(0);
   // si può tornare alla pagina con il sito intorno
+  await page.getByTestId("basi-menu").click();
   await page.getByTestId("basi-grande").click();
   await expect(gioco).not.toHaveAttribute("data-grande", "");
 });
@@ -310,6 +313,7 @@ test.describe("turno a fasi", () => {
     await page.getByTestId("basi-mazzo-ciurma").check();
     await page.getByTestId("basi-inizia").click();
     await expect(page.getByTestId("basi-gioco")).toBeVisible();
+    await page.getByTestId("basi-menu").click();
     await page.getByTestId("basi-vista").click(); // plancia piatta: niente WebGL nei test
     let vistoFase = false;
     let saltato = false;

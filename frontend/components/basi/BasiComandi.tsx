@@ -183,14 +183,14 @@ export function IconaForma({
 }
 
 /** Le carte in mano al rivale, coperte. */
-export function ManoCoperta({ n }: { n: number }) {
+export function ManoCoperta({ n, compatta }: { n: number; compatta?: boolean }) {
   return (
     <span
       className="flex items-center gap-1"
       aria-label={fmt(S.carteRivale, { n })}
       data-testid="basi-carte-rivale"
     >
-      <span className="flex" aria-hidden="true">
+      <span className={compatta ? "hidden md:flex" : "flex"} aria-hidden="true">
         {Array.from({ length: Math.min(n, 7) }, (_, k) => (
           <span
             key={k}
@@ -226,10 +226,10 @@ export function TastoBarra({
   return (
     <button
       type="button"
-      className={`relative grid h-8 min-w-8 place-items-center rounded-full border px-1.5 text-[0.65rem] font-black transition ${
+      className={`relative grid size-[2.15rem] place-items-center rounded-full border-2 border-[#e2bd62] text-[0.7rem] font-black shadow-[0_0_0_1.5px_#000,0_3px_6px_#000] transition ${
         attivo
-          ? "border-[#ffd21f] bg-[#3a2c08] text-[#ffd21f]"
-          : "border-[#e6d6a955] bg-[#101d26] text-[#fff3d4] hover:border-[#fff3d4]"
+          ? "bg-[radial-gradient(circle_at_35%_30%,#7a5a20,#3a2808)] text-[#ffe9a0]"
+          : "bg-[radial-gradient(circle_at_35%_30%,#4a3a2a,#1a120c)] text-[#f3dca0] hover:brightness-125"
       }`}
       aria-label={etichetta}
       aria-pressed={attivo}

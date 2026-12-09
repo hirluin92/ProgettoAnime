@@ -8,9 +8,17 @@ import it from "@/i18n/it.json";
 import { Z_BASI_3D, costruisciBasi } from "@/lib/arena/basi3d";
 import SegnalaProblema from "@/components/basi/SegnalaProblema";
 import {
-  Gettoni,
+  CartaMano,
+  Gemma,
+  Lanterne,
+  Medaglione,
+  Pagode,
+  PulsanteConferma,
+  TargaTurno,
+  Trave,
+} from "@/components/basi/BasiCornice";
+import {
   PANNELLO,
-  PalliniBasi,
   Icona,
   ORO,
   PulsanteForma,
@@ -88,6 +96,8 @@ interface PostoProps {
   caduta?: { carta: CartaBasi | null; vita: number | null };
   /** numero del passo: rifà partire le animazioni quando la stessa carta è colpita di nuovo */
   passo?: number;
+  /** sull'arena 3D: tessera larga quanto la pista (ritratto, nome, numeri grandi) */
+  tessera?: boolean;
   testId: string;
   onClick: () => void;
 }
@@ -141,12 +151,92 @@ function Posto3D({
   segno,
   caduta,
   passo,
+  tessera,
   testId,
   onClick,
 }: PostoProps) {
   const ko = !ist && !nuova && !!caduta && caduta.vita == null;
   const carta = ist?.carta ?? nuova ?? caduta?.carta ?? undefined;
   const vitaVista = ist ? ist.vita : caduta && !nuova ? (caduta.vita ?? 0) : carta?.vita;
+  if (tessera) {
+    const cornice = bersaglio
+      ? "ring-2 ring-[#ffd21f] animate-pulse"
+      : scelto
+        ? "ring-2 ring-white"
+        : "";
+    const colore = ist?.trasformata ? "#ffd21f" : rivale ? "#ff9a7a" : "#6fe6c0";
+    const att = ist ? ist.att : (carta?.att ?? 0);
+    const dif = ist ? ist.dif : (carta?.dif ?? 0);
+    return (
+      <button
+        type="button"
+        className={`pointer-events-auto relative flex h-[calc(var(--u,30px)*1.42)] w-[calc(var(--u,30px)*4.15)] overflow-visible rounded-[6px] text-left ${cornice} ${
+          carta
+            ? "border-2 bg-[#101d26f0] shadow-[0_3px_6px_#000b]"
+            : bersaglio
+              ? "border-2 border-dashed border-[#ffd21f] bg-[#ffd21f1f]"
+              : "border border-dashed border-white/35 bg-[#0b1a20]/30"
+        } ${attenuato || nuova ? "opacity-60" : ""} ${ko ? "basi-caduta" : ""}`}
+        style={carta ? { borderColor: colore } : undefined}
+        data-testid={testId}
+        data-carta={ist || nuova ? "" : undefined}
+        data-ko={ko ? "" : undefined}
+        aria-label={
+          ko && carta
+            ? fmt(U.koDi, { nome: carta.nome })
+            : carta
+              ? `${carta.nome}, ${fmt(U.numeriCarta, { att, dif, vita: vitaVista ?? 0 })}`
+              : B.postoLibero
+        }
+        title={carta?.nome}
+        onClick={onClick}
+      >
+        {carta ? (
+          <>
+            {carta.immagine_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={carta.immagine_url}
+                alt=""
+                className="h-full w-[calc(var(--u,30px)*1.35)] shrink-0 rounded-l-[4px] object-cover object-[50%_22%]"
+              />
+            )}
+            <span className="flex min-w-0 flex-1 flex-col justify-between px-1 py-0.5">
+              <span className="truncate text-[calc(var(--u,30px)*0.36)] font-black uppercase leading-none text-[#fff8db]">
+                {carta.nome.split(" ")[0]}
+              </span>
+              {!ko && (
+                <span className="flex items-end justify-between gap-1">
+                  <span className="flex gap-0.5 text-[calc(var(--u,30px)*0.42)] font-black leading-none">
+                    <span className="rounded-[3px] bg-[#c4210f] px-1 py-px text-white">{att}</span>
+                    <span className="rounded-[3px] bg-[#1f6fb5] px-1 py-px text-white">{dif}</span>
+                  </span>
+                  <span className="num text-[calc(var(--u,30px)*0.72)] leading-none text-white [text-shadow:0_1px_0_#000]">
+                    {vitaVista}
+                  </span>
+                </span>
+              )}
+            </span>
+          </>
+        ) : (
+          <span className="grid flex-1 place-items-center text-[calc(var(--u,30px)*0.5)] font-black text-[#ffd21f]">
+            {bersaglio ? "+" : arriva ? "→" : ""}
+          </span>
+        )}
+        {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
+        {lampo && <span className="basi-lampo" aria-hidden="true" />}
+        <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
+        {etichetta && (
+          <span
+            className="absolute -top-2.5 right-1 max-w-24 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.55rem] font-black uppercase text-[#12282b] shadow"
+            data-testid="basi-etichetta"
+          >
+            {etichetta}
+          </span>
+        )}
+      </button>
+    );
+  }
   const anello = bersaglio
     ? "ring-2 ring-[#ffd21f] ring-offset-1 ring-offset-black animate-pulse"
     : scelto
@@ -160,7 +250,7 @@ function Posto3D({
   return (
     <button
       type="button"
-      className={`pointer-events-auto relative grid h-[calc(var(--u,30px)*1.7)] w-[calc(var(--u,30px)*1.3)] place-items-center rounded-[4px] ${anello} ${
+      className={`pointer-events-auto relative grid h-[calc(var(--u,30px)*2.05)] w-[calc(var(--u,30px)*1.42)] place-items-center rounded-[4px] ${anello} ${
         carta
           ? `overflow-visible border bg-[#23313b] shadow-[0_3px_4px_#000a] ${bordo}`
           : "border border-dashed border-white/45 bg-[#0b1a20]/35"
@@ -187,12 +277,23 @@ function Posto3D({
         />
       )}
       {carta && !ko && (
-        <span className="absolute left-0 top-0 rounded-br-[4px] bg-[#101d26f2] px-1 py-0.5 text-[0.65rem] font-black leading-none text-[#fff8db] md:text-sm">
+        <span className="num absolute right-0 top-0 rounded-bl-[5px] bg-[#101d26f2] px-1 py-0.5 text-[calc(var(--u,30px)*0.5)] leading-none text-[#fff8db]">
           {vitaVista}
         </span>
       )}
       {carta && !ko && (
-        <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
+        <span
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center gap-0.5 text-[calc(var(--u,30px)*0.4)] font-black leading-none"
+          aria-hidden="true"
+          data-testid="basi-attdif"
+        >
+          <span className="rounded-[3px] bg-[#c4210f] px-[3px] py-px text-white">
+            {ist ? ist.att : carta.att}
+          </span>
+          <span className="rounded-[3px] bg-[#1f6fb5] px-[3px] py-px text-white">
+            {ist ? ist.dif : carta.dif}
+          </span>
+        </span>
       )}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
@@ -258,6 +359,7 @@ export default function BasiBoard({
   // partita a tutto schermo (milestone 69): si può tornare alla pagina con il sito intorno
   const [grandePref, setGrandePref] = useState(true);
   const [pannello, setPannello] = useState<null | "racconto" | "piste" | "carta">(null);
+  const [menu, setMenu] = useState(false);
   const [suggerimento, setSuggerimento] = useState<string | null>(null);
   const [intero, setIntero] = useState(false);
   const [schermoPossibile, setSchermoPossibile] = useState(false);
@@ -319,6 +421,14 @@ export default function BasiBoard({
   }, [sel]);
 
   const mano = manoRimasta(stato, piano);
+  // i ritratti dei medaglioni: la prima carta vista di ciascuno, poi restano fermi
+  const ritratti = useRef<[string | null, string | null]>([null, null]);
+  if (!ritratti.current[0]) ritratti.current[0] = stato.mano[0]?.immagine_url ?? null;
+  if (!ritratti.current[1]) {
+    for (const c of stato.corsie)
+      for (const i of c.posti[1])
+        if (i && !ritratti.current[1]) ritratti.current[1] = i.carta.immagine_url ?? null;
+  }
   const energia = energiaRimasta(stato, piano);
   // nomi delle carte viste nei turni prima: chi si ritira o cade non è più in campo
   const noti = useRef<Record<number, string>>({});
@@ -623,45 +733,81 @@ export default function BasiBoard({
     <div
       className={
         grande
-          ? "fixed inset-0 z-[55] bg-[radial-gradient(ellipse_at_top,#183039,#081217_70%)] px-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-[calc(0.375rem+env(safe-area-inset-top))]"
+          ? "fixed inset-0 z-[55] bg-[#05090c] px-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-[calc(0.375rem+env(safe-area-inset-top))]"
           : "h-[calc(100dvh-7rem)] min-h-[600px]"
       }
       data-testid="basi-gioco"
       data-grande={grande ? "" : undefined}
     >
-      <div className="mx-auto flex h-full w-full max-w-5xl flex-col gap-1.5">
-        {/* in alto: turno, comandi della vista e il rivale */}
-        <div className={`${PANNELLO} space-y-1 px-2 py-1.5`}>
-          <div className="flex items-center gap-2">
-            <h1
-              className="whitespace-nowrap font-serif text-base font-bold leading-none text-[#fff3d4] md:text-xl"
-              data-testid="basi-turno"
-            >
-              {fmt(B.turno, { n: stato.turno, max: stato.turni_max })}
-            </h1>
+      <div className="mx-auto flex h-full w-full max-w-5xl flex-col">
+        {/* in alto: la trave del santuario, il rivale, la targa del turno e i tasti a moneta */}
+        <div className="relative z-40 flex h-[6.6rem] shrink-0 items-start pt-6 md:h-[6.2rem] md:pt-5">
+          <Trave />
+          <div
+            className="relative flex min-w-0 items-center gap-1.5 text-[#f3e6d6]"
+            data-testid="basi-riga-rivale"
+          >
+            <Medaglione immagine={ritratti.current[1]} mia={false} />
+            <div className="min-w-0">
+              <div className="truncate text-[0.8rem] font-black tracking-wide text-[#ffb494] [text-shadow:0_1px_0_#000] md:text-sm">
+                ◆ {(nomeRivale ?? B.lui).toUpperCase()}
+              </div>
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs font-bold">
+                <Gemma n={stato.energia_rivale} />
+                <span className="sr-only">{fmt(U.energiaRivale, { n: stato.energia_rivale })}</span>
+                <ManoCoperta n={stato.mano_rivale} compatta />
+              </div>
+              <div className="mt-0.5">
+                <Pagode
+                  in_piedi={stato.corsie.map((c) => !c.basi[1].caduta)}
+                  mia={false}
+                  etichetta={fmt(U.basiInPiedi, {
+                    n: stato.corsie.filter((c) => !c.basi[1].caduta).length,
+                  })}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="absolute left-1/2 top-[1.35rem] flex -translate-x-1/2 flex-col items-center gap-1 md:top-5">
+            <TargaTurno
+              n={stato.turno}
+              max={stato.turni_max}
+              assedioDal={stato.assedio_dal}
+              testo={fmt(B.turno, { n: stato.turno, max: stato.turni_max })}
+              etichetta={B.turnoBreve}
+            />
             {!stato.finita && (
               <span
-                className="shrink-0 whitespace-nowrap rounded-[3px] bg-[#101d26] px-1 py-px text-[0.6rem] font-black"
-                style={{ color: stato.iniziativa === 0 ? TU : RIVALE }}
+                className="whitespace-nowrap rounded-full border bg-[#140b07] px-2 py-px text-[0.55rem] font-black uppercase tracking-wider"
+                style={{
+                  color: assedio ? "#ff5a5a" : stato.iniziativa === 0 ? TU : RIVALE,
+                  borderColor: assedio
+                    ? "#ff5a5a88"
+                    : stato.iniziativa === 0
+                      ? `${TU}66`
+                      : `${RIVALE}66`,
+                }}
                 title={U.iniziativa.spiega}
                 data-testid="basi-iniziativa"
               >
-                <span className="sm:hidden">
-                  {stato.iniziativa === 0 ? U.iniziativa.tuBreve : U.iniziativa.luiBreve}
-                </span>
-                <span className="hidden sm:inline">
-                  {stato.iniziativa === 0 ? U.iniziativa.tu : U.iniziativa.lui}
-                </span>
+                {assedio ? (
+                  B.assedio
+                ) : (
+                  <>
+                    <span className="sm:hidden">
+                      {stato.iniziativa === 0 ? U.iniziativa.tuBreve : U.iniziativa.luiBreve}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {stato.iniziativa === 0 ? U.iniziativa.tu : U.iniziativa.lui}
+                    </span>
+                  </>
+                )}
               </span>
             )}
-            <span
-              className={`truncate text-[0.65rem] font-bold ${assedio ? "text-[#ff5a5a]" : "hidden text-[#9aa5a0] sm:inline"}`}
-            >
-              {assedio ? B.assedio : fmt(B.assedioDal, { n: stato.assedio_dal })}
-            </span>
-            <span className="flex-1" />
+          </div>
+          <div className="relative ml-auto mt-1 flex items-center justify-end gap-1">
             {secondi !== undefined && secondi !== null && !stato.finita && (
-              <span className="num text-base text-[#fff3d4]" data-testid="basi-tempo">
+              <span className="num mr-1 text-base text-[#fff3d4]" data-testid="basi-tempo">
                 {fmt(B.tempo, { s: Math.max(0, Math.ceil(secondi)) })}
               </span>
             )}
@@ -683,53 +829,73 @@ export default function BasiBoard({
               />
             )}
             <TastoBarra
-              etichetta={vista === "3d" ? B.vistaPiatta : B.vista3d}
-              testId="basi-vista"
-              onClick={() => cambiaVista(vista === "3d" ? "piatta" : "3d")}
+              etichetta={S.menu}
+              attivo={menu}
+              testId="basi-menu"
+              onClick={() => setMenu(!menu)}
             >
-              {vista === "3d" ? "2D" : "3D"}
+              <span aria-hidden="true" className="text-base leading-none">
+                ☰
+              </span>
             </TastoBarra>
-            {schermoPossibile && (
-              <TastoBarra
-                icona={intero ? "riduci" : "schermo"}
-                etichetta={intero ? S.esciIntero : S.intero}
-                attivo={intero}
-                testId="basi-schermo-intero"
-                onClick={schermoIntero}
-              />
+            {menu && (
+              <div
+                className="absolute right-0 top-full mt-1.5 flex flex-col gap-1 rounded-[10px] border border-[#e2bd62aa] bg-[#140b07f5] p-1.5 shadow-[0_6px_18px_#000c]"
+                data-testid="basi-menu-aperto"
+              >
+                {[
+                  {
+                    id: "basi-vista",
+                    testo: vista === "3d" ? B.vistaPiatta : B.vista3d,
+                    fai: () => cambiaVista(vista === "3d" ? "piatta" : "3d"),
+                  },
+                  ...(schermoPossibile
+                    ? [
+                        {
+                          id: "basi-schermo-intero",
+                          testo: intero ? S.esciIntero : S.intero,
+                          fai: schermoIntero,
+                        },
+                      ]
+                    : []),
+                  ...(!stato.finita
+                    ? [
+                        {
+                          id: "basi-grande",
+                          testo: grande ? S.piccola : S.grande,
+                          fai: () => cambiaGrande(!grandePref),
+                        },
+                      ]
+                    : []),
+                ].map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    className="whitespace-nowrap rounded-[6px] px-3 py-1.5 text-left text-xs font-bold text-[#f7ead0] hover:bg-[#ffffff14]"
+                    data-testid={v.id}
+                    onClick={() => {
+                      setMenu(false);
+                      v.fai();
+                    }}
+                  >
+                    {v.testo}
+                  </button>
+                ))}
+              </div>
             )}
-            {!stato.finita && (
-              <TastoBarra
-                icona={grande ? "riduci" : "schermo"}
-                etichetta={grande ? S.piccola : S.grande}
-                testId="basi-grande"
-                onClick={() => cambiaGrande(!grandePref)}
-              />
-            )}
-          </div>
-          <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-bold text-[#e8e6d6]"
-            data-testid="basi-riga-rivale"
-          >
-            <span className="flex items-center gap-1.5" style={{ color: RIVALE }}>
-              <span aria-hidden="true">◆</span>
-              <span className="font-serif text-sm">{nomeRivale ?? B.lui}</span>
-            </span>
-            <span className="flex items-center gap-1 text-[#ffd21f]">
-              <Gettoni rimasta={stato.energia_rivale} totale={stato.energia_rivale} />
-              <span>{fmt(U.energiaRivale, { n: stato.energia_rivale })}</span>
-            </span>
-            <ManoCoperta n={stato.mano_rivale} />
-            <PalliniBasi in_piedi={stato.corsie.map((c) => !c.basi[1].caduta)} mia={false} />
           </div>
         </div>
 
         {/* l'arena, con sopra le icone degli ordini e i pannelli */}
         <div className="relative min-h-0 flex-1">
           {vista === "3d" ? (
-            <div className="h-full" data-testid="basi-plancia-3d">
+            <div
+              className="h-full [mask-image:linear-gradient(transparent,#000_28px,#000_calc(100%-18px),transparent)]"
+              data-testid="basi-plancia-3d"
+            >
               <ArenaSantuario
                 className="h-full"
+                senzaCornice
                 segni={segni}
                 fuoco={fuoco}
                 mondo={(g) => costruisciBasi(g, cadute)}
@@ -954,71 +1120,93 @@ export default function BasiBoard({
           </div>
         </div>
 
-        {/* in basso: tu, la tua mano e la conferma */}
-        <div className={`${PANNELLO} space-y-1.5 px-2 py-1.5`}>
-          <div
-            className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-bold text-[#e8e6d6]"
-            data-testid="basi-riga-tu"
-          >
-            <span className="flex items-center gap-1.5" style={{ color: TU }}>
-              <span aria-hidden="true">▲</span>
-              <span className="font-serif text-sm">{B.tu}</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-[#ffd21f]" data-testid="basi-energia">
-              <Gettoni rimasta={energia} totale={stato.energia} />
-              <span>{fmt(B.energia, { n: energia })}</span>
-            </span>
-            <span data-testid="basi-ordini">
-              {fmt(B.ordiniRimasti, { n: piano.ordini.length, max: stato.ordini_max })}
-            </span>
-            <span className="text-[#c7cabc]">{fmt(U.mazzo, { n: stato.mazzo[0] })}</span>
-            <PalliniBasi in_piedi={stato.corsie.map((c) => !c.basi[0].caduta)} mia />
-            {inviato && (
-              <span className="text-[#fff3d4]" data-testid="basi-inviato">
-                {B.inviato} · {B.attesa}
-              </span>
-            )}
-            {!inviato && rivalePronto && <span className="text-[#c7cabc]">{B.rivalePronto}</span>}
+        {/* in basso: il tuo medaglione, la mano a ventaglio e la conferma */}
+        <div className="relative z-30 -mt-4 shrink-0 pb-1 md:mt-0">
+          <div className="flex items-center gap-2 px-1" data-testid="basi-riga-tu">
+            <Medaglione immagine={ritratti.current[0]} mia piccolo />
+            <div className="min-w-0 text-[#d8e8e0]">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-[#7effd0] [text-shadow:0_1px_0_#000]">
+                  ▲ {B.tu.toUpperCase()}
+                </span>
+                <span className="flex items-center gap-0.5" data-testid="basi-energia">
+                  {Array.from({ length: Math.max(stato.energia, energia) }, (_, k) => (
+                    <Gemma key={k} className="size-[1.15rem] md:size-5" spenta={k >= energia} />
+                  ))}
+                  <span className="sr-only">{fmt(B.energia, { n: energia })}</span>
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[0.65rem] font-black uppercase tracking-wide [text-shadow:0_1px_0_#000]">
+                <span className="flex items-center gap-1" data-testid="basi-ordini">
+                  <Lanterne
+                    restano={stato.ordini_max - piano.ordini.length}
+                    max={stato.ordini_max}
+                  />
+                  <span aria-hidden="true">{B.ordiniBreve}</span>
+                  <span className="sr-only">
+                    {fmt(B.ordiniRimasti, { n: piano.ordini.length, max: stato.ordini_max })}
+                  </span>
+                </span>
+                <span>{fmt(U.mazzo, { n: stato.mazzo[0] })}</span>
+                <Pagode
+                  in_piedi={stato.corsie.map((c) => !c.basi[0].caduta)}
+                  mia
+                  etichetta={fmt(U.basiInPiedi, {
+                    n: stato.corsie.filter((c) => !c.basi[0].caduta).length,
+                  })}
+                />
+                {inviato && (
+                  <span className="normal-case text-[#fff3d4]" data-testid="basi-inviato">
+                    {B.inviato} · {B.attesa}
+                  </span>
+                )}
+                {!inviato && rivalePronto && (
+                  <span className="normal-case text-[#c7cabc]">{B.rivalePronto}</span>
+                )}
+              </div>
+            </div>
           </div>
           {!stato.finita && (
-            <div className="flex items-stretch gap-1.5">
+            <div className="flex items-end gap-2 pr-1">
               <div
-                className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5"
+                className="flex min-w-0 flex-1 items-end justify-center pb-2 pl-2 pt-5"
                 data-testid="basi-mano"
               >
-                {mano.map((carta, k) => (
-                  <div key={`${carta.id}-${k}`} className="relative w-[3.7rem] shrink-0 md:w-20">
-                    <Carta
-                      nome={carta.nome}
-                      anime={carta.anime}
-                      rating={carta.rating}
-                      immagine={carta.immagine_url}
-                      costo={carta.costo}
-                      potenza={carta.vita}
-                      misura="mano"
-                      scelta={sel?.k === "mano" && sel.carta === carta}
-                      className={carta.costo > energia ? "opacity-40 grayscale" : ""}
-                      testId={`basi-mano-${k}`}
-                      ariaLabel={`${carta.nome}, ${fmt(B.costa, { n: carta.costo })}, ${fmt(U.numeriCarta, { att: carta.att, dif: carta.dif, vita: carta.vita })}`}
-                      onClick={() =>
-                        !bloccato &&
-                        setSel(
-                          sel?.k === "mano" && sel.carta === carta ? null : { k: "mano", carta },
-                        )
-                      }
-                    />
-                    <AttDif att={carta.att} dif={carta.dif} />
-                  </div>
-                ))}
+                {mano.map((carta, k) => {
+                  const scelta = sel?.k === "mano" && sel.carta === carta;
+                  const d = k - (mano.length - 1) / 2;
+                  const stretta = mano.length > 4 ? "-ml-4 md:-ml-2" : "-ml-2 md:ml-1";
+                  return (
+                    <div
+                      key={`${carta.id}-${k}`}
+                      className={`relative w-[4.4rem] shrink-0 transition-transform duration-150 first:ml-0 md:w-24 ${stretta} ${scelta ? "z-10" : ""}`}
+                      style={{
+                        transform: scelta
+                          ? "translateY(-14px) rotate(-1deg) scale(1.06)"
+                          : `translateY(${(d * d * 3).toFixed(1)}px) rotate(${(d * 4).toFixed(1)}deg)`,
+                      }}
+                    >
+                      <CartaMano
+                        carta={carta}
+                        scelta={scelta}
+                        spenta={carta.costo > energia}
+                        testId={`basi-mano-${k}`}
+                        ariaLabel={`${carta.nome}, ${fmt(B.costa, { n: carta.costo })}, ${fmt(U.numeriCarta, { att: carta.att, dif: carta.dif, vita: carta.vita })}`}
+                        onClick={() => !bloccato && setSel(scelta ? null : { k: "mano", carta })}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-              <button
-                className="btn btn-primary w-24 shrink-0 whitespace-normal px-1.5 text-sm leading-tight md:w-36"
-                data-testid="basi-conferma"
-                disabled={bloccato}
-                onClick={conferma}
-              >
-                {B.conferma}
-              </button>
+              <div className="pb-3">
+                <PulsanteConferma
+                  testo={B.confermaBreve.toUpperCase()}
+                  sotto={B.confermaSotto.toUpperCase()}
+                  etichetta={B.conferma}
+                  disabled={bloccato}
+                  onClick={conferma}
+                />
+              </div>
             </div>
           )}
         </div>

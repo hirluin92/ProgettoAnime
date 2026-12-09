@@ -312,14 +312,96 @@ export function AttDif({ att, dif, piccola }: { att: number; dif: number; piccol
   return (
     <span
       className={`pointer-events-none absolute bottom-0 left-0 z-10 flex overflow-hidden rounded-tr-[4px] font-black leading-none ${
-        piccola ? "text-[0.5rem] md:text-[0.65rem]" : "text-[0.6rem] md:text-xs"
+        piccola ? "text-[0.5rem] md:text-[0.65rem]" : "num text-[0.7rem] md:text-sm"
       }`}
       aria-hidden="true"
       data-testid="basi-attdif"
     >
-      <span className="bg-[#7a1f1af2] px-0.5 py-px text-[#ffd6cf]">{att}</span>
-      <span className="bg-[#163e5af2] px-0.5 py-px text-[#d6efff]">{dif}</span>
+      <span
+        className={
+          piccola
+            ? "bg-[#7a1f1af2] px-0.5 py-px text-[#ffd6cf]"
+            : "bg-[#c4210f] px-1 py-0.5 text-white"
+        }
+      >
+        {att}
+      </span>
+      <span
+        className={
+          piccola
+            ? "bg-[#163e5af2] px-0.5 py-px text-[#d6efff]"
+            : "bg-[#1f6fb5] px-1 py-0.5 text-white"
+        }
+      >
+        {dif}
+      </span>
     </span>
+  );
+}
+
+/** Energia in una gemma: il numero grande dentro, il massimo piccolo accanto. */
+export function Gemma({ n, max, piccola }: { n: number; max?: number; piccola?: boolean }) {
+  return (
+    <span className="flex items-center gap-1" aria-hidden="true">
+      <span
+        className={`num grid place-items-center bg-[linear-gradient(160deg,#fff3a0,#ffd21f_45%,#c98a00)] leading-none ${piccola ? "size-6 text-sm" : "size-7 text-base md:size-8 md:text-lg"} text-[#2a1a00]`}
+        style={{ clipPath: "polygon(50% 0,100% 50%,50% 100%,0 50%)" }}
+      >
+        {n}
+      </span>
+      {max !== undefined && (
+        <span className="text-[0.65rem] font-black text-[#ffd21fb0]">/{max}</span>
+      )}
+    </span>
+  );
+}
+
+/** Il turno: «TURNO» piccolo, il numero grande e i turni segnati come tacche. */
+export function MedagliaTurno({
+  n,
+  max,
+  assedioDal,
+  testo,
+  etichetta,
+}: {
+  n: number;
+  max: number;
+  assedioDal: number;
+  testo: string;
+  etichetta: string;
+}) {
+  return (
+    <h1
+      className="flex shrink-0 flex-col justify-center rounded-[6px] border border-[#e6d6a955] bg-[linear-gradient(180deg,#2a3f45,#14232a)] px-2 py-1 shadow-[inset_0_1px_0_#ffffff22]"
+      data-testid="basi-turno"
+    >
+      <span className="sr-only">{testo}</span>
+      <span className="flex items-baseline gap-1 leading-none" aria-hidden="true">
+        <span className="text-[0.55rem] font-black uppercase tracking-[0.12em] text-[#e6d6a9]">
+          {etichetta}
+        </span>
+        <span className="num text-lg text-[#fff3d4] md:text-xl">{n}</span>
+        <span className="num text-xs text-[#e6d6a9aa]">/{max}</span>
+      </span>
+      <span className="mt-0.5 flex gap-[2px]" aria-hidden="true">
+        {Array.from({ length: max }, (_, k) => (
+          <span
+            key={k}
+            className={`h-1 w-1.5 rounded-[1px] ${
+              k < n - 1
+                ? k + 1 >= assedioDal
+                  ? "bg-[#ff5a5a]"
+                  : "bg-[#e6d6a9]"
+                : k === n - 1
+                  ? "bg-[#ffd21f] shadow-[0_0_4px_#ffd21f]"
+                  : k + 1 >= assedioDal
+                    ? "bg-[#ff5a5a44]"
+                    : "bg-[#ffffff22]"
+            }`}
+          />
+        ))}
+      </span>
+    </h1>
   );
 }
 
