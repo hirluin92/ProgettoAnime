@@ -8,7 +8,6 @@ import BanView from "@/components/auction/BanView";
 import DuelliView from "@/components/auction/DuelliView";
 import BasiStanza from "@/components/basi/BasiStanza";
 import Lobby from "@/components/auction/Lobby";
-import PlanView from "@/components/auction/PlanView";
 import RaidResultView from "@/components/auction/RaidResultView";
 import SpecchioView from "@/components/auction/SpecchioView";
 import Tournament from "@/components/auction/Tournament";
@@ -147,7 +146,6 @@ export default function StanzaPage({ params }: { params: Promise<{ code: string 
       {room.phase === "auction" && <AuctionView room={room} me={me} socket={socket} />}
       {room.phase === "draft" && <SpecchioView room={room} me={me} socket={socket} />}
       {room.phase === "raid_result" && <RaidResultView room={room} />}
-      {room.phase === "plan" && <PlanView room={room} me={me} socket={socket} />}
       {room.phase === "duelli" && <DuelliView room={room} socket={socket} />}
       {room.phase === "basi" && <BasiStanza room={room} socket={socket} />}
       {room.phase === "quiz" && room.quiz && <QuizRoomView room={room} me={me} socket={socket} />}

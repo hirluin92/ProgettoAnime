@@ -41,7 +41,6 @@ async def play(n: int):  # type: ignore[no-untyped-def]
     for p in players:
         await mgr.connect(room, p, Sock())
     room.settings.formato = "eliminazione"
-    room.settings.plan_timeout = 0
     chars = list(load_characters().values())
     await mgr.handle(room, host.id, Start())
     for k, p in enumerate(players):
@@ -78,7 +77,6 @@ def test_default_format_is_still_round_robin(tmp_path) -> None:  # type: ignore[
         g = mgr.join(room, "B", None)
         for p in (host, g):
             await mgr.connect(room, p, Sock())
-        room.settings.plan_timeout = 0
         await mgr.handle(room, host.id, Start())
         chars = list(load_characters().values())
         for k, p in enumerate((host, g)):

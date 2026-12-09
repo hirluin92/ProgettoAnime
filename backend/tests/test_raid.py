@@ -10,7 +10,7 @@ from app.engine.roles import ROLES
 from app.engine.simulate import simulate
 from app.raid import DIFFICOLTA, boss_team, load_bosses
 from app.rooms.manager import RoomManager
-from app.rooms.protocol import Pick, Plan, Start
+from app.rooms.protocol import Pick, Start
 
 
 class Sock:
@@ -47,7 +47,7 @@ def test_boss_team_scales_with_difficulty() -> None:
     )  # solo il Capitano ha i moltiplicatori del boss
 
 
-async def setup(mgr: RoomManager, n: int, boss: str = "freezer", plan_timeout: int = 0):  # type: ignore[no-untyped-def]
+async def setup(mgr: RoomManager, n: int, boss: str = "freezer"):  # type: ignore[no-untyped-def]
     room, host = mgr.create_room("P0")
     players = [host, *[mgr.join(room, f"P{i}", None) for i in range(1, n)]]
     socks = {p.id: Sock() for p in players}
@@ -55,7 +55,6 @@ async def setup(mgr: RoomManager, n: int, boss: str = "freezer", plan_timeout: i
         await mgr.connect(room, p, socks[p.id])
     room.settings.modalita = "raid"
     room.settings.boss = boss
-    room.settings.plan_timeout = plan_timeout
     return room, players, socks
 
 
@@ -132,30 +131,21 @@ def test_player_count_and_chat_are_validated(tmp_path) -> None:  # type: ignore[
             assert room.phase == "lobby" and any("raid_players" in m for m in sock.sent)
 
 
-def test_plan_majority_and_result_view(tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_raid_result_without_battle_plan(tmp_path) -> None:  # type: ignore[no-untyped-def]
     configure(f"sqlite:///{tmp_path / 'r7.db'}")
 
     async def go():  # type: ignore[no-untyped-def]
         mgr = RoomManager()
-        room, players, _ = await setup(mgr, 3, boss="muzan", plan_timeout=30)
+        room, players, _ = await setup(mgr, 3, boss="muzan")
         await mgr.handle(room, players[0].id, Start())
         await draft(mgr, room)
-        assert room.phase == "plan"
-        piani = [
-            ("assalto", "assalto", "guardia", "carica", "muro"),
-            ("assalto", "tecnica", "guardia", "carica", "classica"),
-            ("tecnica", "tecnica", "guardia", "subito", "muro"),
-        ]
-        for p, (a, b, c, ca, fo) in zip(players, piani, strict=True):
-            await mgr.handle(room, p.id, Plan(tattiche=[a, b, c], carica=ca, formazione=fo))
         return room
 
     room = asyncio.run(go())
     assert room.phase == "raid_result" and room.raid is not None
     res = repo.get_match(room.raid.match_id)
     assert res is not None and res.arena == load_bosses()["muzan"].arena
-    assert res.tattiche["A"] == ["assalto", "tecnica", "guardia"]  # maggioranza per fase
-    assert res.carica["A"] == "carica" and res.formazione["A"] == "muro"
+    assert res.tattiche == {} and res.formazione == {}
     assert res.squadre["B"].members[0].id == "muzan-kibutsuji"
     assert room.raid.vinto == (res.vincitore == "A") and len(room.raid.boss) == 7
     assert room.view().arena is not None and room.view().arena.id == load_bosses()["muzan"].arena  # type: ignore[union-attr]

@@ -4,7 +4,6 @@ import { use, useEffect, useMemo, useState } from "react";
 import BattleScene from "@/components/battle/BattleScene";
 import CharacterCard from "@/components/battle/CharacterCard";
 import ChatDuelloVoti from "@/components/ChatDuelloVoti";
-import ChatPlanVotes from "@/components/ChatPlanVotes";
 import Countdown from "@/components/auction/Countdown";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
@@ -70,11 +69,6 @@ export default function Overlay({ params }: { params: Promise<{ code: string }> 
       {room?.phase === "duelli" && room.chat_duello && (
         <div className="absolute left-10 top-10 w-[900px] border-[3px] border-[#f3ecdd] bg-[#0e0d10] p-6 shadow-[8px_8px_0_#e0301f]">
           <ChatDuelloVoti voto={room.chat_duello} compact />
-        </div>
-      )}
-      {room?.phase === "plan" && (
-        <div className="absolute left-10 top-10 w-[760px] border-[3px] border-[#f3ecdd] bg-[#0e0d10] p-6 shadow-[8px_8px_0_#e0301f]">
-          <ChatPlanVotes voti={room.chat_plan ?? {}} compact />
         </div>
       )}
       {room && room.phase !== "lobby" && !match && (

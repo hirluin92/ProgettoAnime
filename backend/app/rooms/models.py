@@ -1,7 +1,7 @@
 import secrets
 import time
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import Field
 
@@ -27,9 +27,6 @@ class RoomSettings(Model):
     anime: list[str] = []  # vuoto = tutti
     chat_threshold: int = Field(default=3, ge=1, le=100)
     bans_per_player: int = Field(default=0, ge=0, le=3)  # 0 = nessuna fase di ban
-    plan_timeout: int = Field(
-        default=45, ge=0, le=180
-    )  # secondi per il piano di battaglia; 0 = salta
     formato: Literal["girone", "eliminazione"] = "girone"  # formato del torneo
     modalita: Literal["asta", "specchio", "raid", "quiz"] = "asta"  # asta, specchio (2), raid, quiz
     pick_timeout: int = Field(default=20, ge=5, le=120)  # secondi per scelta (specchio, raid)
@@ -59,7 +56,6 @@ class PlayerView(Model):
     is_chat: bool
     connected: bool
     complete: bool
-    ready: bool  # ha consegnato il piano di battaglia (la chat è sempre pronta)
     slot_aff: dict[str, int]  # affinità della carta in ogni slot occupato (punti %)
 
 
@@ -276,7 +272,6 @@ class RoomView(Model):
         "ban",
         "auction",
         "draft",
-        "plan",
         "duelli",
         "tournament",
         "raid_result",
@@ -290,9 +285,7 @@ class RoomView(Model):
     lots_left: int
     bans: dict[str, list[Character]]
     ban_deadline: float | None
-    plan_deadline: float | None
     draft: SpecchioView | None
-    chat_plan: dict[str, dict[str, int]] | None  # voti della chat sul piano (fase piano)
     raid: "RaidView | None"
     arena: RoomArena | None
     tournament: TournamentView | None
@@ -332,7 +325,6 @@ class Player:
     connected: bool = False
     left_at: float | None = None
     missione: str | None = None  # id della missione segreta (privata fino al torneo)
-    plan: dict[str, Any] | None = None  # piano consegnato: tattiche, carica, formazione
 
     def free_roles(self) -> list[str]:
         return [r for r in ROLES if self.slots[r] is None]
@@ -346,7 +338,6 @@ class Player:
             id=self.id, name=self.name, color=self.color, budget=self.budget,
             slots=self.slots, is_chat=self.is_chat,
             connected=self.connected or self.is_chat, complete=self.complete,
-            ready=self.is_chat or self.plan is not None,
             slot_aff={r: affinita(c, r) for r, c in self.slots.items() if c is not None},
         )  # fmt: skip
 

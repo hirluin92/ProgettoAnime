@@ -48,23 +48,13 @@ export default function Sfida() {
 
   const load = useCallback(async () => (await refresh()).draft, [refresh]);
   const play = useCallback(
-    async (
-      _: DraftOptions,
-      picks: PickIn[],
-      swap: string[] | null,
-      tattiche: string[],
-      carica: string,
-      formazione: string,
-    ) => {
+    async (_: DraftOptions, picks: PickIn[], swap: string[] | null) => {
       const r = await api<Result>("/api/daily/play", {
         method: "POST",
         body: JSON.stringify({
           name,
           picks,
           swap,
-          tattiche,
-          carica,
-          formazione,
           profile_id: getProfileId(),
         }),
       });

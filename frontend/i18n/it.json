@@ -207,7 +207,6 @@
     "torneo": "Torneo",
     "guardaScontro": "Guarda lo scontro",
     "squadre": "Le squadre",
-    "timerPiano": "Piano di battaglia (s)",
     "dovRende": "Dove rende",
     "costoDuello": "Nel Duello",
     "costoDuelloEnergia": "costa {n} energia",
@@ -362,36 +361,6 @@
     "annullaScambio": "Annulla lo scambio",
     "arena": "Arena"
   },
-  "tattiche": {
-    "titolo": "Piano di battaglia",
-    "usa": "Usa il piano di battaglia",
-    "usaAcceso": "Acceso: scegli una tattica per ogni fase.",
-    "usaSpento": "Spento: nessuna tattica, né per te né per la CPU. Lo scontro è deciso solo dalle squadre.",
-    "descrizione": "Scegli una tattica per ognuna delle 3 fasi. La CPU sceglie in segreto e legge i tuoi schemi: non essere prevedibile.",
-    "batte": "batte",
-    "effetto": "Chi vince il confronto infligge il +{bonus}% di danno nella fase, chi perde il -{malus}%. Se sono uguali, nessun effetto.",
-    "turni": ["turni 1-3", "turni 4-6", "turni 7-10"],
-    "carica": {
-      "titolo": "Mossa finale",
-      "subito": "Subito",
-      "subitoDesc": "Si lancia appena l'energia è piena.",
-      "trattieni": "Trattieni",
-      "trattieniDesc": "Si lancia dal turno 4, con il +30% di danno."
-    },
-    "fasiLive": "Scegli una fase alla volta: dopo ogni fase vedi come è andata e cosa ha fatto la CPU.",
-    "giocaFase": "Gioca la fase {n}",
-    "faseBloccata": "Prima gioca la fase precedente",
-    "fasiRisultato": "Com'è andata la fase {n}",
-    "tue": "Tu",
-    "cpu": "CPU",
-    "momenti": "Momenti chiave",
-    "vitaSquadra": "Vita della squadra"
-  },
-  "formazione": {
-    "titolo": "Formazione",
-    "descrizione": "Chi sta davanti incassa i colpi; chi sta dietro viene colpito per ultimo.",
-    "file": ["Davanti", "Centro", "Dietro"]
-  },
   "missione": {
     "titolo": "Missione segreta",
     "bonus": "Se la completi: +3% attacco e vita.",
@@ -404,19 +373,6 @@
   "rivalita": {
     "titolo": "Rivalità attive",
     "testo": "+8% di danno tra i due"
-  },
-  "piano": {
-    "titolo": "Piano di battaglia",
-    "pronto": "Pronto",
-    "modifica": "Cambia il piano",
-    "consegnato": "Piano consegnato: aspetto gli altri giocatori…",
-    "tempo": "Tempo",
-    "giocatori": "Piani consegnati",
-    "chat": {
-      "titolo": "La chat vota",
-      "comandi": "Comandi: !f1 assalto · !f2 tecnica · !f3 guardia · !carica / !subito · !form muro",
-      "voti": "voti"
-    }
   },
   "amici": {
     "titolo": "I tuoi amici",
@@ -524,7 +480,7 @@
     "vittoria": "Boss sconfitto!",
     "sconfitta": "Il boss resiste",
     "vittoriaTesto": "Avete vinto insieme. Provate una difficoltà più alta!",
-    "sconfittaTesto": "Cambiate squadra e piano di battaglia e riprovate.",
+    "sconfittaTesto": "Cambiate squadra e riprovate.",
     "difficolta": {
       "normale": "Normale",
       "difficile": "Difficile",
@@ -1187,14 +1143,14 @@
     },
     "veloce": {
       "titolo": "Partita veloce: draft e scontro 7 contro 7",
-      "descrizione": "Scegli sette personaggi anime con un budget, assegna i ruoli, decidi le tattiche e guarda lo scontro contro la CPU.",
+      "descrizione": "Scegli sette personaggi anime con un budget, assegna i ruoli e guarda lo scontro contro la CPU.",
       "h1": "Partita veloce",
       "og": "Partita veloce 7 contro 7",
       "guida": {
         "titolo": "Come funziona la partita veloce",
         "paragrafi": [
           "Nella partita veloce costruisci una squadra di sette personaggi anime: a ogni giro scegli una carta da una mano di cinque e la metti in un ruolo, restando dentro il budget.",
-          "Ogni personaggio rende di più o di meno a seconda del ruolo: il semaforo sugli slot ti dice dove conviene metterlo. Poi scegli la tattica di ognuna delle tre fasi dello scontro.",
+          "Ogni personaggio rende di più o di meno a seconda del ruolo: il semaforo sugli slot ti dice dove conviene metterlo.",
           "Lo scontro è automatico, a turni, sette contro sette: lo guardi svolgersi e alla fine trovi spiegato perché è andata così."
         ]
       }

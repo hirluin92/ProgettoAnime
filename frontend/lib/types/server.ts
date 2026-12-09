@@ -27,16 +27,7 @@ export type Token = string;
 export type Type1 = "room_state";
 export type Code = string;
 export type Phase =
-  | "lobby"
-  | "ban"
-  | "auction"
-  | "draft"
-  | "plan"
-  | "duelli"
-  | "tournament"
-  | "raid_result"
-  | "quiz"
-  | "basi";
+  "lobby" | "ban" | "auction" | "draft" | "duelli" | "tournament" | "raid_result" | "quiz" | "basi";
 export type HostId = string;
 export type Budget = number;
 export type Timer = number;
@@ -44,7 +35,6 @@ export type RoleTimeout = number;
 export type Anime = string[];
 export type ChatThreshold = number;
 export type BansPerPlayer = number;
-export type PlanTimeout = number;
 export type Formato = "girone" | "eliminazione";
 export type Modalita = "asta" | "specchio" | "raid" | "quiz";
 export type PickTimeout = number;
@@ -90,7 +80,6 @@ export type DuelloPotenza = number | null;
 export type IsChat = boolean;
 export type Connected = boolean;
 export type Complete = boolean;
-export type Ready = boolean;
 export type Players = PlayerView[];
 export type Number = number;
 export type CurrentBid = number;
@@ -102,7 +91,6 @@ export type Amount = number;
 export type Deadline1 = number;
 export type LotsLeft = number;
 export type BanDeadline = number | null;
-export type PlanDeadline = number | null;
 export type Round = number;
 export type Rounds = number;
 export type TurnPlayerId = string | null;
@@ -110,11 +98,6 @@ export type FirstPlayerId = string;
 export type Deadline2 = number;
 export type TakenBy = string | null;
 export type Hand = SpecchioCard[];
-export type ChatPlan = {
-  [k: string]: {
-    [k: string]: number;
-  };
-} | null;
 export type BossId = string;
 export type BossNome = string;
 export type BossDescrizione = string;
@@ -455,9 +438,7 @@ export interface RoomView {
   lots_left: LotsLeft;
   bans: Bans;
   ban_deadline: BanDeadline;
-  plan_deadline: PlanDeadline;
   draft: SpecchioView | null;
-  chat_plan: ChatPlan;
   raid: RaidView | null;
   arena: RoomArena | null;
   tournament: TournamentView | null;
@@ -490,7 +471,6 @@ export interface RoomSettings {
   anime: Anime;
   chat_threshold: ChatThreshold;
   bans_per_player: BansPerPlayer;
-  plan_timeout: PlanTimeout;
   formato: Formato;
   modalita: Modalita;
   pick_timeout: PickTimeout;
@@ -517,7 +497,6 @@ export interface PlayerView {
   is_chat: IsChat;
   connected: Connected;
   complete: Complete;
-  ready: Ready;
   slot_aff: SlotAff;
 }
 export interface Slots {

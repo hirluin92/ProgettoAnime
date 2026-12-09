@@ -14,7 +14,7 @@ class Sock:
         self.sent.append(data)
 
 
-async def setup(mgr: RoomManager, n: int = 2, plan_timeout: int = 0):  # type: ignore[no-untyped-def]
+async def setup(mgr: RoomManager, n: int = 2):  # type: ignore[no-untyped-def]
     room, host = mgr.create_room("Anna")
     others = [mgr.join(room, f"Gio{i}", None) for i in range(1, n)]
     players = [host, *others]
@@ -22,7 +22,6 @@ async def setup(mgr: RoomManager, n: int = 2, plan_timeout: int = 0):  # type: i
     for p in players:
         await mgr.connect(room, p, socks[p.id])
     room.settings.modalita = "specchio"
-    room.settings.plan_timeout = plan_timeout
     return room, players, socks
 
 

@@ -1,7 +1,6 @@
 """Sfida del giorno: stesso mazzo di opzioni per tutti, un tentativo a nome, classifica."""
 
 import zlib
-from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
@@ -42,9 +41,6 @@ class DailyPlay(Model):
     name: str = Field(min_length=1, max_length=24)
     picks: list[PickIn] = Field(min_length=7, max_length=7)
     swap: list[str] | None = Field(default=None, min_length=2, max_length=2)
-    tattiche: list[str] = Field(min_length=3, max_length=3)
-    carica: Literal["subito", "carica"] = "subito"
-    formazione: str = "classica"
     profile_id: str | None = None
 
 
@@ -85,7 +81,7 @@ def play(req: DailyPlay) -> DailyResult:
     with session_scope() as s:
         if s.scalar(select(DailyScore).where(DailyScore.day == day, DailyScore.name_key == key)):
             raise HTTPException(409, "hai già giocato la sfida di oggi con questo nome")
-    res = run_quick(seed_for(day), req.picks, req.swap, req.tattiche, req.carica, req.formazione)
+    res = run_quick(seed_for(day), req.picks, req.swap)
     score = res.result.totali["A"] + (100 if res.result.vincitore == "A" else 0)
     try:
         with session_scope() as s:
