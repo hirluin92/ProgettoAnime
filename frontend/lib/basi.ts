@@ -560,3 +560,131 @@ export function danniBasi(eventi: EventoBasi[], corsie: number): number[][] {
     if (e.t === "base") d[Number(e.corsia ?? 0)][e.lato === 0 ? 0 : 1] += Number(e.n);
   return d;
 }
+
+// ---------------------------------------------------------------- turno a fasi (milestone 76)
+
+/** Una carta caduta nell'ultimo turno: dove stava, per lasciare il segno «KO». */
+export interface CadutaBasi {
+  uid: number;
+  lato: number; // 0 = mia
+  corsia: number;
+  posto: number;
+  carta: CartaBasi | null;
+}
+
+/** Un passo del turno: un colpo o un'abilità con quello che ne segue. */
+export interface PassoBasi {
+  /** chi colpisce o usa l'abilità */
+  attacca: number | null;
+  /** numeri da far comparire sulle carte: uid → «−4» o «+3» */
+  segni: Record<number, string>;
+  colpiti: number[];
+  curati: number[];
+  /** danni alle basi in questo passo: [corsia][lato] */
+  basi: number[][];
+  /** la situazione dopo il passo */
+  vita: Record<number, number>;
+  basiVita: number[][];
+  basiCadute: boolean[][];
+  /** le carte cadute fino a questo passo compreso */
+  ko: number[];
+}
+
+const APRE_PASSO = new Set(["colpo", "abilita"]);
+const NEL_PASSO = new Set(["danno", "cura", "base", "cade", "caduta_base", "sfonda", "esegue"]);
+
+/**
+ * Ricostruisce il turno appena giocato colpo per colpo, partendo dallo stato di prima.
+ * Senza lo stato del turno prima (partita ripresa) non c'è niente da mostrare: nessun passo.
+ */
+export function passiTurno(
+  prima: StatoBasi | null,
+  dopo: StatoBasi,
+  eventi: EventoBasi[],
+): { passi: PassoBasi[]; cadute: CadutaBasi[] } {
+  const cadute: CadutaBasi[] = eventi
+    .filter((e) => e.t === "cade" && e.posto != null)
+    .map((e) => ({
+      uid: Number(e.uid),
+      lato: Number(e.lato),
+      corsia: Number(e.corsia),
+      posto: Number(e.posto),
+      carta: (e.carta_view as CartaBasi | undefined) ?? null,
+    }));
+  const seguente = prima && (prima.turno + 1 === dopo.turno || (dopo.finita && !prima.finita));
+  if (!prima || !seguente || prima.corsie.length !== dopo.corsie.length)
+    return { passi: [], cadute };
+  const vita: Record<number, number> = {};
+  for (const c of prima.corsie)
+    for (const l of c.posti) for (const x of l) if (x) vita[x.uid] = x.vita;
+  const basiVita = prima.corsie.map((c) => c.basi.map((b) => b.vita));
+  const basiCadute = prima.corsie.map((c) => c.basi.map((b) => b.caduta));
+  const ko: number[] = [];
+  const passi: PassoBasi[] = [];
+  let corrente: PassoBasi | null = null;
+  const nuovo = (attacca: number | null): PassoBasi => {
+    const p: PassoBasi = {
+      attacca,
+      segni: {},
+      colpiti: [],
+      curati: [],
+      basi: dopo.corsie.map(() => [0, 0]),
+      vita: {},
+      basiVita: [],
+      basiCadute: [],
+      ko: [],
+    };
+    passi.push(p);
+    return p;
+  };
+  const chiudi = () => {
+    if (!corrente) return;
+    corrente.vita = { ...vita };
+    corrente.basiVita = basiVita.map((b) => [...b]);
+    corrente.basiCadute = basiCadute.map((b) => [...b]);
+    corrente.ko = [...ko];
+  };
+  for (const e of eventi) {
+    const uid = Number(e.uid);
+    // prima dei colpi: le carte entrano, si spostano, si trasformano (la plancia le mostra già)
+    if (e.t === "schiera" || e.t === "trasforma") {
+      vita[uid] = Number(e.vita);
+      continue;
+    }
+    if (APRE_PASSO.has(e.t)) {
+      chiudi();
+      corrente = nuovo(uid);
+      continue;
+    }
+    if (!NEL_PASSO.has(e.t)) continue;
+    if (!corrente) corrente = nuovo(null);
+    const p: PassoBasi = corrente;
+    if (e.t === "danno") {
+      const prec = p.segni[uid]?.startsWith("−") ? Number(p.segni[uid].slice(1)) : 0;
+      p.segni[uid] = `−${prec + Number(e.n)}`;
+      if (!p.colpiti.includes(uid)) p.colpiti.push(uid);
+      vita[uid] = Number(e.vita);
+    } else if (e.t === "cura") {
+      p.segni[uid] = `+${Number(e.n)}`;
+      p.curati.push(uid);
+      vita[uid] = Number(e.vita);
+    } else if (e.t === "base") {
+      const c = Number(e.corsia);
+      const l = e.lato === 0 ? 0 : 1;
+      p.basi[c][l] += Number(e.n);
+      basiVita[c][l] = Number(e.vita);
+    } else if (e.t === "caduta_base") {
+      basiCadute[Number(e.corsia)][e.lato === 0 ? 0 : 1] = true;
+    } else if (e.t === "cade") {
+      ko.push(uid);
+    }
+  }
+  chiudi();
+  // passi senza niente da vedere (un'abilità che non tocca nessuno) non meritano una pausa
+  return {
+    passi: passi.filter(
+      (p) => p.colpiti.length + p.curati.length + p.basi.flat().filter(Boolean).length > 0,
+    ),
+    cadute,
+  };
+}

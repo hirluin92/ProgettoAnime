@@ -48,6 +48,8 @@ import {
   motivoOrdine,
   raccontoRicco,
   trovaIstanza,
+  passiTurno,
+  type CadutaBasi,
   type CartaBasi,
   type EventoBasi,
   type IstanzaBasi,
@@ -59,6 +61,8 @@ import {
 const B = it.basi;
 const U = it.basi.ui;
 const VISTA = "inkiri-basi-vista";
+/** quanto dura ogni colpo del turno a fasi */
+const PASSO_MS = 750;
 const GRANDE = "inkiri-basi-grande";
 const S = it.basi.ui.schermo;
 
@@ -77,8 +81,49 @@ interface PostoProps {
   rivale?: boolean;
   /** la carta si è appena trasformata: lampo dorato */
   lampo?: boolean;
+  /** turno a fasi: chi colpisce, chi è colpito o curato, e il numero che compare */
+  colpo?: "attacca" | "colpito" | "curato";
+  segno?: string;
+  /** carta caduta in questo turno: in piedi finché il colpo non arriva (vita), poi «KO» */
+  caduta?: { carta: CartaBasi | null; vita: number | null };
+  /** numero del passo: rifà partire le animazioni quando la stessa carta è colpita di nuovo */
+  passo?: number;
   testId: string;
   onClick: () => void;
+}
+
+/** Gli effetti del turno a fasi sopra una carta: bagliore di chi colpisce, lampo rosso o verde
+ * di chi riceve, il numero che sale, il timbro «KO». */
+function EffettiColpo({
+  colpo,
+  segno,
+  ko,
+  passo,
+}: {
+  colpo?: PostoProps["colpo"];
+  segno?: string;
+  ko?: boolean;
+  passo?: number;
+}) {
+  return (
+    <>
+      {colpo && <span key={`c${passo}`} className={`basi-${colpo}`} aria-hidden="true" />}
+      {segno && (
+        <span
+          key={`s${passo}`}
+          className={`basi-segno num ${segno.startsWith("+") ? "bg-[#0f6b3a]" : "bg-[#b3180a]"}`}
+          data-testid="basi-segno"
+        >
+          {segno}
+        </span>
+      )}
+      {ko && (
+        <span className="basi-ko" data-testid="basi-ko">
+          {U.ko}
+        </span>
+      )}
+    </>
+  );
 }
 
 /** Un posto sull'arena 3D: cerchio con la faccia del personaggio e la vita, oppure vuoto. */
@@ -92,10 +137,16 @@ function Posto3D({
   bersaglio,
   rivale,
   lampo,
+  colpo,
+  segno,
+  caduta,
+  passo,
   testId,
   onClick,
 }: PostoProps) {
-  const carta = ist?.carta ?? nuova;
+  const ko = !ist && !nuova && !!caduta && caduta.vita == null;
+  const carta = ist?.carta ?? nuova ?? caduta?.carta ?? undefined;
+  const vitaVista = ist ? ist.vita : caduta && !nuova ? (caduta.vita ?? 0) : carta?.vita;
   const anello = bersaglio
     ? "ring-2 ring-[#ffd21f] ring-offset-1 ring-offset-black animate-pulse"
     : scelto
@@ -113,13 +164,16 @@ function Posto3D({
         carta
           ? `overflow-visible border bg-[#23313b] shadow-[0_3px_4px_#000a] ${bordo}`
           : "border border-dashed border-white/45 bg-[#0b1a20]/35"
-      } ${attenuato || nuova ? "opacity-60" : ""}`}
+      } ${attenuato || nuova ? "opacity-60" : ""} ${ko ? "basi-caduta" : ""}`}
       data-testid={testId}
-      data-carta={carta ? "" : undefined}
+      data-carta={ist || nuova ? "" : undefined}
+      data-ko={ko ? "" : undefined}
       aria-label={
-        carta
-          ? `${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: ist ? ist.vita : carta.vita })}`
-          : B.postoLibero
+        ko && carta
+          ? fmt(U.koDi, { nome: carta.nome })
+          : carta
+            ? `${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: vitaVista ?? 0 })}`
+            : B.postoLibero
       }
       title={carta?.nome}
       onClick={onClick}
@@ -132,15 +186,18 @@ function Posto3D({
           className="absolute inset-0 size-full rounded-[3px] object-cover object-[50%_30%]"
         />
       )}
-      {carta && (
+      {carta && !ko && (
         <span className="absolute left-0 top-0 rounded-br-[4px] bg-[#101d26f2] px-1 py-0.5 text-[0.65rem] font-black leading-none text-[#fff8db] md:text-sm">
-          {ist ? ist.vita : carta.vita}
+          {vitaVista}
         </span>
       )}
-      {carta && <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />}
+      {carta && !ko && (
+        <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
+      )}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
+      <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
       {etichetta && (
         <span
           className="absolute -top-3 left-1/2 max-w-24 -translate-x-1/2 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.5rem] font-black uppercase text-[#12282b] shadow md:text-[0.65rem]"
@@ -271,6 +328,65 @@ export default function BasiBoard({
     noti.current = { ...noti.current, ...nomiCarte(stato, eventi) };
     return r;
   }, [stato, eventi]);
+  // turno a fasi (milestone 76): i colpi si rivedono uno alla volta sull'arena, partendo dallo
+  // stato di prima del turno; chi cade lascia il segno «KO» fino al turno dopo
+  const ultimoStato = useRef<StatoBasi | null>(null);
+  const turnoRivisto = useMemo(
+    () => passiTurno(ultimoStato.current, stato, eventi),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo a turno nuovo: nelle stanze lo stesso stato può arrivare più volte
+    [stato.turno, stato.finita],
+  );
+  useEffect(() => {
+    ultimoStato.current = stato;
+  }, [stato]);
+  const [passo, setPasso] = useState<number | null>(null);
+  useEffect(() => {
+    const quieto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setPasso(turnoRivisto.passi.length > 0 && !quieto ? 0 : null);
+  }, [turnoRivisto]);
+  useEffect(() => {
+    if (passo === null) return;
+    const t = setTimeout(
+      () => setPasso((p) => (p === null || p + 1 >= turnoRivisto.passi.length ? null : p + 1)),
+      PASSO_MS,
+    );
+    return () => clearTimeout(t);
+  }, [passo, turnoRivisto]);
+  const fase = passo === null ? null : (turnoRivisto.passi[passo] ?? null);
+  const cadutaIn = (lato: number, c: number, p: number): CadutaBasi | undefined =>
+    turnoRivisto.cadute.find((x) => x.lato === lato && x.corsia === c && x.posto === p);
+  /** gli effetti del passo e la carta caduta per un posto (uguali per plancia piatta e 3D) */
+  const effettiPosto = (
+    lato: number,
+    c: number,
+    p: number,
+    ist: IstanzaBasi | null,
+  ): Pick<PostoProps, "ist" | "colpo" | "segno" | "caduta" | "passo"> => {
+    const morta = ist ? undefined : cadutaIn(lato, c, p);
+    const uid = ist?.uid ?? morta?.uid;
+    const caduta = morta
+      ? {
+          carta: morta.carta,
+          vita: fase && !fase.ko.includes(morta.uid) ? (fase.vita[morta.uid] ?? null) : null,
+        }
+      : undefined;
+    if (!fase || uid === undefined) return { ist, caduta };
+    const v = ist ? fase.vita[ist.uid] : undefined;
+    return {
+      ist: ist && v !== undefined ? { ...ist, vita: v } : ist,
+      caduta,
+      passo: passo ?? undefined,
+      segno: fase.segni[uid],
+      colpo:
+        fase.attacca === uid
+          ? "attacca"
+          : fase.colpiti.includes(uid)
+            ? "colpito"
+            : fase.curati.includes(uid)
+              ? "curato"
+              : undefined,
+    };
+  };
   const bloccato = inviato || occupato || stato.finita;
   const ordineDi = (uid: number) => piano.ordini.find((o) => o.uid === uid);
   const nuovaIn = (c: number, p: number) =>
@@ -386,9 +502,10 @@ export default function BasiBoard({
   const infoPosto = (lato: number, c: number, p: number): PostoProps => {
     const ist = stato.corsie[c].posti[lato][p];
     const testId = `basi-posto-${lato}-${c}-${p}`;
+    const effetti = effettiPosto(lato, c, p, ist);
     if (lato === 1)
       return {
-        ist,
+        ...effetti,
         testId,
         rivale: true,
         bersaglio:
@@ -419,7 +536,7 @@ export default function BasiBoard({
           lato: 0,
         }));
     return {
-      ist,
+      ...effetti,
       testId,
       nuova: nuova ? cartaDi(nuova.carta) : undefined,
       arriva: arriva ? trovaIstanza(stato, arriva.uid)?.carta.nome : undefined,
@@ -451,7 +568,18 @@ export default function BasiBoard({
 
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
   const danni = danniBasi(eventi, stato.corsie.length);
-  const cadute = stato.corsie.map((c) => [c.basi[0].caduta, c.basi[1].caduta]);
+  /** la base com'è al passo che si sta guardando (a turno rivisto: com'è adesso) */
+  const baseVista = (lato: number, c: number) => {
+    const b = stato.corsie[c].basi[lato];
+    if (!fase) return { ...b, danno: danni[c]?.[lato] ?? 0 };
+    return {
+      ...b,
+      vita: fase.basiVita[c]?.[lato] ?? b.vita,
+      caduta: fase.basiCadute[c]?.[lato] ?? b.caduta,
+      danno: fase.basi[c]?.[lato] ?? 0,
+    };
+  };
+  const cadute = stato.corsie.map((_, c) => [baseVista(0, c).caduta, baseVista(1, c).caduta]);
   const segni: SegnoArena[] = stato.corsie.flatMap((c, k) => [
     ...[1, 0].map((lato) => ({
       chiave: `base-${lato}-${k}`,
@@ -459,10 +587,9 @@ export default function BasiBoard({
       z: Z_BASI_3D[lato] + 1.05,
       contenuto: (
         <StemmaBase
-          {...c.basi[lato]}
+          {...baseVista(lato, k)}
           max={c.basi[lato].vita_max}
           mia={lato === 0}
-          danno={danni[k]?.[lato] ?? 0}
           testId={`basi-base-${lato}-${k}`}
           soloBarra
         />
@@ -622,10 +749,9 @@ export default function BasiBoard({
                   </div>
                   <div className="flex justify-center">
                     <StemmaBase
-                      {...corsia.basi[1]}
+                      {...baseVista(1, c)}
                       max={corsia.basi[1].vita_max}
                       mia={false}
-                      danno={danni[c]?.[1] ?? 0}
                       testId={`basi-base-1-${c}`}
                     />
                   </div>
@@ -642,10 +768,9 @@ export default function BasiBoard({
                   </div>
                   <div className="flex justify-center">
                     <StemmaBase
-                      {...corsia.basi[0]}
+                      {...baseVista(0, c)}
                       max={corsia.basi[0].vita_max}
                       mia
-                      danno={danni[c]?.[0] ?? 0}
                       testId={`basi-base-0-${c}`}
                     />
                   </div>
@@ -655,8 +780,27 @@ export default function BasiBoard({
           )}
 
           <div className="pointer-events-none absolute inset-0 z-20">
+            {/* turno a fasi: a che colpo si è e il tasto per vedere subito la fine */}
+            {passo !== null && (
+              <div className="absolute inset-x-0 top-1.5 z-30 flex justify-center">
+                <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#e6d6a955] bg-[#101d26ee] py-1 pl-3 pr-1 shadow">
+                  <span className="text-xs font-bold text-[#fff3d4]" data-testid="basi-fase">
+                    {fmt(U.turnoInCorso, { n: passo + 1, tot: turnoRivisto.passi.length })}
+                  </span>
+                  <button
+                    type="button"
+                    className="rounded-full bg-[#ffd21f] px-3 py-1 text-xs font-black text-black"
+                    title={U.saltaSpiega}
+                    data-testid="basi-salta"
+                    onClick={() => setPasso(null)}
+                  >
+                    {U.salta}
+                  </button>
+                </div>
+              </div>
+            )}
             {/* cosa fare adesso, e il perché di un'icona spenta */}
-            {!stato.finita && !pannello && (
+            {!stato.finita && !pannello && passo === null && (
               <div className="absolute inset-x-0 top-1.5 flex flex-col items-center gap-1 px-[4.2rem] md:px-24">
                 <p
                   className={`max-w-md rounded-full border px-3 py-1 text-center text-[0.72rem] font-bold leading-snug shadow-[0_3px_8px_#000b] backdrop-blur md:text-sm ${
@@ -904,10 +1048,45 @@ function Posto({
   bersaglio,
   rivale,
   lampo,
+  colpo,
+  segno,
+  caduta,
+  passo,
   testId,
   onClick,
 }: PostoProps) {
   const cornice = bersaglio ? "outline outline-2 outline-[#ffd21f]" : "";
+  // carta caduta in questo turno: resta visibile (in piedi finché il colpo arriva, poi «KO»);
+  // il posto però è libero e si tocca come un posto vuoto
+  if (!ist && !nuova && caduta?.carta) {
+    const ko = caduta.vita == null;
+    const c = caduta.carta;
+    return (
+      <button
+        type="button"
+        className={`relative text-left ${cornice} ${ko ? "basi-caduta" : ""}`}
+        data-testid={testId}
+        data-ko={ko ? "" : undefined}
+        aria-label={ko ? fmt(U.koDi, { nome: c.nome }) : c.nome}
+        onClick={onClick}
+      >
+        <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
+        <Carta
+          nome={c.nome}
+          anime={c.anime}
+          rating={c.rating}
+          immagine={c.immagine_url}
+          potenza={caduta.vita ?? 0}
+          base={c.vita}
+          misura="mini"
+          fermo
+          title=""
+          className={rivale ? "tile-cpu" : "tile-tu"}
+          ariaLabel=""
+        />
+      </button>
+    );
+  }
   if (!ist && !nuova)
     return (
       <button
@@ -937,6 +1116,7 @@ function Posto({
       )}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
+      <EffettiColpo colpo={colpo} segno={segno} passo={passo} />
       <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
       <Carta
         nome={carta.nome}

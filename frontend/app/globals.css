@@ -1387,3 +1387,131 @@ input[type="checkbox"] {
     opacity: 0.6;
   }
 }
+
+/* turno a fasi del Duello a basi (milestone 76) */
+.basi-attacca,
+.basi-colpito,
+.basi-curato {
+  position: absolute;
+  inset: -5px;
+  z-index: 14;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.basi-attacca {
+  box-shadow:
+    0 0 0 3px #ffd21f,
+    0 0 18px 6px #ffd21f99;
+  animation: basi-attacca 0.75s ease-out both;
+}
+.basi-colpito {
+  background: radial-gradient(circle, #ff3b2acc 0%, #ff3b2a55 50%, transparent 75%);
+  animation: basi-colpito 0.75s ease-out both;
+}
+.basi-curato {
+  background: radial-gradient(circle, #5dffa0aa 0%, #5dffa044 50%, transparent 75%);
+  animation: basi-colpito 0.75s ease-out both;
+}
+.basi-segno {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  z-index: 16;
+  pointer-events: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  padding: 0.1em 0.3em;
+  box-shadow: 0 2px 6px #000c;
+  white-space: nowrap;
+  animation: basi-segno 0.75s ease-out both;
+}
+.basi-caduta img,
+.basi-caduta .tile-tu,
+.basi-caduta .tile-cpu {
+  filter: grayscale(1) brightness(0.55);
+}
+.basi-caduta {
+  transform: rotate(-8deg) translateY(4%);
+  transition: transform 0.4s ease-out;
+}
+.basi-ko {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 17;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: #c4210f;
+  padding: 0 0.3em;
+  font-weight: 900;
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  color: #fff;
+  box-shadow: 0 2px 6px #000c;
+  animation: basi-ko 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes basi-attacca {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+@keyframes basi-colpito {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes basi-segno {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(-50%, -30%) scale(1.25);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translate(-50%, -110%) scale(1);
+  }
+}
+@keyframes basi-ko {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2.2);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basi-attacca,
+  .basi-colpito,
+  .basi-curato,
+  .basi-segno,
+  .basi-ko {
+    animation: none;
+  }
+}
