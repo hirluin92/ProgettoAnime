@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
 import type {
   BasiState,
   EventoBasi,
   MazzoBasi,
+  MieiBasi,
   PianoBasi,
   StatoBasi,
   TurnoBasiOut,
 } from "@/lib/basi";
-import { useProfile } from "@/lib/profile";
+import { creaProfilo, useProfile } from "@/lib/profile";
 import BasiBoard, { fmt } from "./BasiBoard";
+import { RitrattiMazzo } from "./BasiCornice";
 import SceltaForme from "./SceltaForme";
 import SegnalaProblema from "./SegnalaProblema";
 
@@ -31,12 +34,15 @@ export function RegoleBasi() {
   );
 }
 
-/** Duello a basi contro la CPU (milestone 62, sperimentale). */
+const M = B.miei;
+
+/** Duello a basi contro la CPU, con il proprio mazzo (milestone 78). */
 export default function BasiGame() {
-  const { profile } = useProfile();
-  const [mazzi, setMazzi] = useState<MazzoBasi[]>([]);
-  const [personali, setPersonali] = useState<string[]>([]);
-  const [scelta, setScelta] = useState("ciurma");
+  const { profile, loading } = useProfile();
+  const [pronti, setPronti] = useState<MazzoBasi[]>([]);
+  const [miei, setMiei] = useState<MieiBasi | null>(null);
+  const [scelto, setScelto] = useState(0);
+  const [nome, setNome] = useState("");
   const [livello, setLivello] = useState("normale");
   const [forme, setForme] = useState<Record<string, string>>({});
   const [partita, setPartita] = useState<{ id: string; rivale: string; codice: string } | null>(
@@ -50,26 +56,55 @@ export default function BasiGame() {
 
   useEffect(() => {
     api<MazzoBasi[]>("/api/basi/mazzi")
-      .then(setMazzi)
+      .then(setPronti)
       .catch(() => setErrore(it.duello.errore));
   }, []);
-  useEffect(() => {
+  const caricaMiei = useCallback(() => {
     if (!profile) return;
-    api<{ mazzi: { nome: string; carte: string[] }[] }>(`/api/album/${profile.id}`)
-      .then((a) => setPersonali(a.mazzi.map((m) => m.nome)))
-      .catch(() => undefined);
+    api<MieiBasi>(`/api/basi/miei/${profile.id}`)
+      .then((m) => {
+        setMiei(m);
+        const primo = m.mazzi.findIndex((x) => !x.errori.length);
+        setScelto((k) => (m.mazzi[k] && !m.mazzi[k].errori.length ? k : Math.max(0, primo)));
+      })
+      .catch((e) => setErrore(e instanceof Error ? e.message : it.duello.errore));
   }, [profile]);
+  useEffect(caricaMiei, [caricaMiei]);
+
+  const creaIlProfilo = async () => {
+    setErrore(null);
+    try {
+      await creaProfilo(nome.trim());
+    } catch (e) {
+      setErrore(e instanceof Error ? e.message : it.duello.errore);
+    }
+  };
+
+  const prendiRegalo = async (mazzo: string) => {
+    if (!profile) return;
+    setErrore(null);
+    try {
+      const m = await api<MieiBasi>(`/api/basi/miei/${profile.id}/regalo`, {
+        method: "POST",
+        body: JSON.stringify({ mazzo }),
+      });
+      setMiei(m);
+      setScelto(m.mazzi.length - 1);
+    } catch (e) {
+      setErrore(e instanceof Error ? e.message : it.duello.errore);
+    }
+  };
 
   const inizia = async () => {
+    if (!profile) return;
     setErrore(null);
-    const personale = scelta.startsWith("p:");
     try {
       const g = await api<BasiState>("/api/basi/start", {
         method: "POST",
         body: JSON.stringify({
-          mazzo: personale ? "personale" : scelta,
-          indice: personale ? Number(scelta.slice(2)) : 0,
-          profile_id: profile?.id ?? null,
+          mazzo: "personale",
+          indice: scelto,
+          profile_id: profile.id,
           livello,
           forme,
         }),
@@ -137,46 +172,133 @@ export default function BasiGame() {
       </main>
     );
 
-  return (
-    <main className="mx-auto max-w-3xl space-y-4 p-4 pt-10">
-      <h1 className="text-4xl">{B.titolo}</h1>
-      <p className="muted">{B.sottotitolo}</p>
-      <RegoleBasi />
-      <div className="panel space-y-3 p-4">
-        <p className="font-bold">{B.scegliMazzo}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {mazzi.map((m) => (
-            <label
-              key={m.id}
-              className={`cursor-pointer border-2 p-2 ${scelta === m.id ? "border-[#ffd21f]" : "border-[var(--line-forte)]"}`}
-            >
-              <input
-                type="radio"
-                name="mazzo"
-                className="mr-2"
-                checked={scelta === m.id}
-                onChange={() => setScelta(m.id)}
-                data-testid={`basi-mazzo-${m.id}`}
-              />
-              <b>{m.nome}</b>
-              <span className="block text-xs muted">{m.carte.map((c) => c.nome).join(", ")}</span>
-            </label>
+  const carteDi = (ids: string[]) => {
+    const tutte = new Map(
+      [...(miei?.carte ?? []), ...pronti.flatMap((m) => m.carte)].map((c) => [c.id, c]),
+    );
+    return ids.map((i) => tutte.get(i)).filter((c) => c !== undefined);
+  };
+  const mazzo = miei?.mazzi[scelto];
+  const avviso = errore && (
+    <p role="alert" className="text-sm font-bold text-[#ff5a5a]">
+      {errore}
+    </p>
+  );
+
+  let corpo: React.ReactNode;
+  if (loading || (profile && !miei)) {
+    corpo = <p className="muted">{M.carico}</p>;
+  } else if (!profile) {
+    corpo = (
+      <form
+        className="panel space-y-3 p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void creaIlProfilo();
+        }}
+      >
+        <p className="text-xl font-black">{M.profiloTitolo}</p>
+        <p className="text-sm muted">{M.profiloTesto}</p>
+        <input
+          className="field w-full"
+          value={nome}
+          maxLength={24}
+          placeholder={M.profiloNome}
+          aria-label={M.profiloNome}
+          data-testid="basi-nome"
+          onChange={(e) => setNome(e.target.value)}
+        />
+        {avviso}
+        <button className="btn btn-primary" disabled={!nome.trim()} data-testid="basi-crea-profilo">
+          {M.profiloCrea}
+        </button>
+      </form>
+    );
+  } else if (miei && !miei.mazzi.length && !miei.regalo) {
+    corpo = (
+      <section className="space-y-3" data-testid="basi-regalo">
+        <h2 className="text-2xl">{M.regaloTitolo}</h2>
+        <p className="text-sm muted">{M.regaloTesto}</p>
+        {avviso}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {pronti.map((m) => (
+            <div key={m.id} className="panel flex flex-col gap-2 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-lg">{m.nome}</b>
+                <RitrattiMazzo carte={m.carte} n={5} />
+              </div>
+              <p className="text-xs muted">
+                {fmt(M.campioni, { nomi: (m.campioni ?? []).map((c) => c.nome).join(", ") })}
+              </p>
+              <p className="text-xs muted">{m.carte.map((c) => c.nome).join(", ")}</p>
+              <button
+                className="btn btn-primary mt-auto"
+                data-testid={`basi-regalo-${m.id}`}
+                onClick={() => void prendiRegalo(m.id)}
+              >
+                {M.regaloScegli}
+              </button>
+            </div>
           ))}
-          {personali.map((nome, k) => (
-            <label key={nome} className="cursor-pointer border-2 border-[var(--line-forte)] p-2">
-              <input
-                type="radio"
-                name="mazzo"
-                className="mr-2"
-                checked={scelta === `p:${k}`}
-                onChange={() => setScelta(`p:${k}`)}
-              />
-              {fmt(B.mazzoPersonale, { nome })}
+        </div>
+      </section>
+    );
+  } else if (miei && !miei.mazzi.length) {
+    corpo = (
+      <div className="panel space-y-3 p-4">
+        <p className="font-bold">{M.senzaMazzi}</p>
+        <Link href="/duello/basi/mazzi" className="btn btn-primary" data-testid="basi-costruisci">
+          {M.costruisci}
+        </Link>
+      </div>
+    );
+  } else {
+    corpo = (
+      <div className="panel space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-bold">{M.tuoiMazzi}</p>
+          <Link
+            href="/duello/basi/mazzi"
+            className="text-sm font-bold underline"
+            data-testid="basi-modifica-mazzi"
+          >
+            {M.modifica}
+          </Link>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {miei?.mazzi.map((m, k) => (
+            <label
+              key={`${m.nome}-${k}`}
+              className={`flex cursor-pointer flex-col gap-1.5 rounded-[8px] border-2 p-2.5 ${
+                scelto === k ? "border-[#ffd21f] bg-[#ffd21f0f]" : "border-[var(--line-forte)]"
+              } ${m.errori.length ? "opacity-60" : ""}`}
+            >
+              <span className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="mazzo"
+                  checked={scelto === k}
+                  disabled={!!m.errori.length}
+                  onChange={() => {
+                    setScelto(k);
+                    setForme({});
+                  }}
+                  data-testid={`basi-mio-${k}`}
+                />
+                <b className="truncate">{m.nome}</b>
+                <span className="ml-auto text-xs muted">{fmt(M.carte, { n: m.carte.length })}</span>
+              </span>
+              <RitrattiMazzo carte={carteDi(m.carte)} />
+              {m.errori.length > 0 && (
+                <span className="text-xs font-bold text-[#ff9a8a]">
+                  {fmt(M.nonValido, { motivo: m.errori.join("; ") })}
+                </span>
+              )}
             </label>
           ))}
         </div>
         <SceltaForme
-          campioni={mazzi.find((m) => m.id === scelta)?.campioni ?? []}
+          campioni={mazzo?.campioni ?? []}
           scelte={forme}
           onScegli={(c, f) => setForme((x) => ({ ...x, [c]: f }))}
         />
@@ -190,20 +312,25 @@ export default function BasiGame() {
             ))}
           </select>
         </label>
-        {errore && (
-          <p role="alert" className="text-sm font-bold text-[#ff5a5a]">
-            {errore}
-          </p>
-        )}
+        {avviso}
         <button
           className="btn btn-primary text-lg"
           data-testid="basi-inizia"
-          disabled={!mazzi.length}
+          disabled={!mazzo || mazzo.errori.length > 0}
           onClick={inizia}
         >
           {B.inizia}
         </button>
       </div>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-4 p-4 pt-10">
+      <h1 className="text-4xl">{B.titolo}</h1>
+      <p className="muted">{B.sottotitolo}</p>
+      {corpo}
+      <RegoleBasi />
     </main>
   );
 }

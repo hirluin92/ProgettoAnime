@@ -350,3 +350,28 @@ export function PulsanteConferma({
     </button>
   );
 }
+
+/** Una fila di ritratti sovrapposti: il colpo d'occhio di un mazzo. */
+export function RitrattiMazzo({
+  carte,
+  n = 7,
+}: {
+  carte: { id: string; nome: string; immagine_url?: string | null }[];
+  n?: number;
+}) {
+  return (
+    <span className="flex" aria-hidden="true">
+      {carte.slice(0, n).map((c) => (
+        <span
+          key={c.id}
+          className="-ml-2.5 size-10 shrink-0 overflow-hidden rounded-full border-2 border-[#e2bd62] bg-[#140b07] shadow-[0_2px_4px_#000a] first:ml-0"
+        >
+          {c.immagine_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.immagine_url} alt="" className="size-full object-cover object-[50%_18%]" />
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}

@@ -14,7 +14,6 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from app import basi_registro
-from app.album import mazzo_salvato
 from app.duello import basi2 as B
 from app.duello import registro_basi as REG
 from app.duello.ai_basi2 import piano_cpu, piano_pensato
@@ -325,20 +324,6 @@ def mazzi_pronti() -> list[MazzoBasiView]:
     return out
 
 
-def mazzo_personale_basi(profile_id: str, indice: int) -> tuple[str, list[B.Carta2]]:
-    """Il mazzo salvato (8 carte) completato a 14 con altre carte possedute: prima quelle da 2-3
-    energia, per avere qualcosa da giocare nei primi turni."""
-    nome, ids, possedute = mazzo_salvato(profile_id, indice)
-    tutte = _tutte()
-    extra = sorted(
-        (i for i in possedute if i in tutte and i not in ids),
-        key=lambda i: (abs(tutte[i][0].costo - 2.5), i),
-    )
-    if len(ids) + len(extra) < B.MAZZO:
-        raise HTTPException(422, f"servono almeno {B.MAZZO} carte nell'album")
-    return nome, carte_di([*ids, *extra[: B.MAZZO - len(ids)]])
-
-
 # ---------- piani ----------
 class SchieraIn(Model):
     carta: str
@@ -430,8 +415,12 @@ def start(body: StartBasiIn) -> BasiState:
     if body.mazzo == "personale":
         if not body.profile_id:
             raise HTTPException(422, "serve il profilo")
-        _, mio = mazzo_personale_basi(body.profile_id, body.indice)
-        scelta = ""
+        from app.mazzi_basi_api import mazzo_basi_di
+
+        _, mio = mazzo_basi_di(body.profile_id, body.indice)
+        # un mazzo pronto ancora com'era: la CPU ne sceglie un altro
+        ids = [c.id for c in mio]
+        scelta = next((k for k, (_, v) in MAZZI_PRONTI_BASI.items() if v == ids), "")
     elif body.mazzo in MAZZI_PRONTI_BASI:
         mio = carte_di(MAZZI_PRONTI_BASI[body.mazzo][1])
         scelta = body.mazzo

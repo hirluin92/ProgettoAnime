@@ -1588,7 +1588,7 @@
   },
   "basi": {
     "titolo": "Duello a basi",
-    "sottotitolo": "Sperimentale: tre corsie, una base per corsia. Vince chi ne distrugge due.",
+    "sottotitolo": "Tre piste, una base per pista, il tuo mazzo da 14 carte. Vince chi distrugge due basi del rivale.",
     "regoleTitolo": "Come si gioca",
     "regole": [
       "Ogni corsia ha tre posti per parte, uno di fronte all'altro, e una base per parte. Distruggi due basi del rivale per vincere.",
@@ -1601,7 +1601,6 @@
       "Ogni corsia ha un potere, uguale per le due basi, che vale finché la base resta in piedi. I due giocatori scelgono di nascosto, poi il turno si scopre fase per fase."
     ],
     "scegliMazzo": "Scegli il mazzo",
-    "mazzoPersonale": "Il mio mazzo: {nome} (completato a 14 con carte dell'album)",
     "livello": "CPU",
     "livelli": {
       "facile": "Facile",
@@ -1846,6 +1845,44 @@
       "grazie": "Grazie! Codice della partita:",
       "spiega": "Comunica questo codice: con il registro della partita si rivede ogni turno, colpo per colpo.",
       "errore": "Invio non riuscito, riprova."
+    },
+    "miei": {
+      "carico": "Carico i tuoi mazzi…",
+      "profiloTitolo": "Come ti chiami?",
+      "profiloTesto": "Per giocare con il tuo mazzo serve un profilo: basta un nome, niente registrazione.",
+      "profiloNome": "Il tuo nome",
+      "profiloCrea": "Continua",
+      "regaloTitolo": "Scegli il tuo primo mazzo",
+      "regaloTesto": "È un regalo: le 14 carte entrano nel tuo album e il mazzo diventa tuo. Poi puoi cambiarlo quando vuoi con le carte che trovi nei pacchetti.",
+      "regaloScegli": "Prendo questo",
+      "campioni": "Campioni: {nomi}",
+      "senzaMazzi": "Non hai mazzi pronti per giocare.",
+      "costruisci": "Costruisci un mazzo",
+      "tuoiMazzi": "I tuoi mazzi",
+      "modifica": "Modifica i mazzi",
+      "nonValido": "Da completare: {motivo}",
+      "carte": "{n} carte"
+    },
+    "editor": {
+      "titolo": "I tuoi mazzi a basi",
+      "sottotitolo": "14 carte diverse fra quelle che possiedi. Tocca una carta per metterla nel mazzo o toglierla.",
+      "senzaProfilo": "Per costruire un mazzo serve un profilo.",
+      "vaiGioca": "Vai al Duello a basi",
+      "nuovo": "Nuovo mazzo",
+      "nomeNuovo": "Mazzo {n}",
+      "nome": "Nome del mazzo",
+      "conteggio": "{n} di {max} carte",
+      "curva": "Costo delle carte",
+      "salva": "Salva",
+      "salvato": "Mazzi salvati.",
+      "elimina": "Elimina questo mazzo",
+      "pieno": "Il mazzo ha già {max} carte: togline una per aggiungerne un'altra.",
+      "collezione": "Le tue carte ({n})",
+      "tutti": "Tutti",
+      "nelMazzo": "Nel mazzo",
+      "pacchetti": "Altre carte nei pacchetti del negozio",
+      "gioca": "Gioca con questo mazzo",
+      "daSalvare": "Salva prima di giocare"
     }
   },
   "quizAnime": {
@@ -1896,5 +1933,22 @@
       "fonte": "Dati e immagini da AniList.",
       "tuttiGliAnime": "Quiz con tutti gli anime"
     }
+  },
+  "sceltaDuello": {
+    "titolo": "Duello",
+    "sottotitolo": "Scegli come vuoi sfidare il rivale.",
+    "principale": "La modalità principale",
+    "basiTitolo": "Duello a basi",
+    "basiTesto": "Il tuo mazzo da 14 carte su tre piste, una base per pista: distruggine due prima del rivale.",
+    "basiGioca": "Gioca",
+    "basiMazzi": "I tuoi mazzi",
+    "draftTitolo": "Draft",
+    "draftTesto": "Scegliete le carte a turno dallo stesso mazzo, poi si combatte sulle corsie.",
+    "draftGioca": "Gioca il draft",
+    "astaTitolo": "Asta",
+    "astaTesto": "Con gli amici: all'asta per sette leggende, poi la tua squadra combatte 7 contro 7.",
+    "astaNome": "Il tuo nome",
+    "astaCrea": "Crea la stanza",
+    "astaEntra": "Hai un codice? Entra dalla pagina iniziale"
   }
 }

@@ -42,7 +42,7 @@ test("album: carte possedute dal draft, mazzo personale salvato e giocato", asyn
   await expect(page.getByText("Salvato!")).toBeVisible();
 
   // si gioca con il mazzo personale
-  await page.goto("/duello");
+  await page.goto("/duello/draft");
   await page.getByTestId("duello-capito").click();
   await page.getByTestId("tab-mazzo").click();
   await page.getByTestId("inizia-personale").click();

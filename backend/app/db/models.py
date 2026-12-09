@@ -62,6 +62,9 @@ class ProfileRow(Base):
     mmr: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")  # ranked
     ranked_partite: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     collezione: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Duello a basi (milestone 78): mazzi da 14 carte possedute e mazzo pronto avuto in regalo
+    mazzi_basi: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)  # type: ignore[type-arg]
+    regalo_basi: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

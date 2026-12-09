@@ -47,6 +47,15 @@ async function giocaTurno(page: Page, ordine: string | null) {
   await confermaTurno(page);
 }
 
+/** Entra nel Duello a basi con un profilo nuovo e il mazzo pronto avuto in regalo. */
+async function entraBasi(page: Page, mazzo = "ciurma") {
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-nome").fill("Prova");
+  await page.getByTestId("basi-crea-profilo").click();
+  await page.getByTestId(`basi-regalo-${mazzo}`).click();
+  await expect(page.getByTestId("basi-inizia")).toBeEnabled();
+}
+
 /** Fissa il seme della partita contro la CPU, così i poteri di corsia sono noti. */
 async function conSeme(page: Page, seed: number) {
   await page.route("**/api/basi/start", (route) =>
@@ -59,8 +68,7 @@ test("Duello a basi contro la CPU: schierare, dare ordini, arrivare alla fine", 
 }) => {
   test.setTimeout(120_000);
   await conSeme(page, 3); // in mano c'è una carta da 2 già al primo turno
-  await page.goto("/duello/basi");
-  await page.getByTestId("basi-mazzo-ciurma").check();
+  await entraBasi(page, "ciurma");
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
@@ -132,7 +140,7 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
 }) => {
   test.setTimeout(120_000);
   await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
-  await page.goto("/duello/basi");
+  await entraBasi(page);
   // l'arena «Santuario della marea» è disegnata dal codice: nessun modello da scaricare
   const modelli: string[] = [];
   page.on("request", (r) => r.url().includes("/modelli/") && modelli.push(r.url()));
@@ -195,7 +203,7 @@ test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario
 }) => {
   test.setTimeout(120_000);
   await conSeme(page, 7); // tempio, dojo, santuario: poteri scritti sopra le tre arene
-  await page.goto("/duello/basi");
+  await entraBasi(page);
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
   // gli effetti delle piste stanno nel pannello «i» sopra l'arena
@@ -215,15 +223,9 @@ test("Duello a basi: scegliere la forma in lobby, schierare il campione e trasfo
 }) => {
   test.setTimeout(120_000);
   await conSeme(page, 11); // in mano Tanjiro e Zenitsu, i campioni dei Cacciatori
-  await page.goto("/duello/basi");
-  await page.getByTestId("basi-mazzo-cacciatori").check();
+  await entraBasi(page, "cacciatori");
   await expect(page.getByTestId("basi-scelta-forme")).toContainText("Segno del cacciatore");
   await expect(page.getByTestId("basi-scelta-forme")).toContainText("Dio del tuono");
-  // gli altri mazzi hanno due forme per campione: la scelta parte con la prima
-  await page.getByTestId("basi-mazzo-saiyan").check();
-  await expect(page.getByTestId("basi-forma-son-goku--super-saiyan")).toBeChecked();
-  await page.getByTestId("basi-forma-son-goku--ultra-istinto").check();
-  await page.getByTestId("basi-mazzo-cacciatori").check();
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
 
@@ -261,8 +263,7 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   test.setTimeout(120_000);
   await conSeme(page, 11);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/duello/basi");
-  await page.getByTestId("basi-mazzo-cacciatori").check();
+  await entraBasi(page, "cacciatori");
   await page.getByTestId("basi-inizia").click();
   const gioco = page.getByTestId("basi-gioco");
   await expect(gioco).toHaveAttribute("data-grande", "");
@@ -309,8 +310,7 @@ test.describe("turno a fasi", () => {
   }) => {
     test.setTimeout(180_000);
     await conSeme(page, 3);
-    await page.goto("/duello/basi");
-    await page.getByTestId("basi-mazzo-ciurma").check();
+    await entraBasi(page, "ciurma");
     await page.getByTestId("basi-inizia").click();
     await expect(page.getByTestId("basi-gioco")).toBeVisible();
     await page.getByTestId("basi-menu").click();
