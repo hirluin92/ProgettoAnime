@@ -32,7 +32,7 @@ from app.quiz_api import router as quiz_router
 from app.ranked import router as ranked_router
 from app.rooms.manager import RoomError, manager, serve_socket
 from app.rooms.protocol import ClientMessage, ErrorMsg, Join, Spectate
-from app.scala_duelli import router as scala_duelli_router
+from app.scala_basi import router as scala_basi_router
 
 
 @asynccontextmanager
@@ -80,7 +80,7 @@ app.include_router(quiz_router)
 app.include_router(album_router)
 app.include_router(pacchetti_router)
 app.include_router(ranked_router)
-app.include_router(scala_duelli_router)
+app.include_router(scala_basi_router)
 app.include_router(eventi_router)
 app.include_router(amici_router)
 

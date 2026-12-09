@@ -1,4 +1,5 @@
 // Tipi dell'API ranked (specchio di backend/app/ranked.py).
+import type { BasiState } from "@/lib/basi";
 export interface AvversarioRanked {
   nome: string;
   mmr: number;
@@ -32,9 +33,8 @@ export interface RankedStato {
   serve_account: boolean;
 }
 export interface RankedStart {
-  ranked_id: string;
-  seed: number;
   avversario: AvversarioRanked;
+  partita: BasiState;
 }
 export interface RankedEsito {
   mmr_prima: number;

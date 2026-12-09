@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { finisciPartitaBasi } from "./helpers";
 
-test("ranked: serve un account, partita a draft contro un avversario, punti e piazzamento", async ({
+test.use({ reducedMotion: "reduce" });
+
+test("classificata a basi: serve un account, si gioca col proprio mazzo, punti e piazzamento", async ({
   page,
   request,
 }) => {
@@ -24,16 +27,13 @@ test("ranked: serve un account, partita a draft contro un avversario, punti e pi
   await expect(page.getByTestId("ranked-piazzamento")).toContainText("ancora 5 partite");
   await page.getByTestId("gioca-ranked").click();
 
-  await page.getByTestId("duello-capito").click();
-  await expect(page.getByTestId("ranked-avversario")).toBeVisible();
-  for (let i = 0; i < 8; i++) await page.getByTestId("duello-offerta").first().click();
-  await page.getByTestId("duello-inizia").click();
-  for (let t = 1; t <= 6; t++) {
-    await expect(page.getByTestId("duello-turno")).toContainText(`Turno ${t} di 6`);
-    await page.getByTestId("duello-conferma").click();
-  }
-  await expect(page.getByTestId("ranked-esito")).toBeVisible({ timeout: 30_000 });
+  // senza mazzo a basi: prima il regalo, poi la scelta del mazzo
+  await page.getByTestId("basi-regalo-saiyan").click();
+  await expect(page.getByTestId("basi-inizia")).toContainText("Gioca la classificata");
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-rivale")).toContainText("Il rivale gioca");
+  await finisciPartitaBasi(page);
   await expect(page.getByTestId("ranked-esito")).toContainText("Partita di piazzamento");
-  await page.getByTestId("duello-rigioca").click();
+  await page.getByTestId("ranked-torna").click();
   await expect(page.getByTestId("ranked-piazzamento")).toContainText("ancora 4 partite");
 });

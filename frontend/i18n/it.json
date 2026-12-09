@@ -64,7 +64,7 @@
       },
       {
         "t": "Leghe e classifica",
-        "d": "Da Bronzo a Campione, con il draft nuovo a ogni partita."
+        "d": "Da Bronzo a Campione, col tuo mazzo del Duello a basi."
       },
       {
         "t": "Modalità streamer",
@@ -72,13 +72,13 @@
       }
     ],
     "scalaTitolo": "La Scala",
-    "scalaTesto": "Roguelike a duelli: dopo ogni vittoria scegli una carta nuova o un rinforzo. Quanti gradini sali?",
+    "scalaTesto": "Il tuo mazzo a basi contro avversari sempre più forti: dopo ogni vittoria potenzi una carta. Quanti gradini sali?",
     "raidTitolo": "Raid cooperativo",
     "raidTesto": "2-4 amici costruiscono una squadra e sfidano un boss.",
     "duelloTitolo": "Duello",
     "duelloTesto": "6 turni, 3 corsie, carte giocate in segreto: vince chi gioca meglio, non chi ha le carte più forti.",
     "rankedTitolo": "Classificata",
-    "rankedTesto": "Leghe da Bronzo a Campione: draft nuovo a ogni partita, conta solo la bravura.",
+    "rankedTesto": "Leghe da Bronzo a Campione col tuo mazzo del Duello a basi contro quelli degli altri giocatori.",
     "albumTitolo": "Album e mazzi",
     "albumTesto": "Colleziona le carte in un raccoglitore da sfogliare e costruisci i tuoi mazzi.",
     "sottoCta": "Gratis, senza registrarti. Una partita dura tre minuti.",
@@ -460,19 +460,31 @@
   },
   "scala": {
     "titolo": "La Scala",
-    "descrizione": "Avversari sempre più forti, un gradino alla volta, finché non perdi.",
-    "gradino": "Gradino",
-    "vinti": "{n} gradini vinti",
-    "sceglPot": "Scegli un potenziamento",
-    "forza": "Forza avversario",
-    "tua": "la tua",
+    "descrizione": "Il tuo mazzo a basi contro avversari sempre più forti, un gradino alla volta, finché non perdi. Dopo ogni vittoria potenzi una tua carta per il resto della corsa.",
+    "sceltaTitolo": "Scegli il mazzo per la scalata",
+    "inizia": "Inizia la scalata",
+    "gradino": "Gradino {n} di {tot}",
+    "boss": "Boss",
+    "rivale": "Rivale: {nome}",
+    "forzaRivale": "Le sue carte: +{v} Vita",
+    "forzaBoss": ", +{a} Attacco",
+    "tuoMazzo": "Il tuo mazzo: {nome}",
+    "potenziate": "Potenziamenti della corsa",
+    "nessunPotenziamento": "Ancora nessun potenziamento: vinci un gradino per sceglierne uno.",
     "combatti": "Combatti il gradino {n}",
+    "vinti": "Gradini vinti: {n}",
+    "sceglPot": "Scegli un potenziamento",
+    "sceglPotTesto": "Vale solo per questa corsa, sulla carta indicata (non sulle sue forme).",
+    "prendi": "Prendi",
     "fine": "La corsa è finita",
     "completata": "Scala completata!",
-    "riepilogo": "Hai vinto {n} gradini.",
-    "nuova": "Nuova corsa",
-    "vinto1": "1 gradino vinto",
-    "riepilogo1": "Hai vinto 1 gradino."
+    "nuova": "Nuova scalata",
+    "tipi": {
+      "vita": "Vita",
+      "attacco": "Attacco",
+      "difesa": "Difesa"
+    },
+    "senzaBonus": "Le sue carte sono quelle del mazzo pronto, senza bonus."
   },
   "raid": {
     "titolo": "Raid",
@@ -907,7 +919,7 @@
   },
   "ranked": {
     "titolo": "Classificata",
-    "intro": "Ogni partita parte da un draft nuovo: conta la bravura, non la collezione. Affronti il mazzo di un altro giocatore di livello simile.",
+    "intro": "Si gioca col tuo mazzo del Duello a basi: affronti il mazzo di un altro giocatore del tuo livello, mosso dalla CPU. Punti e classifica sono ripartiti da zero.",
     "serveAccount": "Per giocare le classificate serve un account: registrati dal tuo profilo.",
     "vaiProfilo": "Vai al profilo",
     "senzaProfilo": "Crea un profilo e un account per giocare le classificate.",
@@ -925,31 +937,17 @@
     "nessunoClass": "La classifica compare dopo le 5 partite di piazzamento.",
     "avversario": "Avversario: {nome} · {lega}",
     "fantasma": "Mazzo di un altro giocatore",
-    "sfidante": "Sfidante generato",
+    "sfidante": "Sfidante con un mazzo pronto",
     "risultato": "Punti: da {a} a {b} ({d})",
     "promosso": "Promozione! Ora sei {lega}",
     "retrocesso": "Retrocesso in {lega}",
     "piazzamentoFatto": "Partita di piazzamento",
     "torna": "Torna alla classificata",
-    "giocaClassificata": "Classificata"
-  },
-  "scalaD": {
-    "titolo": "La Scala",
-    "sottotitolo": "Sali un gradino alla volta: dopo ogni vittoria scegli un premio per migliorare il mazzo. Ogni 4 gradini c'è un boss.",
-    "gradino": "Gradino {n} di {tot}",
-    "boss": "BOSS",
-    "tuoMazzo": "Il tuo mazzo ({n}/{max})",
-    "avversario": "Avversario · livello {liv} · +{b} potenza",
-    "combatti": "Combatti",
-    "scegliPremio": "Scegli il tuo premio",
-    "scegli": "Scegli",
-    "vintoGradino": "Gradino superato!",
-    "fine": "La corsa è finita",
-    "completata": "Hai conquistato la cima!",
-    "gradiniVinti": "Gradini vinti: {n}",
-    "ricomincia": "Nuova corsa",
-    "carta": "Nuova carta",
-    "rinforzo": "Rinforzo"
+    "giocaClassificata": "Classificata",
+    "iniziaBasi": "Gioca la classificata",
+    "sceltaTitolo": "Scegli il mazzo per la classificata",
+    "altra": "Un'altra classificata",
+    "serveAccountBreve": "Per la classificata serve un account."
   },
   "meta": {
     "motto": "gioco di carte anime",
@@ -1115,28 +1113,28 @@
     },
     "ranked": {
       "titolo": "Classificata: leghe da Bronzo a Campione",
-      "descrizione": "Draft nuovo a ogni partita: conta la bravura, non la collezione. Scala sei leghe e la classifica.",
+      "descrizione": "Il tuo mazzo del Duello a basi contro quelli degli altri giocatori: scala sei leghe e la classifica.",
       "h1": "Classificata",
       "og": "Classificata a leghe",
       "guida": {
         "titolo": "Come funziona la classificata",
         "paragrafi": [
-          "Nella classificata ogni partita parte da un draft nuovo: tutti scelgono tra le stesse mani, quindi la collezione non dà vantaggi. Affronti il mazzo costruito da un altro giocatore del tuo livello.",
+          "Nella classificata giochi il Duello a basi con un tuo mazzo da 14 carte. Affronti il mazzo di un altro giocatore del tuo livello, mosso dalla CPU; se non ce n'è nessuno vicino, uno sfidante con un mazzo pronto.",
           "Dopo cinque partite di piazzamento entri in una lega: Bronzo, Argento, Oro, Platino, Diamante, fino a Campione, ognuna divisa in gradini. Vincere fa salire, perdere fa scendere.",
           "Ogni settimana ci sono obiettivi di partite giocate che danno Kiri, e una classifica dei giocatori. Le classificate sono riservate a chi ha un account: si crea dal profilo in pochi secondi."
         ]
       }
     },
     "scala": {
-      "titolo": "La Scala: roguelike di duelli di carte anime",
-      "descrizione": "Dodici gradini, avversari sempre più forti: dopo ogni vittoria scegli una carta nuova o un rinforzo. Quanto in alto arrivi?",
+      "titolo": "La Scala: roguelike del Duello a basi",
+      "descrizione": "Dodici gradini col tuo mazzo a basi, avversari sempre più forti: dopo ogni vittoria potenzi una tua carta. Quanto in alto arrivi?",
       "h1": "La Scala",
-      "og": "La Scala: roguelike di duelli",
+      "og": "La Scala: roguelike del Duello a basi",
       "guida": {
         "titolo": "Come funziona la Scala",
         "paragrafi": [
-          "La Scala è una corsa a duelli: parti con un mazzo di otto carte scelte a draft e sali fino a dodici gradini, uno per avversario.",
-          "Dopo ogni vittoria scegli un premio tra tre: una carta nuova da aggiungere al mazzo oppure un rinforzo che dà più potenza a una carta che hai già.",
+          "La Scala è una corsa del Duello a basi: scegli uno dei tuoi mazzi da 14 carte e sali fino a dodici gradini, uno per avversario.",
+          "Dopo ogni vittoria scegli un potenziamento tra tre: più Vita, più Attacco o più Difesa per una tua carta, solo per quella corsa.",
           "Gli avversari crescono a ogni gradino e ogni quattro c'è un boss. Alla prima sconfitta la corsa finisce e incassi esperienza e Kiri in base a quanto sei salito."
         ]
       }

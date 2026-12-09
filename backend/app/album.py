@@ -2,7 +2,7 @@
 
 L'album mostra tutte le carte e quali si possiedono (la collezione del profilo). Un mazzo personale
 è di 8 carte possedute, con dei tetti perché la collezione non decida da sola le partite: al più 2
-leggendarie, 4 tra epiche e leggendarie, costo totale limitato. Il ranked usa sempre il draft.
+leggendarie, 4 tra epiche e leggendarie, costo totale limitato.
 """
 
 from fastapi import APIRouter, HTTPException

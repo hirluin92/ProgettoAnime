@@ -21,6 +21,7 @@ from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
 from app.duello.schede_basi2 import FORME2, carta2_da_catalogo, forme2
 from app.duello_api import _tutte
 from app.engine.models import Model
+from app.esiti_basi import RankedEsito, ScalaEsito
 
 router = APIRouter(prefix="/api/basi")
 RUN_TTL = 2 * 3600
@@ -364,6 +365,13 @@ class PartitaBasi:
     rng: random.Random
     codice: str = ""  # codice del registro (milestone 71)
     registro: dict[str, Any] = field(default_factory=dict)
+    # milestone 80: partita della Classificata (info avversario e MMR) o di una corsa della Scala
+    profile_id: str | None = None
+    mazzo: list[str] = field(default_factory=list)
+    ranked: dict[str, Any] | None = None
+    ranked_esito: RankedEsito | None = None
+    scala: str | None = None
+    scala_esito: ScalaEsito | None = None
     lock: threading.Lock = field(default_factory=threading.Lock)
     creata: float = field(default_factory=time.time)
 
@@ -400,6 +408,8 @@ class TurnoBasiOut(Model):
     stato: StatoBasiView
     finita: bool
     vinto: bool | None
+    ranked: RankedEsito | None = None  # Classificata: punti e lega dopo la partita
+    scala: ScalaEsito | None = None  # Scala: esito del gradino e potenziamenti da scegliere
 
 
 @router.get("/mazzi")
@@ -429,17 +439,36 @@ def start(body: StartBasiIn) -> BasiState:
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
     suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
-    forme = [forme_per(mio, body.forme), forme_a_caso(suo, rng)]
+    p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng)
+    return stato_di(p, MAZZI_PRONTI_BASI[cpu][0])
+
+
+def crea_partita(
+    seed: int,
+    mio: list[B.Carta2],
+    suo: list[B.Carta2],
+    forme_mie: dict[str, str],
+    livello: str,
+    nomi: list[str],
+    rng: random.Random,
+    **campi: Any,
+) -> PartitaBasi:
+    """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro."""
+    forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
     stato = B.nuovo(seed, mio, suo, forme=forme)
     _pulisci()
-    extra = {"livello": body.livello, "mazzi_nomi": [scelta, cpu]}
+    extra = {"livello": livello, "mazzi_nomi": nomi}
     registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
-    p = PartitaBasi(secrets.token_urlsafe(9), stato, body.livello, rng,
-                    basi_registro.nuovo_codice(), registro)  # fmt: skip
+    p = PartitaBasi(secrets.token_urlsafe(9), stato, livello, rng,
+                    basi_registro.nuovo_codice(), registro, **campi)  # fmt: skip
     basi_registro.salva(p.codice, registro)
     PARTITE[p.id] = p
-    return BasiState(id=p.id, livello=p.livello, stato=vista_basi(stato, 0),
-                     mazzo_cpu=MAZZI_PRONTI_BASI[cpu][0], codice=p.codice)  # fmt: skip
+    return p
+
+
+def stato_di(p: PartitaBasi, rivale: str) -> BasiState:
+    return BasiState(id=p.id, livello=p.livello, stato=vista_basi(p.stato, 0), mazzo_cpu=rivale,
+                     codice=p.codice)  # fmt: skip
 
 
 def _partita(pid: str) -> PartitaBasi:
@@ -479,8 +508,26 @@ def turno(pid: str, body: PianoIn) -> TurnoBasiOut:
             REG.aggiungi_turno(p.registro, mio, cpu, s)
             basi_registro.salva(p.codice, p.registro)
         vinto = None if not s.finita or s.vincitore is None else s.vincitore == 0
+        if s.finita:
+            _chiudi(p, vinto)
         return TurnoBasiOut(id=p.id, eventi=eventi_basi(ev, 0, carte), stato=vista_basi(s, 0),
-                            finita=s.finita, vinto=vinto)  # fmt: skip
+                            finita=s.finita, vinto=vinto, ranked=p.ranked_esito,
+                            scala=p.scala_esito)  # fmt: skip
+
+
+def _chiudi(p: PartitaBasi, vinto: bool | None) -> None:
+    """Fine partita: punti della Classificata o gradino della Scala (una volta sola)."""
+    if p.ranked and p.profile_id and p.ranked_esito is None:
+        from app.ranked import chiudi
+
+        p.ranked_esito = chiudi(p.profile_id, vinto, p.mazzo, p.ranked)
+    if p.scala and p.scala_esito is None:
+        from app.scala_basi import chiudi as chiudi_scala
+
+        try:
+            p.scala_esito = chiudi_scala(p.scala, vinto)
+        except HTTPException:  # corsa scaduta: la partita resta valida, senza esito
+            p.scala = None
 
 
 # ---------- registro e segnalazioni (milestone 71) ----------

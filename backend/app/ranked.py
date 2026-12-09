@@ -1,31 +1,26 @@
-"""Partite classificate (ranked): leghe, MMR, piazzamento, fantasmi e obiettivi settimanali.
+"""Partite classificate (ranked) del Duello a basi: leghe, MMR, piazzamento, fantasmi, settimana.
 
-Vale solo la bravura: ogni partita parte da un draft nuovo (mani identiche per tutti a pari seme).
-L'avversario è il mazzo (da draft) di un altro giocatore di livello simile, guidato dalla CPU: un
-«fantasma». Se non ce n'è nessuno vicino, uno sfidante generato. Serve un account (nome utente).
+Dalla milestone 80 si gioca col proprio mazzo a basi da 14 carte (punti e classifica ripartiti da
+zero con la migrazione `c8e0a2b4d6f8`). L'avversario è il mazzo a basi di un altro giocatore di
+livello simile, guidato dalla CPU: un «fantasma». Se non ce n'è nessuno vicino, uno sfidante con
+un mazzo pronto. Serve un account (nome utente).
 """
 
 import random
 import secrets
-import time
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 from sqlalchemy import select
 
+from app.basi_api import BasiState, carte_di, crea_partita, stato_di
 from app.db.models import ProfileRow, RankedGhost, RankedSettimana
 from app.db.session import session_scope
-from app.duello.carte import Carta
-from app.duello_api import (
-    DuelloState,
-    PickIn,
-    _tutte,
-    _valida_draft,
-    mazzo_bilanciato,
-    vista_stato,
-)
+from app.duello import basi2 as B
+from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
 from app.engine.models import Model
+from app.esiti_basi import RankedEsito
 from app.profilo import UUID_RE
 from app.tempo import adesso_italia
 
@@ -39,7 +34,6 @@ MAX_FANTASMI = 6  # per profilo (i più recenti)
 RAGGIO_FANTASMA = 250
 SOGLIE_SETTIMANA = {5: 100, 10: 150, 15: 250}  # partite → crediti
 TOP = 20
-RUN_TTL = 2 * 3600
 
 LEGHE = ("Bronzo", "Argento", "Oro", "Platino", "Diamante", "Campione")
 DIVISIONI = ("IV", "III", "II", "I")
@@ -72,7 +66,8 @@ def settimana_di(giorno: datetime | None = None) -> str:
 
 
 def livello_cpu(mmr_avv: int) -> str:
-    return "difficile" if mmr_avv >= 1300 else "normale"
+    """La CPU ragiona sempre al meglio («normale» del Duello a basi), tranne in Bronzo."""
+    return "normale" if mmr_avv >= 800 else "facile"
 
 
 # ---------- modelli ----------
@@ -112,47 +107,14 @@ class RankedStato(Model):
     serve_account: bool
 
 
+class RankedStartIn(Model):
+    indice: int = Field(default=0, ge=0, le=9)  # quale dei propri mazzi a basi
+    forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
+
+
 class RankedStart(Model):
-    ranked_id: str
-    seed: int
     avversario: AvversarioView
-
-
-class IniziaIn(Model):
-    picks: list[PickIn] = Field(min_length=8, max_length=8)
-
-
-class RankedEsito(Model):
-    mmr_prima: int
-    mmr_dopo: int
-    lega_prima: str
-    divisione_prima: str | None
-    lega_dopo: str
-    divisione_dopo: str | None
-    promosso: bool
-    retrocesso: bool
-    in_piazzamento: bool
-    avversario: str
-
-
-# ---------- sessioni ----------
-class Sessione:
-    def __init__(self, pid: str, seed: int, opp: AvversarioView, mazzo_opp: list[Carta]) -> None:
-        self.pid = pid
-        self.seed = seed
-        self.opp = opp
-        self.mazzo_opp = mazzo_opp
-        self.creata = time.time()
-        self.usata = False
-
-
-SESSIONI: dict[str, Sessione] = {}
-
-
-def _pulisci() -> None:
-    t = time.time()
-    for k in [k for k, x in SESSIONI.items() if t - x.creata > RUN_TTL]:
-        SESSIONI.pop(k, None)
+    partita: BasiState
 
 
 def _avv_view(nome: str, mmr: int, fantasma: bool) -> AvversarioView:
@@ -160,9 +122,10 @@ def _avv_view(nome: str, mmr: int, fantasma: bool) -> AvversarioView:
     return AvversarioView(nome=nome, mmr=mmr, lega=lega, divisione=div, fantasma=fantasma)
 
 
-def scegli_avversario(pid: str, mmr: int, seed: int) -> tuple[AvversarioView, list[Carta]]:
+def scegli_avversario(pid: str, mmr: int, seed: int) -> tuple[AvversarioView, list[B.Carta2]]:
     """Un fantasma di livello simile (di un altro giocatore) o, in mancanza, uno sfidante."""
-    tutte = _tutte()
+    from app.mazzi_basi_api import giocabile
+
     with session_scope() as s:
         g = s.scalars(
             select(RankedGhost)
@@ -176,11 +139,13 @@ def scegli_avversario(pid: str, mmr: int, seed: int) -> tuple[AvversarioView, li
         ).all()
         if g:
             ghost = random.Random(f"ghost:{seed}").choice(list(g))
-            if all(c in tutte for c in ghost.mazzo):
-                return _avv_view(ghost.name, ghost.mmr, True), [tutte[c][0] for c in ghost.mazzo]
-    # nessun fantasma: sfidante generato, con livello vicino al tuo
-    deck = mazzo_bilanciato(seed + 7)
-    return _avv_view("Sfidante", max(MMR_INIZIALE - 100, mmr), False), deck
+            ids = list(ghost.mazzo)
+            if len(ids) == B.MAZZO and all(giocabile(c) for c in ids):
+                return _avv_view(ghost.name, ghost.mmr, True), carte_di(ids)
+    # nessun fantasma: uno sfidante con un mazzo pronto, con livello vicino al tuo
+    k = random.Random(f"sfidante:{seed}").choice(ORDINE_MAZZI_BASI)
+    nome, ids = MAZZI_PRONTI_BASI[k]
+    return _avv_view(f"Sfidante · {nome}", max(MMR_INIZIALE - 100, mmr), False), carte_di(ids)
 
 
 def _stato(pid: str) -> RankedStato:
@@ -235,10 +200,12 @@ def stato(profile_id: str) -> RankedStato:
 
 
 @router.post("/{profile_id}/start")
-def start(profile_id: str) -> RankedStart:
+def start(profile_id: str, body: RankedStartIn) -> RankedStart:
+    """Inizia subito la partita col proprio mazzo; poi si gioca con /api/basi/{id}/turno."""
+    from app.mazzi_basi_api import mazzo_basi_di
+
     if not UUID_RE.match(profile_id):
         raise HTTPException(422, "id profilo non valido")
-    _pulisci()
     with session_scope() as s:
         row = s.get(ProfileRow, profile_id)
         if row is None:
@@ -247,51 +214,28 @@ def start(profile_id: str) -> RankedStart:
             raise HTTPException(
                 403, "per giocare classificate serve un account: registrati dal profilo"
             )
-        mmr = row.mmr
-    seed = random.randint(1, 2**31 - 1)
-    avv, mazzo = scegli_avversario(profile_id, mmr, seed)
-    rid = secrets.token_urlsafe(9)
-    SESSIONI[rid] = Sessione(profile_id, seed, avv, mazzo)
-    return RankedStart(ranked_id=rid, seed=seed, avversario=avv)
-
-
-@router.post("/partita/{ranked_id}/inizia")
-def inizia(ranked_id: str, body: IniziaIn) -> DuelloState:
-    from app.duello.motore import nuovo
-    from app.duello_api import PARTITE, Partita, _legami
-
-    ses = SESSIONI.get(ranked_id)
-    if ses is None or ses.usata:
-        raise HTTPException(404, "partita classificata non trovata o già iniziata")
-    mazzo = _valida_draft(ses.seed, body.picks)
-    ses.usata = True  # (impostato subito: due richieste insieme non creano due partite)
-    leg, riv = _legami()
-    stato = nuovo(ses.seed, mazzo, ses.mazzo_opp, leg, riv)
+    _, mio = mazzo_basi_di(profile_id, body.indice)
+    seed = secrets.randbelow(2**31)
     with session_scope() as s:
-        row = s.get(ProfileRow, ses.pid, with_for_update=True)
-        mmr = row.mmr if row else MMR_INIZIALE
-        prov = 0
-        if row is not None:
-            # chi abbandona una partita persa non deve restare impunito: la sconfitta si registra
-            # subito e a fine partita si corregge con il risultato vero
-            prov = nuovo_mmr(row.mmr, ses.opp.mmr, 0.0, row.ranked_partite) - row.mmr
-            row.mmr += prov
-            row.ranked_partite += 1
-    p = Partita(
-        id=secrets.token_urlsafe(9),
-        stato=stato,
-        livello=livello_cpu(ses.opp.mmr),
-        rng=random.Random(f"cpu:{ses.seed}"),
-        mazzo=mazzo,
-        profile_id=ses.pid,
-        personale=True,  # niente ELO «contro CPU»: qui conta l'MMR
-        ranked={"rid": ranked_id, "opp": ses.opp.model_dump(), "mmr": mmr, "prov": prov},
-    )
-    PARTITE[p.id] = p
-    return DuelloState(id=p.id, livello=p.livello, stato=vista_stato(stato))
+        row = s.get(ProfileRow, profile_id, with_for_update=True)
+        assert row is not None
+        avv, suo = scegli_avversario(profile_id, row.mmr, seed)
+        # chi abbandona una partita persa non deve restare impunito: la sconfitta si registra
+        # subito e a fine partita si corregge con il risultato vero
+        mmr = row.mmr
+        prov = nuovo_mmr(row.mmr, avv.mmr, 0.0, row.ranked_partite) - row.mmr
+        row.mmr += prov
+        row.ranked_partite += 1
+    info = {"opp": avv.model_dump(), "mmr": mmr, "prov": prov}
+    p = crea_partita(
+        seed, mio, suo, body.forme, livello_cpu(avv.mmr), ["classificata", avv.nome],
+        random.Random(f"ranked:{seed}"), profile_id=profile_id, mazzo=[c.id for c in mio],
+        ranked=info,
+    )  # fmt: skip
+    return RankedStart(avversario=avv, partita=stato_di(p, avv.nome))
 
 
-def chiudi(profile_id: str, vinto: bool | None, mazzo: list[Carta], info: dict) -> RankedEsito:  # type: ignore[type-arg]
+def chiudi(profile_id: str, vinto: bool | None, mazzo: list[str], info: dict) -> RankedEsito:  # type: ignore[type-arg]
     """Applica il risultato di una partita classificata: MMR, settimana e fantasma."""
     opp = AvversarioView(**info["opp"])
     esito = 0.5 if vinto is None else (1.0 if vinto else 0.0)
@@ -318,11 +262,7 @@ def chiudi(profile_id: str, vinto: bool | None, mazzo: list[Carta], info: dict) 
         else:
             w.partite += 1
         # il mazzo diventa un fantasma per gli altri (si tengono i più recenti)
-        s.add(
-            RankedGhost(
-                profile_id=profile_id, name=row.name, mmr=row.mmr, mazzo=[c.id for c in mazzo]
-            )
-        )
+        s.add(RankedGhost(profile_id=profile_id, name=row.name, mmr=row.mmr, mazzo=list(mazzo)))
         s.flush()
         vecchi = s.scalars(
             select(RankedGhost)
