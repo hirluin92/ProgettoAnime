@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("il Duello: regole, draft di 8 carte, 6 turni contro la CPU e risultato", async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto("/duello");
+  await page.goto("/duello/draft");
   await expect(page.getByTestId("duello-regole")).toBeVisible();
   await page.getByTestId("duello-capito").click();
 
@@ -45,7 +45,7 @@ test("rompicapo del giorno: mazzo uguale per tutti, partita, stelle e classifica
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.goto("/duello");
+  await page.goto("/duello/draft");
   await page.getByTestId("duello-capito").click();
   await expect(page.getByTestId("duello-costo")).toHaveCount(0); // nessuna carta scelta ancora
   await page.getByTestId("duello-offerta").first().click();
@@ -71,7 +71,7 @@ test("rivincita: stessa partita di prima, e gli eventi anonimi partono solo con 
   page.on("request", (r) => {
     if (r.url().endsWith("/api/eventi") && r.method() === "POST") eventi.push(r.postData() ?? "");
   });
-  await page.goto("/duello");
+  await page.goto("/duello/draft");
   await page.getByTestId("duello-capito").click();
   for (let i = 0; i < 8; i++) await page.getByTestId("duello-offerta").first().click();
   await page.getByRole("button", { name: "Facile" }).click();
@@ -103,7 +103,7 @@ test("senza consenso non parte nessun evento anonimo", async ({ page }) => {
   page.on("request", (r) => {
     if (r.url().endsWith("/api/eventi")) inviati++;
   });
-  await page.goto("/duello");
+  await page.goto("/duello/draft");
   await page.getByTestId("duello-capito").click();
   await page.goto("/");
   await page.waitForTimeout(2500);

@@ -125,6 +125,24 @@ export interface PianoBasi {
   ordini: OrdineBasi[];
 }
 
+/** Un mazzo a basi del profilo (milestone 78): 14 carte possedute; `errori` vuoto = giocabile. */
+export interface MazzoMioBasi {
+  nome: string;
+  carte: string[];
+  errori: string[];
+  campioni: CampioneBasi[];
+}
+
+export interface MieiBasi {
+  /** le carte possedute che si possono mettere in un mazzo */
+  carte: CartaBasi[];
+  mazzi: MazzoMioBasi[];
+  /** il mazzo pronto già avuto in regalo (null: si può ancora scegliere) */
+  regalo: string | null;
+  mazzo: number;
+  max_mazzi: number;
+}
+
 export interface MazzoBasi {
   id: string;
   nome: string;

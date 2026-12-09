@@ -2,12 +2,9 @@
 
 from fastapi.testclient import TestClient
 
-from app.db.models import ProfileRow
-from app.db.session import session_scope
 from app.duello import basi2 as B
-from app.duello.mazzi_basi import CAMPIONI_BASI, MAZZI_PRONTI_BASI
+from app.duello.mazzi_basi import CAMPIONI_BASI
 from app.main import app
-from tests.test_album import economiche, profilo_con
 
 client = TestClient(app)
 
@@ -87,19 +84,3 @@ def test_eventi_dal_punto_di_vista_di_chi_guarda() -> None:
     o = client.post(f"/api/basi/{g['id']}/turno", json=piano).json()
     mie = [e for e in o["eventi"] if e["t"] == "schiera" and e["lato"] == 0]
     assert mie and mie[0]["carta"] == carta["id"] and mie[0]["carta_view"]["nome"]
-
-
-def test_mazzo_personale_completato_a_dodici(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    carte = economiche(14)
-    pid = profilo_con(carte, tmp_path, "basi.db")
-    with session_scope() as s:
-        s.get(ProfileRow, pid).mazzi = [{"nome": "Mio", "carte": carte[:8]}]  # type: ignore[union-attr]
-    body = {"mazzo": "personale", "indice": 0, "profile_id": pid, "seed": 3}
-    r = client.post("/api/basi/start", json=body)
-    assert r.status_code == 200, r.text
-    assert r.json()["mazzo_cpu"] in [n for n, _ in MAZZI_PRONTI_BASI.values()]
-    pochi = profilo_con(carte[:9], tmp_path, "basi2.db")
-    with session_scope() as s:
-        s.get(ProfileRow, pochi).mazzi = [{"nome": "Mio", "carte": carte[:8]}]  # type: ignore[union-attr]
-    r = client.post("/api/basi/start", json={"mazzo": "personale", "profile_id": pochi})
-    assert r.status_code == 422 and "14" in r.json()["detail"]

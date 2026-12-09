@@ -24,6 +24,7 @@ from app.engine.models import Character, MatchResult, Team
 from app.engine.simulate import simulate
 from app.eventi import router as eventi_router
 from app.limite import LimiteRichieste
+from app.mazzi_basi_api import router as mazzi_basi_router
 from app.pacchetti import router as pacchetti_router
 from app.profilo import router as profilo_router
 from app.quick import router as quick_router
@@ -75,6 +76,7 @@ app.include_router(profilo_router)
 app.include_router(scala_router)
 app.include_router(duello_router)
 app.include_router(basi_router)
+app.include_router(mazzi_basi_router)
 app.include_router(account_router)
 app.include_router(quiz_router)
 app.include_router(album_router)
