@@ -1,3 +1,5 @@
+import type { Premio } from "@/lib/profile";
+import type { RankedEsito } from "@/lib/ranked";
 /** Duello a basi (milestone 62): tipi delle viste e logica del piano del turno (pura, testata). */
 import it from "@/i18n/it.json";
 
@@ -165,6 +167,44 @@ export interface TurnoBasiOut {
   stato: StatoBasi;
   finita: boolean;
   vinto: boolean | null;
+  /** Classificata: punti e lega dopo la partita (milestone 80) */
+  ranked?: RankedEsito | null;
+  /** Scala: esito del gradino e potenziamenti da scegliere */
+  scala?: ScalaEsito | null;
+}
+
+// Scala del Duello a basi (specchio di backend/app/scala_basi.py ed esiti_basi.py)
+export interface PotenziamentoBasi {
+  tipo: "vita" | "attacco" | "difesa";
+  carta_id: string;
+  carta_nome: string;
+  quanto: number;
+  testo: string;
+}
+export interface ScalaEsito {
+  gradino: number;
+  vinto: boolean | null;
+  finita: boolean;
+  completata: boolean;
+  vinti: number;
+  offerte: PotenziamentoBasi[];
+  premio: Premio | null;
+}
+export interface RunBasi {
+  run_id: string;
+  nome_mazzo: string;
+  gradino: number;
+  max_gradini: number;
+  vinti: number;
+  finita: boolean;
+  boss: boolean;
+  rivale: string;
+  vita_rivale: number;
+  attacco_rivale: number;
+  mazzo: CartaBasi[];
+  potenziate: Record<string, string>;
+  offerte: PotenziamentoBasi[];
+  premio: Premio | null;
 }
 
 export const PIANO_VUOTO: PianoBasi = { schiera: [], ordini: [] };

@@ -128,3 +128,17 @@ export async function scegliVoce(page: Page, nome: string, voci = page.getByTest
     );
   }
 }
+
+/** Duello a basi: conferma turni vuoti finché la partita non finisce (la CPU di solito vince). */
+export async function finisciPartitaBasi(page: Page) {
+  const esito = page.getByTestId("basi-esito");
+  const pronto = page.getByTestId("basi-conferma").and(page.locator(":enabled"));
+  for (let t = 0; t < 14 && !(await esito.isVisible().catch(() => false)); t++) {
+    await expect(pronto.or(esito)).toBeVisible({ timeout: 30_000 });
+    if (await esito.isVisible()) break;
+    await pronto.click();
+    const avviso = page.getByTestId("basi-avviso-conferma");
+    if (await avviso.isVisible().catch(() => false)) await avviso.click();
+  }
+  await expect(esito).toBeVisible({ timeout: 30_000 });
+}

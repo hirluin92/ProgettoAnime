@@ -27,8 +27,6 @@ import {
 } from "@/lib/duello";
 import { invia, traccia } from "@/lib/eventi";
 import { getProfileId, useProfile } from "@/lib/profile";
-import { nomeLega, type RankedStart } from "@/lib/ranked";
-import type { RunView } from "@/lib/scalaDuelli";
 import Link from "next/link";
 import DuelloBoard, { fmt } from "./DuelloBoard";
 import DuelloCard, { DuelloTile } from "./DuelloCard";
@@ -103,15 +101,7 @@ function ClassificaGiorno({ righe }: { righe: GiornoRiga[] }) {
   );
 }
 
-export default function DuelloGame({
-  giorno = false,
-  ranked = false,
-  scala = false,
-}: {
-  giorno?: boolean;
-  ranked?: boolean;
-  scala?: boolean;
-}) {
+export default function DuelloGame({ giorno = false }: { giorno?: boolean }) {
   const [fase, setFase] = useState<Fase>("draft");
   const [draft, setDraft] = useState<DraftDuello | null>(null);
   const [h, setH] = useState(0);
@@ -133,9 +123,6 @@ export default function DuelloGame({
   const [mazziProfilo, setMazziProfilo] = useState<string[]>([]);
   const [usaMazzo, setUsaMazzo] = useState(false);
   const [mazzoSel, setMazzoSel] = useState(0);
-  const [rk, setRk] = useState<RankedStart | null>(null);
-  const caricamento = useRef(0);
-  const [run, setRun] = useState<RunView | null>(null);
   const [info, setInfo] = useState<GiornoInfo | null>(null);
   const [nome, setNome] = useState("");
   const [esitoGiorno, setEsitoGiorno] = useState<GiornoEsito | null>(null);
@@ -149,30 +136,19 @@ export default function DuelloGame({
     setStato(null);
     setEsito(null);
     setEsitoGiorno(null);
-    setRun(null);
     setFase(window.localStorage.getItem(TUTORIAL_KEY) || giorno ? "draft" : "regole");
     if (giorno) {
       setInfo(await api<GiornoInfo>("/api/duello/giorno/info"));
       return;
     }
-    if (ranked) {
-      // in sviluppo l'effetto parte due volte: vale solo l'ultimo caricamento, con seme e mani coerenti
-      const mio = ++caricamento.current;
-      const st = await api<RankedStart>(`/api/ranked/${getProfileId()}/start`, { method: "POST" });
-      const d = await api<DraftDuello>(`/api/duello/draft?seed=${st.seed}`);
-      if (mio !== caricamento.current) return;
-      setRk(st);
-      setDraft(d);
-      return;
-    }
     setDraft(await api<DraftDuello>("/api/duello/draft"));
-  }, [giorno, ranked]);
+  }, [giorno]);
   useEffect(() => {
     carica().catch((e: Error) => setError(e.message));
   }, [carica]);
 
   // statistiche anonime (solo con il consenso ai cookie): inizio, fine e abbandono delle partite
-  const modo = ranked ? "ranked" : scala ? "scala" : giorno ? "giorno" : "duello";
+  const modo = giorno ? "giorno" : "duello";
   const partitaId = partita?.id;
   const livelloPartita = partita?.livello;
   useEffect(() => {
@@ -222,19 +198,7 @@ export default function DuelloGame({
       </main>
     );
   if (giorno ? !info : !draft)
-    return (
-      <Caricamento
-        titolo={
-          giorno
-            ? it.seo.giorno.h1
-            : scala
-              ? it.seo.scala.h1
-              : ranked
-                ? it.seo.ranked.h1
-                : it.seo.duello.h1
-        }
-      />
-    );
+    return <Caricamento titolo={giorno ? it.seo.giorno.h1 : it.seo.duello.h1} />;
 
   if (fase === "regole")
     return (
@@ -321,65 +285,6 @@ export default function DuelloGame({
       </main>
     );
   }
-  // ---------- La Scala: tra un duello e l'altro ----------
-  if (scala && run && (!partita || !stato)) {
-    const combatti = async () => {
-      setBusy(true);
-      try {
-        const g = await api<DuelloState>(`/api/scala-duelli/${run.run_id}/gioca`, {
-          method: "POST",
-        });
-        setPartita(g);
-        setStato(g.stato);
-        setEsito(null);
-        setFase("gioco");
-      } catch (e) {
-        err(e);
-      } finally {
-        setBusy(false);
-      }
-    };
-    const av = run.avversario;
-    return (
-      <main className="mx-auto max-w-7xl space-y-5 p-4 pt-6" data-testid="scala-hub">
-        <header className="testata space-y-1">
-          <span className="eyebrow">{it.scalaD.titolo}</span>
-          <h1 className="text-4xl sm:text-5xl" data-testid="scala-gradino">
-            {fmt(it.scalaD.gradino, { n: run.gradino, tot: run.max_gradini })}
-            {av.boss && <span className="ml-3 text-[#c22417]">{it.scalaD.boss}</span>}
-          </h1>
-          <p className="text-sm muted">
-            {fmt(it.scalaD.avversario, { liv: av.livello, b: av.bonus })}
-          </p>
-        </header>
-        <section className="space-y-2">
-          <h2 className="eyebrow">
-            {fmt(it.scalaD.tuoMazzo, { n: run.mazzo.length, max: run.max_mazzo })}
-          </h2>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">
-            {run.mazzo.map((c) => (
-              <DuelloTile key={c.id} carta={c} potenza={c.potenza} />
-            ))}
-          </div>
-          <h2 className="eyebrow pt-2">{it.duello.mazzoCpu}</h2>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-            {av.mazzo.map((c) => (
-              <DuelloTile key={c.id} carta={c} potenza={c.potenza} tinta="cpu" />
-            ))}
-          </div>
-        </section>
-        <button
-          className="btn btn-primary min-h-14 w-full text-xl"
-          disabled={busy}
-          onClick={() => void combatti()}
-          data-testid="scala-combatti"
-        >
-          {it.scalaD.combatti}
-        </button>
-      </main>
-    );
-  }
-
   // ---------- draft ----------
   if (fase === "draft" || !partita || !stato) {
     if (!draft) return null;
@@ -393,28 +298,15 @@ export default function DuelloGame({
     const inizia = async () => {
       setBusy(true);
       try {
-        if (scala) {
-          const r = await api<RunView>("/api/scala-duelli/start", {
-            method: "POST",
-            body: JSON.stringify({ seed: draft.seed, picks, profile_id: getProfileId() }),
-          });
-          setRun(r);
-          return;
-        }
-        const g = rk
-          ? await api<DuelloState>(`/api/ranked/partita/${rk.ranked_id}/inizia`, {
-              method: "POST",
-              body: JSON.stringify({ picks }),
-            })
-          : await api<DuelloState>("/api/duello/start", {
-              method: "POST",
-              body: JSON.stringify({
-                seed: draft.seed,
-                picks,
-                livello,
-                profile_id: getProfileId(),
-              }),
-            });
+        const g = await api<DuelloState>("/api/duello/start", {
+          method: "POST",
+          body: JSON.stringify({
+            seed: draft.seed,
+            picks,
+            livello,
+            profile_id: getProfileId(),
+          }),
+        });
         setPartita(g);
         setStato(g.stato);
         setFase("gioco");
@@ -427,28 +319,15 @@ export default function DuelloGame({
     return (
       <main className="mx-auto max-w-7xl space-y-5 p-4 pt-6" data-testid="duello-draft">
         <header className="testata space-y-1">
-          <span className="eyebrow">
-            {scala ? it.scalaD.titolo : ranked ? it.ranked.titolo : it.duello.titolo}
-          </span>
+          <span className="eyebrow">{it.duello.titolo}</span>
           <h1 className="text-4xl sm:text-5xl">
             {pronto ? it.duello.mazzoPronto : it.duello.scegli}
           </h1>
           <p className="text-[0.95rem] font-medium muted">{it.duello.sottotitolo}</p>
-          {rk && (
-            <p className="chip border-black bg-carta text-nero" data-testid="ranked-avversario">
-              {fmt(it.ranked.avversario, {
-                nome: rk.avversario.nome,
-                lega: nomeLega(rk.avversario.lega, rk.avversario.divisione),
-              })}{" "}
-              · {rk.avversario.fantasma ? it.ranked.fantasma : it.ranked.sfidante}
-            </p>
-          )}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-sm">
-            {!ranked && !scala && (
-              <Link href="/ranked" className="chip text-cyan-200">
-                <Icon name="swords" /> {it.ranked.giocaClassificata}
-              </Link>
-            )}
+            <Link href="/ranked" className="chip text-cyan-200">
+              <Icon name="swords" /> {it.ranked.giocaClassificata}
+            </Link>
             <Link href="/duello/giorno" className="chip text-amber-200" data-testid="link-giorno">
               <Icon name="star" /> {it.duello.giornoLink}
             </Link>
@@ -459,7 +338,7 @@ export default function DuelloGame({
             )}
           </div>
         </header>
-        {!ranked && !scala && mazziProfilo.length > 0 && picks.length === 0 && (
+        {mazziProfilo.length > 0 && picks.length === 0 && (
           <div className="flex flex-wrap gap-2" data-testid="duello-tab">
             <button className="btn" aria-pressed={!usaMazzo} onClick={() => setUsaMazzo(false)}>
               {it.album.draftTab}
@@ -602,7 +481,7 @@ export default function DuelloGame({
         )}
         {pronto && (
           <section className="panel-vivo space-y-4 p-5">
-            <div className={`space-y-2 ${ranked || scala ? "hidden" : ""}`}>
+            <div className="space-y-2">
               <span className="eyebrow">{it.duello.livello}</span>
               <div className="flex gap-2">
                 {LIVELLI.map((l) => (
@@ -670,7 +549,7 @@ export default function DuelloGame({
   };
 
   // rivincita: stesso mazzo, stessa arena e stesso avversario (non cambia l'ELO)
-  const puoRivincita = !giorno && !ranked && !scala && !!draft && picks.length === draft.mazzo;
+  const puoRivincita = !giorno && !!draft && picks.length === draft.mazzo;
   const rivincita = async () => {
     if (!draft || busy) return;
     traccia("rivincita", { modo, dopo: nomeEsito(esito?.vinto ?? null) });
@@ -795,93 +674,6 @@ export default function DuelloGame({
                 <ClassificaGiorno righe={esitoGiorno.classifica} />
               </div>
             )}
-            {esito.scala && (
-              <div className="panel panel-solido space-y-3 p-4 text-left" data-testid="scala-esito">
-                <p className="text-center font-bold">
-                  {esito.scala.finita
-                    ? esito.scala.completata
-                      ? it.scalaD.completata
-                      : it.scalaD.fine
-                    : it.scalaD.vintoGradino}{" "}
-                  · {fmt(it.scalaD.gradiniVinti, { n: esito.scala.vinti })}
-                </p>
-                {!esito.scala.finita && (
-                  <>
-                    <h3 className="eyebrow text-center">{it.scalaD.scegliPremio}</h3>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      {esito.scala.offerte.map((o, i) => (
-                        <div key={i} className="space-y-2 text-center">
-                          <p className="text-xs font-extrabold uppercase tracking-widest text-cyan-200">
-                            {o.tipo === "carta" ? it.scalaD.carta : it.scalaD.rinforzo}
-                          </p>
-                          <DuelloCard carta={o.carta} />
-                          <p className="text-xs">{o.testo}</p>
-                          <button
-                            className="btn btn-primary w-full"
-                            disabled={busy}
-                            data-testid={`scala-offerta-${i}`}
-                            onClick={async () => {
-                              setBusy(true);
-                              try {
-                                const r = await api<RunView>(
-                                  `/api/scala-duelli/${run?.run_id}/scegli`,
-                                  { method: "POST", body: JSON.stringify({ indice: i }) },
-                                );
-                                setRun(r);
-                                setPartita(null);
-                                setStato(null);
-                                setEsito(null);
-                              } catch (e) {
-                                err(e);
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                          >
-                            {it.scalaD.scegli}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {esito.scala.finita && esito.scala.premio && (
-                  <PremioPanel premio={esito.scala.premio} />
-                )}
-              </div>
-            )}
-            {esito.ranked && (
-              <div
-                className="panel panel-solido space-y-1 p-4 text-left"
-                data-testid="ranked-esito"
-              >
-                <p className="font-bold">
-                  {fmt(it.ranked.risultato, {
-                    a: esito.ranked.mmr_prima,
-                    b: esito.ranked.mmr_dopo,
-                    d: `${esito.ranked.mmr_dopo - esito.ranked.mmr_prima >= 0 ? "+" : ""}${esito.ranked.mmr_dopo - esito.ranked.mmr_prima}`,
-                  })}
-                </p>
-                <p className="text-sm muted">
-                  {nomeLega(esito.ranked.lega_dopo, esito.ranked.divisione_dopo)}
-                  {esito.ranked.in_piazzamento ? ` · ${it.ranked.piazzamentoFatto}` : ""}
-                </p>
-                {esito.ranked.promosso && (
-                  <p className="font-bold text-emerald-300">
-                    {fmt(it.ranked.promosso, {
-                      lega: nomeLega(esito.ranked.lega_dopo, esito.ranked.divisione_dopo),
-                    })}
-                  </p>
-                )}
-                {esito.ranked.retrocesso && (
-                  <p className="font-bold text-rose-300">
-                    {fmt(it.ranked.retrocesso, {
-                      lega: nomeLega(esito.ranked.lega_dopo, esito.ranked.divisione_dopo),
-                    })}
-                  </p>
-                )}
-              </div>
-            )}
             {esito.premio && <PremioPanel premio={esito.premio} />}
             <InvitoCommunity />
             {puoRivincita && (
@@ -895,21 +687,11 @@ export default function DuelloGame({
               </button>
             )}
             <button
-              className={`btn ${puoRivincita && esito.vinto === false ? "" : "btn-primary"} min-h-14 px-8 text-xl ${esito.scala && !esito.scala.finita ? "hidden" : ""}`}
-              onClick={() =>
-                giorno || ranked
-                  ? (window.location.href = ranked ? "/ranked" : "/duello")
-                  : carica().catch(err)
-              }
+              className={`btn ${puoRivincita && esito.vinto === false ? "" : "btn-primary"} min-h-14 px-8 text-xl`}
+              onClick={() => (giorno ? (window.location.href = "/duello") : carica().catch(err))}
               data-testid="duello-rigioca"
             >
-              {ranked
-                ? it.ranked.torna
-                : scala
-                  ? it.scalaD.ricomincia
-                  : giorno
-                    ? it.duello.indietro
-                    : it.duello.rigioca}
+              {giorno ? it.duello.indietro : it.duello.rigioca}
             </button>
             <button className="btn mx-3 mt-3" onClick={() => setFinaleChiuso(true)}>
               {it.duello.vediPlancia}
