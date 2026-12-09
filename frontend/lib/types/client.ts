@@ -14,7 +14,6 @@ export type Client =
   | Pass
   | AssignRole
   | Pick
-  | Plan
   | DuelloMosse
   | QuizRisposta
   | QuizLobby
@@ -46,11 +45,7 @@ export type Role = string;
 export type Type7 = "pick";
 export type CharacterId1 = string;
 export type Role1 = string;
-export type Type8 = "plan";
-export type Tattiche = [string, string, string] | null;
-export type Carica = "subito" | "carica";
-export type Formazione = string;
-export type Type9 = "duello_mosse";
+export type Type8 = "duello_mosse";
 /**
  * @maxItems 12
  */
@@ -99,32 +94,32 @@ export type Corsia = number;
  * @maxItems 3
  */
 export type Opzione = [] | [number] | [number, number] | [number, number, number];
-export type Type10 = "quiz_risposta";
+export type Type9 = "quiz_risposta";
 export type RispostaId = number;
 export type Tipo = "anime" | "brano" | "artista";
-export type Type11 = "quiz_lobby";
-export type Type12 = "rivincita";
-export type Type13 = "versione_prova";
+export type Type10 = "quiz_lobby";
+export type Type11 = "rivincita";
+export type Type12 = "versione_prova";
 export type Carta1 = string;
-export type Type14 = "mazzo_proprio";
+export type Type13 = "mazzo_proprio";
 export type ProfileId = string;
 export type Indice = number | null;
 export type Tieni = string | null;
-export type Type15 = "serie_prova";
+export type Type14 = "serie_prova";
 export type Tipo1 = "singola" | "fissi" | "mercato";
-export type Type16 = "tecniche_prova";
+export type Type15 = "tecniche_prova";
 export type Attive = boolean;
-export type Type17 = "risveglio_prova";
+export type Type16 = "risveglio_prova";
 export type Attivo = boolean;
-export type Type18 = "arene_prova";
+export type Type17 = "arene_prova";
 export type Attive1 = boolean;
-export type Type19 = "staffetta_prova";
+export type Type18 = "staffetta_prova";
 export type Attiva = boolean;
-export type Type20 = "basi_prova";
+export type Type19 = "basi_prova";
 export type Attivo1 = boolean;
-export type Type21 = "mazzo_basi";
+export type Type20 = "mazzo_basi";
 export type Mazzo = string;
-export type Type22 = "basi_piano";
+export type Type21 = "basi_piano";
 /**
  * @maxItems 7
  */
@@ -149,17 +144,16 @@ export type Uid = number;
 export type Bersaglio = number | null;
 export type Corsia2 = number | null;
 export type Posto1 = number | null;
-export type Type23 = "cambio_mercato";
+export type Type22 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type24 = "update_settings";
+export type Type23 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
 export type Anime = string[];
 export type ChatThreshold = number;
 export type BansPerPlayer = number;
-export type PlanTimeout = number;
 export type Formato = "girone" | "eliminazione";
 export type Modalita = "asta" | "specchio" | "raid" | "quiz";
 export type PickTimeout = number;
@@ -212,19 +206,10 @@ export interface Pick {
   role: Role1;
 }
 /**
- * Piano di battaglia: tattiche per le 3 fasi (omesse = a caso), mossa finale, formazione.
- */
-export interface Plan {
-  type: Type8;
-  tattiche: Tattiche;
-  carica: Carica;
-  formazione: Formazione;
-}
-/**
  * Le carte giocate in questo turno del duello (segrete fino alla rivelazione).
  */
 export interface DuelloMosse {
-  type: Type9;
+  type: Type8;
   mosse: Mosse;
 }
 export interface MossaIn {
@@ -236,7 +221,7 @@ export interface MossaIn {
  * Risposta a una domanda del quiz: id dell'anime o del personaggio scelto dall'elenco.
  */
 export interface QuizRisposta {
-  type: Type10;
+  type: Type9;
   risposta_id: RispostaId;
   tipo: Tipo;
 }
@@ -244,20 +229,20 @@ export interface QuizRisposta {
  * A fine quiz l'host riporta tutti in lobby per rigiocare.
  */
 export interface QuizLobby {
-  type: Type11;
+  type: Type10;
 }
 /**
  * A fine duello 1 contro 1: chiedo la rivincita (parte quando la chiedono tutti e due).
  */
 export interface Rivincita {
-  type: Type12;
+  type: Type11;
 }
 /**
  * Duello sperimentale, in lobby: quale versione della famiglia metto nel mio mazzo pronto
  * (es. Luffy base, Gear 4 o Gear 5 da giocare dalla mano).
  */
 export interface VersioneProva {
-  type: Type13;
+  type: Type12;
   carta: Carta1;
 }
 /**
@@ -265,7 +250,7 @@ export interface VersioneProva {
  * una versione per famiglia; l'originale resta com'è). `indice` None: torno al mazzo pronto.
  */
 export interface MazzoProprio {
-  type: Type14;
+  type: Type13;
   profile_id: ProfileId;
   indice: Indice;
   tieni: Tieni;
@@ -275,14 +260,14 @@ export interface MazzoProprio {
  * a mazzi fissi oppure con il mercato fra una partita e l'altra.
  */
 export interface SerieProva {
-  type: Type15;
+  type: Type14;
   tipo: Tipo1;
 }
 /**
  * Duello sperimentale, in lobby (host): attiva o spegne le tecniche dichiarate e finte.
  */
 export interface TecnicheProva {
-  type: Type16;
+  type: Type15;
   attive: Attive;
 }
 /**
@@ -290,35 +275,35 @@ export interface TecnicheProva {
  * (upgrade B) invece che col preavviso.
  */
 export interface RisveglioProva {
-  type: Type17;
+  type: Type16;
   attivo: Attivo;
 }
 /**
  * Duello sperimentale, in lobby (host): arene trasformabili (upgrade C).
  */
 export interface AreneProva {
-  type: Type18;
+  type: Type17;
   attive: Attive1;
 }
 /**
  * Duello sperimentale, in lobby (host): staffetta due contro due (upgrade E).
  */
 export interface StaffettaProva {
-  type: Type19;
+  type: Type18;
   attiva: Attiva;
 }
 /**
  * Duello sperimentale, in lobby (host): Duello a basi al posto delle corsie (milestone 62).
  */
 export interface BasiProva {
-  type: Type20;
+  type: Type19;
   attivo: Attivo1;
 }
 /**
  * Duello a basi, in lobby: il mio mazzo pronto.
  */
 export interface MazzoBasi {
-  type: Type21;
+  type: Type20;
   mazzo: Mazzo;
   forme: Forme;
 }
@@ -329,7 +314,7 @@ export interface Forme {
  * Duello a basi: il mio piano del turno (segreto fino alla risoluzione).
  */
 export interface BasiPiano {
-  type: Type22;
+  type: Type21;
   schiera: Schiera;
   ordini: Ordini;
 }
@@ -350,12 +335,12 @@ export interface OrdineIn {
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type23;
+  type: Type22;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type24;
+  type: Type23;
   settings: RoomSettings;
 }
 export interface RoomSettings {
@@ -365,7 +350,6 @@ export interface RoomSettings {
   anime: Anime;
   chat_threshold: ChatThreshold;
   bans_per_player: BansPerPlayer;
-  plan_timeout: PlanTimeout;
   formato: Formato;
   modalita: Modalita;
   pick_timeout: PickTimeout;

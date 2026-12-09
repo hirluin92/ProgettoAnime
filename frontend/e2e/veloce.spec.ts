@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { playDraft } from "./helpers";
 
-test("il piano di battaglia si può spegnere e la partita si gioca senza tattiche", async ({
+test("nella partita veloce non c'è più il piano di battaglia: si combatte subito", async ({
   page,
 }) => {
   await page.goto("/veloce");
   await expect(page.getByTestId("step")).toBeVisible();
-  await playDraft(page, { senzaPiano: true });
+  await playDraft(page);
+  await expect(page.getByTestId("tactic-0-assalto")).toHaveCount(0);
   await expect(page.getByTestId("arena")).toBeVisible();
   await page.getByRole("button", { name: "Salta" }).click();
   await expect(page.getByTestId("result")).toBeVisible();

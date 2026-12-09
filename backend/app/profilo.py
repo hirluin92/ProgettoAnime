@@ -16,7 +16,7 @@ from sqlalchemy import select
 from app.data_loader import load_characters, load_forms
 from app.db.models import ProfileDay, ProfileRow, SeasonScore
 from app.db.session import session_scope
-from app.engine.models import Fase, MatchResult, Model
+from app.engine.models import MatchResult, Model
 from app.ritirate import ripulisci
 from app.tempo import giorno_italia
 
@@ -76,10 +76,6 @@ class Partita:
     def ko_totale(self) -> bool:
         return self.vinto and self.result.totali["B"] == 0
 
-    @property
-    def fasi_vinte(self) -> int:
-        return sum(1 for e in self.result.eventi if isinstance(e, Fase) and e.esito == "A")
-
 
 def xp_partita(p: Partita) -> int:
     return (
@@ -129,18 +125,6 @@ OBIETTIVI: dict[str, Obiettivo] = {
             "Nuova forma",
             "Schiera un personaggio in forma alternativa.",
             lambda p: p.forme > 0,
-        ),
-        Obiettivo(
-            "fasi",
-            "Stratega",
-            "Vinci almeno 2 fasi su 3 nel confronto delle tattiche.",
-            lambda p: p.fasi_vinte >= 2,
-        ),
-        Obiettivo(
-            "carica",
-            "Sangue freddo",
-            "Vinci trattenendo la mossa finale.",
-            lambda p: p.vinto and p.result.carica.get("A") == "carica",
         ),
     )
 }

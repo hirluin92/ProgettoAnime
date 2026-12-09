@@ -1549,10 +1549,6 @@
           "title": "Complete",
           "type": "boolean"
         },
-        "ready": {
-          "title": "Ready",
-          "type": "boolean"
-        },
         "slot_aff": {
           "additionalProperties": {
             "type": "integer"
@@ -1570,7 +1566,6 @@
         "is_chat",
         "connected",
         "complete",
-        "ready",
         "slot_aff"
       ],
       "title": "PlayerView",
@@ -2001,13 +1996,6 @@
           "title": "Bans Per Player",
           "type": "integer"
         },
-        "plan_timeout": {
-          "default": 45,
-          "maximum": 180,
-          "minimum": 0,
-          "title": "Plan Timeout",
-          "type": "integer"
-        },
         "formato": {
           "default": "girone",
           "enum": ["girone", "eliminazione"],
@@ -2112,7 +2100,6 @@
         "anime",
         "chat_threshold",
         "bans_per_player",
-        "plan_timeout",
         "formato",
         "modalita",
         "pick_timeout",
@@ -2161,7 +2148,6 @@
             "ban",
             "auction",
             "draft",
-            "plan",
             "duelli",
             "tournament",
             "raid_result",
@@ -2220,17 +2206,6 @@
           ],
           "title": "Ban Deadline"
         },
-        "plan_deadline": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Plan Deadline"
-        },
         "draft": {
           "anyOf": [
             {
@@ -2240,23 +2215,6 @@
               "type": "null"
             }
           ]
-        },
-        "chat_plan": {
-          "anyOf": [
-            {
-              "additionalProperties": {
-                "additionalProperties": {
-                  "type": "integer"
-                },
-                "type": "object"
-              },
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Chat Plan"
         },
         "raid": {
           "anyOf": [
@@ -2461,9 +2419,7 @@
         "lots_left",
         "bans",
         "ban_deadline",
-        "plan_deadline",
         "draft",
-        "chat_plan",
         "raid",
         "arena",
         "tournament",

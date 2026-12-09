@@ -51,15 +51,6 @@ class Pick(Model):
     role: str
 
 
-class Plan(Model):
-    """Piano di battaglia: tattiche per le 3 fasi (omesse = a caso), mossa finale, formazione."""
-
-    type: Literal["plan"] = "plan"
-    tattiche: list[str] | None = Field(default=None, min_length=3, max_length=3)
-    carica: Literal["subito", "carica"] = "subito"
-    formazione: str = "classica"
-
-
 class DuelloMosse(Model):
     """Le carte giocate in questo turno del duello (segrete fino alla rivelazione)."""
 
@@ -199,7 +190,6 @@ ClientMessage = Annotated[
     | Pass
     | AssignRole
     | Pick
-    | Plan
     | DuelloMosse
     | QuizRisposta
     | QuizLobby

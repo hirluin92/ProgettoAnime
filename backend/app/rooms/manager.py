@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import os
-import random
 import secrets
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -18,10 +17,7 @@ from app.duello.carte import Carta
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
 from app.duello.motore import MossaNonValida, corsie_vinte
 from app.duello_api import _legami, _pool, _tutte, eventi_per_lato, vista_carta, vista_stato
-from app.engine import tattiche as tat
 from app.engine.arene import ARENE, arena_per_seme
-from app.engine.formazioni import DEFAULT as FORM_DEFAULT
-from app.engine.formazioni import FORMAZIONI
 from app.engine.missioni import BONUS, MISSIONI, completata, missione_per_seme
 from app.engine.models import Team
 from app.engine.roles import ROLES
@@ -75,7 +71,6 @@ from app.rooms.protocol import (
     Mission,
     Pass,
     Pick,
-    Plan,
     QuizEsito,
     QuizLobby,
     QuizRisposta,
@@ -149,7 +144,6 @@ class Room:
     tournament: TournamentView | None = None
     bans: dict[str, list[str]] = field(default_factory=dict)  # id giocatore -> id personaggi
     ban_deadline: float | None = None
-    plan_deadline: float | None = None
     specchio: Specchio | Raid | None = None
     raid: RaidView | None = None
     streamer_channel: str | None = None
@@ -184,13 +178,8 @@ class Room:
             settings=self.settings, players=[p.view() for p in self.players.values()],
             lot=a.view() if a else None, lots_left=a.lots_left if a else 0,
             bans={pid: [chars[c] for c in ids if c in chars] for pid, ids in self.bans.items()},
-            ban_deadline=self.ban_deadline, plan_deadline=self.plan_deadline,
+            ban_deadline=self.ban_deadline,
             draft=self.specchio.view() if self.specchio else None,
-            chat_plan=(
-                self.extras["chat_plan"].tally()
-                if self.phase == "plan" and "chat_plan" in self.extras
-                else None
-            ),
             arena=_arena_info(self.seed, self.settings), raid=self.raid,
             tournament=self.tournament,
             duelli=self._duelli_view(),
@@ -479,8 +468,6 @@ class RoomManager:
             await self._begin_duelli(room)
         if room.auction and room.auction.finished and room.phase == "auction":
             await self._finish_auction(room)
-        if room.phase == "plan" and self._plan_over(room):
-            await self._run_tournament(room)
 
     async def _dispatch(self, room: Room, pid: str, msg: ClientMessage) -> list[ServerMessage]:
         match msg:
@@ -503,8 +490,6 @@ class RoomManager:
                 return self._auction(room).pass_lot(pid, now())
             case Pick():
                 return self._pick(room, pid, msg)
-            case Plan():
-                return self._set_plan(room, pid, msg)
             case DuelloMosse():
                 return self._duello_mosse(room, pid, msg)
             case QuizRisposta():
@@ -771,7 +756,6 @@ class RoomManager:
         for p in humans:
             p.slots = dict.fromkeys(ROLES)
             p.missione = None  # nel raid non ci sono missioni segrete
-            p.plan = None
         room.raid = None
         room.phase = "draft"
         room.specchio = Raid(
@@ -780,32 +764,8 @@ class RoomManager:
         )  # fmt: skip
         return [RoomState(room=room.view())]
 
-    def _raid_plan(self, room: Room, humans: list[Player]) -> dict[str, Any]:
-        """Il piano di tutti: per ogni scelta vince la più votata (a parità, a caso dal seme)."""
-        piani = [p.plan for p in humans if p.plan]
-        rnd = random.Random(f"{room.seed}:raid")
-
-        def maggioranza(valori: list[Any], default: Any) -> Any:
-            if not valori:
-                return default
-            conta = {v: valori.count(v) for v in set(map(str, valori))}
-            top = max(conta.values())
-            return rnd.choice(sorted(v for v, c in conta.items() if c == top))
-
-        tattiche = []
-        for f in range(tat.FASI):
-            voti = [p["tattiche"][f] for p in piani if p.get("tattiche")]
-            tattiche.append(maggioranza(voti, rnd.choice(tat.TATTICHE)))
-        return {
-            "tattiche": tattiche,
-            "carica": maggioranza([p["carica"] for p in piani], "subito"),
-            "formazione": maggioranza([p["formazione"] for p in piani], FORM_DEFAULT),
-        }
-
     async def _run_raid(self, room: Room) -> None:
         humans = self._humans(room)
-        room.plan_deadline = None
-        piano = self._raid_plan(room, humans)
         team = Team(nome="La squadra", members=[humans[0].slots[r] for r in ROLES])  # type: ignore[misc]
         boss = load_bosses()[room.settings.boss]
         bt = boss_team(boss.id, room.settings.difficolta)
@@ -815,10 +775,7 @@ class RoomManager:
             bt,
             room.seed,
             rules,
-            tattiche={"A": piano["tattiche"], "B": tat.cpu_tattiche(room.seed, piano["tattiche"])},
             arena=boss.arena,
-            carica={"A": piano["carica"], "B": tat.cpu_carica(room.seed)},
-            formazione={"A": piano["formazione"], "B": "classica"},
         )
         mid = await asyncio.to_thread(repo.save_match, res, room.code)
         room.raid = RaidView(
@@ -877,61 +834,9 @@ class RoomManager:
     def _humans(self, room: Room) -> list[Player]:
         return [p for p in room.players.values() if not p.is_chat and p.complete]
 
-    def _plan_over(self, room: Room) -> bool:
-        if room.plan_deadline is not None and now() >= room.plan_deadline:
-            return True
-        if room.streamer_channel:  # c'è la chat che vota: si aspetta tutto il tempo
-            return False
-        return all(p.plan is not None for p in self._humans(room))
-
-    def _set_plan(self, room: Room, pid: str, msg: Plan) -> list[ServerMessage]:
-        p = room.players.get(pid)
-        if room.phase != "plan" or p is None or p.is_chat or not p.complete:
-            raise RoomError("not_plan_phase", "Non è il momento del piano di battaglia")
-        if msg.tattiche is not None and not tat.valida(msg.tattiche):
-            raise RoomError("bad_plan", "Tattiche non valide")
-        if msg.formazione not in FORMAZIONI:
-            raise RoomError("bad_plan", "Formazione non valida")
-        p.plan = {"tattiche": msg.tattiche, "carica": msg.carica, "formazione": msg.formazione}
-        return [RoomState(room=room.view())]
-
-    def _plan_of(self, room: Room, p: Player) -> dict[str, Any]:
-        """Il piano consegnato; se manca (chat, tempo scaduto) uno predefinito e deterministico."""
-        plan = p.plan or {}
-        if p.is_chat and (chat := room.extras.get("chat_plan")) is not None:
-            plan = self._chat_plan(room, chat)
-        tattiche = plan.get("tattiche")
-        if not tattiche:
-            rnd = random.Random(f"{room.seed}:{p.id}:piano")
-            tattiche = [rnd.choice(tat.TATTICHE) for _ in range(tat.FASI)]
-        return {
-            "tattiche": tattiche,
-            "carica": plan.get("carica", "subito"),
-            "formazione": plan.get("formazione", FORM_DEFAULT),
-        }
-
-    @staticmethod
-    def _chat_plan(room: Room, chat: Any) -> dict[str, Any]:
-        """Il piano scelto dalla chat: per ogni casella vince il valore più votato."""
-        seed = str(room.seed)
-        fasi = [chat.winner(f"f{i}", seed) for i in (1, 2, 3)]
-        plan: dict[str, Any] = {}
-        if all(fasi):
-            plan["tattiche"] = fasi
-        if c := chat.winner("carica", seed):
-            plan["carica"] = c
-        if f := chat.winner("form", seed):
-            plan["formazione"] = f
-        return plan
-
     async def _finish_auction(self, room: Room) -> None:
         if room.settings.regole == "duello" and room.settings.modalita != "raid":
             await self._begin_duelli(room)
-            return
-        if room.settings.plan_timeout > 0 and self._humans(room):
-            room.phase = "plan"
-            room.plan_deadline = now() + room.settings.plan_timeout
-            await room.broadcast([RoomState(room=room.view())])
             return
         await self._run_tournament(room)
 
@@ -1026,7 +931,6 @@ class RoomManager:
 
     async def _begin_duelli(self, room: Room) -> None:
         room.phase = "duelli"
-        room.plan_deadline = None
         leg, riv = _legami()
         forme: dict[str, Carta] | None = None
         if room.settings.prova:
@@ -1152,7 +1056,6 @@ class RoomManager:
             await self._run_raid(room)
             return
         room.phase = "tournament"
-        room.plan_deadline = None
         players = [p for p in room.players.values() if p.complete]
         ids = [p.id for p in players]
         rounds: list[list[MatchRef]] = []
@@ -1180,16 +1083,12 @@ class RoomManager:
                           bonus_missione=bonus.get(pa.id, 0.0))  # fmt: skip
             team_b = Team(nome=pb.name, members=[pb.slots[r] for r in ROLES],  # type: ignore[misc]
                           bonus_missione=bonus.get(pb.id, 0.0))  # fmt: skip
-            plan_a, plan_b = self._plan_of(room, pa), self._plan_of(room, pb)
             res = simulate(
                 team_a,
                 team_b,
                 tournament.match_seed(room.seed, i, j),
                 rules,
-                tattiche={"A": plan_a["tattiche"], "B": plan_b["tattiche"]},
                 arena=arena,
-                carica={"A": plan_a["carica"], "B": plan_b["carica"]},
-                formazione={"A": plan_a["formazione"], "B": plan_b["formazione"]},
             )
             mid = await asyncio.to_thread(repo.save_match, res, room.code)
             if room.settings.formato == "eliminazione":  # niente pareggi: avanza chi ha la meglio
@@ -1254,7 +1153,7 @@ class RoomManager:
                 if d is not None and not d.finito:
                     self._accoda(room, [(player.id, d, [], True)])
                     await self._flush(room)
-            if player.missione and room.phase in ("auction", "plan"):
+            if player.missione and room.phase == "auction":
                 m = MISSIONI[player.missione]
                 await room.send(ws, Mission(id=m.id, nome=m.nome, descrizione=m.descrizione))
 
@@ -1276,10 +1175,9 @@ class RoomManager:
         if not room.streamer_channel or "chat_votes" in room.extras:
             return
         from app.twitch.chat import TwitchChatReader
-        from app.twitch.votes import ChatPlan, ChatVotes, feed_message, make_chat_tick
+        from app.twitch.votes import ChatVotes, feed_message, make_chat_tick
 
         votes = ChatVotes(room.settings.chat_threshold)
-        room.extras["chat_plan"] = ChatPlan()
         room.extras["chat_votes"] = votes
         room.extras["chat_tick"] = make_chat_tick(votes)
         if os.environ.get("TWITCH_READER", "1") == "1":

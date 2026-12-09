@@ -31,9 +31,6 @@ def cheapest_picks(seed: int, rerolls: int = 0, swap: list[str] | None = None) -
         "seed": seed,
         "picks": picks,
         "swap": swap,
-        "tattiche": ["assalto", "tecnica", "guardia"],
-        "carica": "carica",
-        "formazione": "classica",
     }
 
 
@@ -66,9 +63,10 @@ def test_play_flow_and_swap(tmp_path) -> None:  # type: ignore[no-untyped-def]
     r = client.post("/api/quick/play", json=body)
     assert r.status_code == 200, r.text
     res = r.json()
-    assert res["result"]["arena"] == a_id(9) and res["result"]["carica"]["A"] == "carica"
+    assert res["result"]["arena"] == a_id(9)
     assert res["missione"]["id"] == client.get("/api/quick/draft?seed=9").json()["missione"]["id"]
-    assert res["result"]["formazione"]["A"] == "classica" and res["result"]["formazione"]["B"]
+    # niente piano di battaglia nel 7 contro 7
+    assert res["result"]["tattiche"] == {} and res["result"]["formazione"] == {}
     assert isinstance(res["missione"]["riuscita"], bool)
     assert res["spent"] <= BUDGET and client.get(f"/api/matches/{res['id']}").status_code == 200
     first = res["result"]["squadre"]["A"]["members"]
@@ -76,17 +74,6 @@ def test_play_flow_and_swap(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert swapped.status_code == 200
     s = swapped.json()["result"]["squadre"]["A"]["members"]
     assert s[0]["id"] == first[6]["id"] and s[6]["id"] == first[0]["id"]
-
-
-def test_piano_di_battaglia_spegnibile(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    configure(f"sqlite:///{tmp_path / 'q3.db'}")
-    body = cheapest_picks(9)
-    senza = {**body, "tattiche": [], "senza_tattiche": True}
-    r = client.post("/api/quick/play", json=senza)
-    assert r.status_code == 200, r.text
-    assert r.json()["result"]["tattiche"] == {}  # nessuna tattica, nemmeno per la CPU
-    # acceso, un piano incompleto resta un errore
-    assert client.post("/api/quick/play", json={**body, "tattiche": []}).status_code == 422
 
 
 def test_validation_rejects_cheating(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -135,18 +122,10 @@ def test_over_budget_is_rejected(tmp_path) -> None:  # type: ignore[no-untyped-d
             for i, p in enumerate(picks)
         )
         if spent > BUDGET:
-            r = client.post(
-                "/api/quick/play", json={"seed": seed, "picks": picks, "tattiche": ["assalto"] * 3}
-            )
+            r = client.post("/api/quick/play", json={"seed": seed, "picks": picks})
             assert r.status_code == 422 and "budget" in r.text
             return
     raise AssertionError("nessun caso sopra budget trovato")
-
-
-def test_invalid_formation_is_rejected(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    configure(f"sqlite:///{tmp_path / 'q4.db'}")
-    r = client.post("/api/quick/play", json={**cheapest_picks(9), "formazione": "boh"})
-    assert r.status_code == 422
 
 
 def test_mission_bonus_is_applied_when_completed(tmp_path) -> None:  # type: ignore[no-untyped-def]

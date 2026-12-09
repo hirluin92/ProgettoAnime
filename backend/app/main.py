@@ -32,7 +32,6 @@ from app.quiz_api import router as quiz_router
 from app.ranked import router as ranked_router
 from app.rooms.manager import RoomError, manager, serve_socket
 from app.rooms.protocol import ClientMessage, ErrorMsg, Join, Spectate
-from app.scala import router as scala_router
 from app.scala_duelli import router as scala_duelli_router
 
 
@@ -73,7 +72,6 @@ app.add_middleware(
 app.include_router(quick_router)
 app.include_router(daily_router)
 app.include_router(profilo_router)
-app.include_router(scala_router)
 app.include_router(duello_router)
 app.include_router(basi_router)
 app.include_router(mazzi_basi_router)

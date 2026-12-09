@@ -2,8 +2,6 @@
 
 import asyncio
 
-import pytest
-
 from app.data_loader import load_characters
 from app.db.session import configure
 from app.engine.arene import arena_per_seme
@@ -11,7 +9,7 @@ from app.engine.missioni import MISSIONI
 from app.engine.roles import ROLES
 from app.rooms.manager import Room, RoomManager
 from app.rooms.models import Player
-from app.rooms.protocol import Plan, RoomState, Start
+from app.rooms.protocol import RoomState, Start
 
 
 class Sock:
@@ -28,13 +26,12 @@ def fill(p: Player, offset: int) -> None:
         p.slots[r] = chars[offset + i]
 
 
-async def setup(mgr: RoomManager, plan_timeout: int = 45):  # type: ignore[no-untyped-def]
+async def setup(mgr: RoomManager):  # type: ignore[no-untyped-def]
     room, host = mgr.create_room("Anna")
     guest = mgr.join(room, "Bruno", None)
     socks = {host.id: Sock(), guest.id: Sock()}
     await mgr.connect(room, host, socks[host.id])
     await mgr.connect(room, guest, socks[guest.id])
-    room.settings.plan_timeout = plan_timeout
     await mgr.handle(room, host.id, Start())
     return room, host, guest, socks
 
@@ -63,7 +60,7 @@ def test_missions_are_private_and_unique_to_each_player(tmp_path) -> None:  # ty
     assert "missione" not in state
 
 
-def test_plan_phase_then_tournament_with_arena_and_missions(tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_auction_end_starts_tournament_without_battle_plan(tmp_path) -> None:  # type: ignore[no-untyped-def]
     configure(f"sqlite:///{tmp_path / 'p2.db'}")
 
     async def go():  # type: ignore[no-untyped-def]
@@ -73,16 +70,6 @@ def test_plan_phase_then_tournament_with_arena_and_missions(tmp_path) -> None:  
         fill(guest, 10)
         host.budget, guest.budget = 3, 12
         await mgr._finish_auction(room)
-        assert room.phase == "plan" and room.plan_deadline is not None
-        with pytest.raises(AssertionError):
-            assert room.tournament is not None
-        await mgr.handle(
-            room,
-            host.id,
-            Plan(tattiche=["assalto", "assalto", "guardia"], carica="carica", formazione="muro"),
-        )
-        assert room.phase == "plan"  # manca il piano di Bruno
-        await mgr.handle(room, guest.id, Plan())
         return room, host, guest
 
     room, host, guest = asyncio.run(go())
@@ -93,65 +80,14 @@ def test_plan_phase_then_tournament_with_arena_and_missions(tmp_path) -> None:  
     mid = room.tournament.giornate[0][0].match_id
     res = repo.get_match(mid)
     assert res is not None and res.arena == arena_per_seme(room.seed).id
-    assert res.tattiche["A"] == ["assalto", "assalto", "guardia"] and len(res.tattiche["B"]) == 3
-    assert res.carica["A"] == "carica" and res.formazione["A"] == "muro"
-
-
-def test_plan_deadline_starts_tournament_with_default_plans(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    configure(f"sqlite:///{tmp_path / 'p3.db'}")
-
-    async def go():  # type: ignore[no-untyped-def]
-        mgr = RoomManager()
-        room, host, guest, _ = await setup(mgr, plan_timeout=1)
-        fill(host, 0)
-        fill(guest, 10)
-        await mgr._finish_auction(room)
-        room.plan_deadline = 0.0  # scaduto
-        await mgr._after(room)
-        return room
-
-    room = asyncio.run(go())
-    assert room.phase == "tournament" and room.tournament is not None
-
-
-def test_plan_validation_and_phase_guard(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    configure(f"sqlite:///{tmp_path / 'p4.db'}")
-
-    async def go():  # type: ignore[no-untyped-def]
-        mgr = RoomManager()
-        room, host, guest, socks = await setup(mgr)
-        await mgr.handle(room, host.id, Plan())  # non è la fase piano
-        assert any('"code":"not_plan_phase"' in m for m in socks[host.id].sent)
-        fill(host, 0)
-        fill(guest, 10)
-        await mgr._finish_auction(room)
-        await mgr.handle(room, host.id, Plan(tattiche=["boh", "assalto", "guardia"]))
-        await mgr.handle(room, host.id, Plan(formazione="boh"))
-        errs = [m for m in socks[host.id].sent if '"code":"bad_plan"' in m]
-        assert len(errs) == 2 and host.plan is None
-        return room
-
-    asyncio.run(go())
-
-
-def test_plan_phase_can_be_skipped(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    configure(f"sqlite:///{tmp_path / 'p5.db'}")
-
-    async def go():  # type: ignore[no-untyped-def]
-        mgr = RoomManager()
-        room, host, guest, _ = await setup(mgr, plan_timeout=0)
-        fill(host, 0)
-        fill(guest, 10)
-        await mgr._finish_auction(room)
-        return room
-
-    assert asyncio.run(go()).phase == "tournament"
+    # niente piano di battaglia: nessuna tattica, mossa finale subito, formazione classica
+    assert res.tattiche == {} and res.carica == {} and res.formazione == {}
 
 
 def test_lot_view_and_message_carry_the_affinity() -> None:
     async def go():  # type: ignore[no-untyped-def]
         mgr = RoomManager()
-        room, host, guest, socks = await setup(mgr, plan_timeout=0)
+        room, host, guest, socks = await setup(mgr)
         return room, socks
 
     room, socks = asyncio.run(go())
