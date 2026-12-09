@@ -280,8 +280,8 @@ def eventi_basi(
             e["iniziativa"] = 0 if e["iniziativa"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
-        if e["t"] in ("schiera", "trasforma") and carte is not None:
-            cid = e["carta"] if e["t"] == "schiera" else e["forma"]
+        if e["t"] in ("schiera", "trasforma", "cade") and carte is not None:
+            cid = e["forma"] if e["t"] == "trasforma" else e["carta"]
             if cid in carte:
                 e["carta_view"] = vista_carta_basi(carte[cid]).model_dump()
         out.append(e)

@@ -296,3 +296,57 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   await page.getByTestId("basi-grande").click();
   await expect(gioco).not.toHaveAttribute("data-grande", "");
 });
+
+test.describe("turno a fasi", () => {
+  // qui serve il movimento: i colpi si rivedono uno alla volta
+  test.use({ reducedMotion: "no-preference" });
+
+  test("Duello a basi: i colpi si rivedono uno alla volta, «Salta» e il segno KO", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await conSeme(page, 3);
+    await page.goto("/duello/basi");
+    await page.getByTestId("basi-mazzo-ciurma").check();
+    await page.getByTestId("basi-inizia").click();
+    await expect(page.getByTestId("basi-gioco")).toBeVisible();
+    await page.getByTestId("basi-vista").click(); // plancia piatta: niente WebGL nei test
+    let vistoFase = false;
+    let saltato = false;
+    const fase = page.getByTestId("basi-fase");
+    for (let k = 0; k < 12; k++) {
+      if (await page.getByTestId("basi-esito").isVisible()) break;
+      const turno = await page.getByTestId("basi-turno").textContent();
+      // più carte possibili in campo: così qualcuno cade presto
+      const pronto = page.getByTestId("basi-conferma").and(page.locator(":enabled"));
+      await expect(pronto.or(page.getByTestId("basi-esito"))).toBeVisible({ timeout: 20_000 });
+      if (await page.getByTestId("basi-esito").isVisible()) break;
+      for (let n = 0; n < 6 && (await schieraUna(page)); n++);
+      await confermaTurno(page);
+      await expect
+        .poll(
+          async () =>
+            (await page.getByTestId("basi-esito").isVisible()) ||
+            (await page.getByTestId("basi-turno").textContent()) !== turno,
+          { timeout: 20_000 },
+        )
+        .toBe(true);
+      if (await fase.isVisible().catch(() => false)) {
+        vistoFase = true;
+        await expect(fase).toContainText(/colpo \d+ di \d+/);
+        if (!saltato) {
+          await page.getByTestId("basi-salta").click();
+          saltato = true;
+        }
+      }
+      await expect(fase).toBeHidden({ timeout: 30_000 }); // il turno rivisto finisce da solo
+      if ((await page.locator("[data-ko]").count()) > 0) break;
+    }
+    expect(vistoFase).toBe(true);
+    // la carta caduta resta dov'era con il timbro, e il posto si può riusare
+    const ko = page.locator("[data-ko]").first();
+    await expect(ko).toBeVisible();
+    await expect(ko.getByTestId("basi-ko")).toHaveText("KO");
+    await expect(ko).toHaveAttribute("aria-label", /è caduta qui/);
+  });
+});

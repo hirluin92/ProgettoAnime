@@ -438,7 +438,9 @@ def _cade(s: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
         L.mano.append(originale(i))
     else:
         L.mazzo.append(originale(i))
-    ev.append({"t": "cade", "uid": i.uid, "lato": i.lato, "corsia": i.corsia})
+    # posto e carta servono alla plancia per lasciare il segno «KO» dove la carta è caduta
+    ev.append({"t": "cade", "uid": i.uid, "lato": i.lato, "corsia": i.corsia, "posto": i.posto,
+               "carta": i.carta.id})  # fmt: skip
 
 
 def _ferisci(s: Stato, b: Istanza, n: int, ev: list[dict[str, Any]], fonte: str) -> int:

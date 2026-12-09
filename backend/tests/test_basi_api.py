@@ -39,6 +39,7 @@ def test_partita_intera_contro_la_cpu() -> None:
         assert r.status_code == 200, r.text
         g = r.json()
         st = g["stato"]
+        cadute: list[dict] = []  # type: ignore[type-arg]
         assert st["turno"] == 1 and len(st["mano"]) == B.MANO_INIZIALE and st["energia"] >= 2
         assert len(st["corsie"]) == 3 and all(c["testo_potere"] for c in st["corsie"])
         for _ in range(B.TURNI_MAX):
@@ -57,9 +58,15 @@ def test_partita_intera_contro_la_cpu() -> None:
             o = out.json()
             st = o["stato"]
             assert o["eventi"][0]["t"] == "turno"
+            # chi cade dice dove stava e com'era: la plancia ci lascia il segno «KO»
+            cadute += [e for e in o["eventi"] if e["t"] == "cade"]
             if o["finita"]:
                 break
         assert st["finita"] and o["vinto"] in (True, False, None)
+        assert cadute and all(
+            e["posto"] in (0, 1, 2) and e["lato"] in (0, 1) and e["carta_view"]["nome"]
+            for e in cadute
+        )
         assert client.post(f"/api/basi/{g['id']}/turno", json={}).status_code == 409
 
 

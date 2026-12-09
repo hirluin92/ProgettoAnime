@@ -8,6 +8,7 @@ import {
   energiaRimasta,
   manoRimasta,
   ordinePossibile,
+  passiTurno,
   postoLibero,
   racconto,
   type CartaBasi,
@@ -247,5 +248,48 @@ describe("trasformazioni (milestone 67)", () => {
     expect(righe[1].testo).toContain("si trasforma: Gear 4");
     expect(righe[2].testo).toContain("Pugno di fuoco su MIA");
     expect(righe[3].testo).toContain("2 di avanzo");
+  });
+});
+
+describe("Duello a basi: turno a fasi", () => {
+  test("i colpi diventano passi, chi cade lascia il KO dove stava", () => {
+    const prima = stato();
+    const dopo = stato();
+    dopo.turno = 3;
+    dopo.corsie[0].posti[1][2] = null; // la nemica è caduta
+    dopo.corsie[0].posti[0][0] = { ...ist(1, "mia"), vita: 2 };
+    dopo.corsie[0].basi = [base, { ...base, vita: 21 }];
+    const eventi = [
+      { t: "turno", turno: 2, iniziativa: 0 },
+      { t: "colpo", uid: 3, bersaglio: 1, n: 2, base: false },
+      { t: "danno", uid: 1, n: 2, vita: 2, fonte: "colpo" },
+      { t: "colpo", uid: 1, bersaglio: 3, n: 7, base: false },
+      { t: "danno", uid: 3, n: 4, vita: 0, fonte: "colpo" },
+      { t: "cade", uid: 3, lato: 1, corsia: 0, posto: 2, carta: "nemica" },
+      { t: "sfonda", uid: 1, n: 3 },
+      { t: "base", lato: 1, corsia: 0, n: 3, vita: 21 },
+    ];
+    const { passi, cadute } = passiTurno(prima, dopo, eventi);
+    expect(cadute).toEqual([{ uid: 3, lato: 1, corsia: 0, posto: 2, carta: null }]);
+    expect(passi).toHaveLength(2);
+    // primo colpo: la nemica colpisce la mia, nessuno cade ancora
+    expect(passi[0].attacca).toBe(3);
+    expect(passi[0].segni).toEqual({ 1: "−2" });
+    expect(passi[0].vita[1]).toBe(2);
+    expect(passi[0].vita[3]).toBe(4);
+    expect(passi[0].ko).toEqual([]);
+    expect(passi[0].basiVita[0][1]).toBe(24);
+    // secondo colpo: la mia abbatte la nemica e sfonda sulla base
+    expect(passi[1].colpiti).toEqual([3]);
+    expect(passi[1].ko).toEqual([3]);
+    expect(passi[1].basi[0][1]).toBe(3);
+    expect(passi[1].basiVita[0][1]).toBe(21);
+  });
+
+  test("senza lo stato del turno prima non si rivede niente", () => {
+    const dopo = stato();
+    dopo.turno = 3;
+    expect(passiTurno(null, dopo, [{ t: "colpo", uid: 1 }]).passi).toEqual([]);
+    expect(passiTurno(stato(), stato(), [{ t: "colpo", uid: 1 }]).passi).toEqual([]);
   });
 });
