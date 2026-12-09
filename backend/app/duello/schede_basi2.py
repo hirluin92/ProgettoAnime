@@ -372,6 +372,104 @@ _PASSIVA_DA_VECCHIA: dict[str, Abilita] = {
 }
 
 
+# Correzioni di Vita per le carte fuori dai mazzi pronti (milestone 81, 2026-12-09): misurate con
+# ~24.000 partite simulate (1.500 mazzi casuali da 14 contro i 4 mazzi pronti, CPU «pensata»).
+# Il valore di ogni carta è confrontato con la media delle carte ritoccate dello stesso costo;
+# si corregge il 75% dello scarto (1 Vita ≈ 1,6 punti percentuali), solo oltre il 2%, al massimo
+# ±4. Script: scripts/bilancia_carte_basi.py.
+CORREZIONI_VITA: dict[str, int] = {
+    "abel-walker": -2,  # Abel Walker
+    "daki": -2,  # Daki
+    "edward-elric": -2,  # Edward Elric
+    "gray-fullbuster": -2,  # Gray Fullbuster
+    "kenma-kozume": -2,  # Kenma Kozume
+    "kobeni-higashiyama": -2,  # Kobeni Higashiyama
+    "koshi-sugawara": -2,  # Koshi Sugawara
+    "pain": -2,  # Pain
+    "puri-puri-prisoner": -2,  # Puri-Puri Prisoner
+    "sasha-blouse": -2,  # Sasha Blouse
+    "shoei-barou": -2,  # Shoei Barou
+    "alex-louis-armstrong": -1,  # Alex Louis Armstrong
+    "armin-arlert": -1,  # Armin Arlert
+    "arthur-pendragon": -1,  # Arthur Pendragon
+    "baek-yoon-ho": -1,  # Baek Yoon-Ho
+    "beam": -1,  # Beam
+    "byakuya-kuchiki": -1,  # Byakuya Kuchiki
+    "cell": -1,  # Cell
+    "charmy-pappitson": -1,  # Charmy Pappitson
+    "denji": -1,  # Denji
+    "fubuki": -1,  # Fubuki
+    "hajime-iwaizumi": -1,  # Hajime Iwaizumi
+    "illumi-zoldyck": -1,  # Illumi Zoldyck
+    "iron": -1,  # Iron
+    "kei-tsukishima": -1,  # Kei Tsukishima
+    "lucy-heartfilia": -1,  # Lucy Heartfilia
+    "makima": -1,  # Makima
+    "mello": -1,  # Mello
+    "obito-uchiha": -1,  # Obito Uchiha
+    "princess-hibana": -1,  # Princess Hibana
+    "quillsh-wammy": -1,  # Quillsh Wammy
+    "ryusei-shidou": -1,  # Ryusei Shidou
+    "seishiro-nagi": -1,  # Seishiro Nagi
+    "shoyo-hinata": -1,  # Shoyo Hinata
+    "tamaki-kotatsu": -1,  # Tamaki Kotatsu
+    "tatsumaki": -1,  # Tatsumaki
+    "trafalgar-law": -1,  # Trafalgar Law
+    "yami-sukehiro": -1,  # Yami Sukehiro
+    "yu-nishinoya": -1,  # Yu Nishinoya
+    "aki-hayakawa": +1,  # Aki Hayakawa
+    "all-might": +1,  # All Might
+    "alphonse-elric": +1,  # Alphonse Elric
+    "asahi-azumane": +1,  # Asahi Azumane
+    "barbabianca": +1,  # Barbabianca
+    "diane": +1,  # Diane
+    "elizabeth-liones": +1,  # Elizabeth Liones
+    "madara-uchiha": +1,  # Madara Uchiha
+    "mahito": +1,  # Mahito
+    "meruem": +1,  # Meruem
+    "orochimaru": +1,  # Orochimaru
+    "shinra-kusakabe": +1,  # Shinra Kusakabe
+    "shoko-ieiri": +1,  # Shoko Ieiri
+    "sonic-supersonico": +1,  # Sonic Supersonico
+    "sung-jinwoo": +1,  # Sung Jinwoo
+    "teru-mikami": +1,  # Teru Mikami
+    "wendy-marvell": +1,  # Wendy Marvell
+    "yoichi-isagi": +1,  # Yoichi Isagi
+    "zombieman": +1,  # Zombieman
+    "annie-leonhart": +2,  # Annie Leonhart
+    "beerus": +2,  # Beerus
+    "daichi-sawamura": +2,  # Daichi Sawamura
+    "douma": +2,  # Douma
+    "freezer": +2,  # Freezer
+    "garou": +2,  # Garou
+    "greed": +2,  # Greed
+    "hajime-kashimo": +2,  # Hajime Kashimo
+    "ichigo-kurosaki": +2,  # Ichigo Kurosaki
+    "innocent-zero": +2,  # Innocent Zero
+    "iris": +2,  # Iris
+    "kento-nanami": +2,  # Kento Nanami
+    "king": +2,  # King
+    "kinji-hakari": +2,  # Kinji Hakari
+    "mash-burnedead": +2,  # Mash Burnedead
+    "misa-amane": +2,  # Misa Amane
+    "noelle-silva": +2,  # Noelle Silva
+    "ochako-uraraka": +2,  # Ochako Uraraka
+    "power": +2,  # Power
+    "rensuke-kunigami": +2,  # Rensuke Kunigami
+    "ryomen-sukuna": +2,  # Ryomen Sukuna
+    "wakatoshi-ushijima": +2,  # Wakatoshi Ushijima
+    "ymir": +2,  # Ymir
+    "zeldris": +2,  # Zeldris
+    "zeref": +2,  # Zeref
+    "asta": +3,  # Asta
+    "diavolo-dell-angelo": +3,  # Diavolo dell'Angelo
+    "envy": +3,  # Envy
+    "igris": +3,  # Igris
+    "kisame-hoshigaki": +3,  # Kisame Hoshigaki
+    "tomura-shigaraki": +4,  # Tomura Shigaraki
+}
+
+
 def carta2_da_catalogo(id: str, nome: str, costo: int, mossa: str, passiva: str) -> Carta2:
     """La carta del Duello a basi 2: la scheda se c'è, altrimenti ricavata dalla vecchia."""
     if id in SCHEDE:
@@ -382,4 +480,5 @@ def carta2_da_catalogo(id: str, nome: str, costo: int, mossa: str, passiva: str)
     att = min(costo, 7)
     dif = (1 if costo >= 4 else 0) + (1 if passiva == "armor" else 0)
     ruolo = "tank" if passiva == "armor" else "lottatore"
-    return Carta2(id, nome, ruolo, costo, att, dif, vita_da_budget(costo, att, dif, p, a), p, a)
+    pv = max(1, vita_da_budget(costo, att, dif, p, a) + CORREZIONI_VITA.get(id, 0))
+    return Carta2(id, nome, ruolo, costo, att, dif, pv, p, a)
