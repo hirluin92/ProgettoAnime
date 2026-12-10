@@ -617,3 +617,8 @@ Richiesta dell'utente del 2026-12-10: con 6 energia a turno (+3 di riserva) si p
 - Effetto (800 partite, mazzi pronti): carte in campo a partita 12,9 → 5,5 per giocatore, big 4,5 → 1,7, trasformazioni 0,9 → 0,3, durata e basi cadute invariate. Un mazzo di sole carte da 1-2 vince ~59% contro i pronti, come uno pieno di big (~60%): il mazzo tutto big non domina più.
 - Equilibrio: Ciurma al 45% → Nami da -1 a 0, +1 Usopp/Nico Robin/Chopper/Sabo, +2 Jinbe; Shinobi → Gaara da -1 a 0, +1 Shikamaru. Mazzi pronti fra 47,6% e 52,1%, lato 0 50,1%. Carte calcolate: dispersione 2,1% (rumore), nessuna nuova correzione.
 - Da guardare: le trasformazioni ora si usano poco (costano energia che serve alle carte).
+
+## Milestone 84 — Dati strutturati per il nome «Inkiri» (branch `milestone/84-dati-strutturati`)
+Cercando solo «inkiri» il sito usciva in basso: il nome è usato anche da altri (Inkiri Piracanga, un vecchio servizio finanziario).
+- Home (`app/page.tsx`): nuovo nodo `Organization` (nome, url, logo `icons/icon-512.png`); `WebSite` con `alternateName` (`seo.nomiAlternativi` in `it.json`: «Inkiri.it», «Inkiri giochi anime») e `publisher`; anche il nodo `VideoGame` punta all'organizzazione. Test `e2e/dati-strutturati.spec.ts`.
+- Aperto: quando i profili TikTok/Instagram/YouTube esistono, aggiungere i loro indirizzi in `sameAs` dell'organizzazione.
