@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import os
 import secrets
 from dataclasses import dataclass, field
@@ -94,7 +95,12 @@ from app.rooms.raid_room import Raid
 from app.rooms.specchio import Specchio, SpecchioError
 from app.rooms.store import InMemoryRoomStore, RoomStore
 
+log = logging.getLogger(__name__)
+PAUSA_ERRORE = 5.0  # secondi di attesa dopo un errore nel ciclo di una stanza, prima di riprovare
 ROOM_TTL = 30 * 60
+# con qualcuno collegato la stanza non scade dopo mezz'ora di silenzio (una lobby in attesa, una
+# pausa): resta finché c'è gente, con un tetto per le schede dimenticate aperte
+ROOM_TTL_COLLEGATI = 6 * 3600
 PAUSA_FINE_PROVA = 15.0  # secondi tra l'ultimo turno del Duello sperimentale e la classifica
 
 
@@ -356,13 +362,28 @@ class Room:
                     # un client lento non deve bloccare la stanza per tutti
                     await asyncio.wait_for(ws.send_text(data), 3)
                 except Exception:
-                    for pid, s in list(self.sockets.items()):
-                        if s is ws:
-                            self.sockets.pop(pid, None)
-                    if ws in self.spectators:
-                        self.spectators.remove(ws)
+                    self.stacca(ws)
                     if ws in targets:
                         targets.remove(ws)
+
+    def stacca(self, ws: Socket) -> None:
+        """Un collegamento che non riceve più: chi lo usava risulta assente da adesso (prima
+        restava «collegato» per sempre e l'asta girava a vuoto aspettandolo), e si prova a
+        chiuderlo così il suo browser si ricollega."""
+        for pid, s in list(self.sockets.items()):
+            if s is ws:
+                self.sockets.pop(pid, None)
+                p = self.players.get(pid)
+                if p is not None and p.connected:
+                    p.connected = False
+                    p.left_at = now()
+        if ws in self.spectators:
+            self.spectators.remove(ws)
+        chiudi = getattr(ws, "close", None)
+        if chiudi is not None:
+            with contextlib.suppress(Exception):
+                t = asyncio.ensure_future(chiudi())
+                t.add_done_callback(lambda f: f.cancelled() or f.exception())
 
     async def send(self, ws: Socket, msg: ServerMessage) -> None:
         with contextlib.suppress(Exception):
@@ -1178,8 +1199,12 @@ class RoomManager:
 
     async def disconnect(self, room: Room, player: Player, ws: Socket) -> None:
         async with room.lock:
+            room.last_activity = now()  # la scadenza della stanza si conta da quando resta vuota
             if room.sockets.get(player.id) is ws:
                 room.sockets.pop(player.id, None)
+            # se il collegamento era già stato tolto (invio fallito) il giocatore non ne ha un
+            # altro: è assente lo stesso
+            if player.id not in room.sockets and player.connected:
                 player.connected = False
                 player.left_at = now()
                 await room.broadcast([RoomState(room=room.view())])
@@ -1213,44 +1238,54 @@ class RoomManager:
     async def _loop(self, room: Room) -> None:
         while self.store.get(room.code) is room:
             await asyncio.sleep(TICK)
-            async with room.lock:
-                out: list[ServerMessage] = []
-                if room.phase == "auction" and room.auction:
-                    out += await self._chat_tick(room)
-                    out += room.auction.tick(now())
-                elif (
-                    room.phase == "ban"
-                    and room.ban_deadline is not None
-                    and now() >= room.ban_deadline
+            try:
+                await self._giro(room)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                # un errore (per esempio il database che non risponde a fine asta) non deve
+                # fermare la stanza per sempre: si annota e si riprova tra poco
+                log.exception("stanza %s: errore nel ciclo", room.code)
+                await asyncio.sleep(PAUSA_ERRORE)
+
+    async def _giro(self, room: Room) -> None:
+        """Un passo del ciclo della stanza: timer, scadenze e passaggi di fase."""
+        async with room.lock:
+            out: list[ServerMessage] = []
+            if room.phase == "auction" and room.auction:
+                out += await self._chat_tick(room)
+                out += room.auction.tick(now())
+            elif (
+                room.phase == "ban" and room.ban_deadline is not None and now() >= room.ban_deadline
+            ):
+                out += self._begin_auction(room)
+            elif room.phase == "draft" and room.specchio:
+                sp = room.specchio
+                prima = (sp.round, sp.picks_in_round)
+                sp.tick(now())
+                if (sp.round, sp.picks_in_round) != prima:
+                    out += [RoomState(room=room.view())]
+            elif room.phase == "duelli":
+                out += await self._duelli_tick(room)
+            elif room.phase == "basi":
+                sb = room.extras.get("basi")
+                if sb is not None and sb.tick(now()):
+                    self._accoda_basi(room)
+            elif room.phase == "quiz":
+                q: QuizPartita | None = room.extras.get("quiz")
+                if q is not None and (
+                    q.tick(now(), self._quiz_attivi(room))
+                    or q.fase == "domanda"
+                    and q.livello(now()) != room.extras.get("quiz_livello")
                 ):
-                    out += self._begin_auction(room)
-                elif room.phase == "draft" and room.specchio:
-                    sp = room.specchio
-                    prima = (sp.round, sp.picks_in_round)
-                    sp.tick(now())
-                    if (sp.round, sp.picks_in_round) != prima:
-                        out += [RoomState(room=room.view())]
-                elif room.phase == "duelli":
-                    out += await self._duelli_tick(room)
-                elif room.phase == "basi":
-                    sb = room.extras.get("basi")
-                    if sb is not None and sb.tick(now()):
-                        self._accoda_basi(room)
-                elif room.phase == "quiz":
-                    q: QuizPartita | None = room.extras.get("quiz")
-                    if q is not None and (
-                        q.tick(now(), self._quiz_attivi(room))
-                        or q.fase == "domanda"
-                        and q.livello(now()) != room.extras.get("quiz_livello")
-                    ):
-                        room.extras["quiz_livello"] = q.livello(now())
-                        out += [RoomState(room=room.view())]
-                elif room.phase == "lobby":
-                    out += self._prune_lobby(room)
-                if out:
-                    await room.broadcast(out)
-                await self._after(room)
-                await self._flush(room)
+                    room.extras["quiz_livello"] = q.livello(now())
+                    out += [RoomState(room=room.view())]
+            elif room.phase == "lobby":
+                out += self._prune_lobby(room)
+            if out:
+                await room.broadcast(out)
+            await self._after(room)
+            await self._flush(room)
 
     async def _chat_tick(self, room: Room) -> list[ServerMessage]:
         hook = room.extras.get("chat_tick")
@@ -1291,7 +1326,12 @@ class RoomManager:
 
     def sweep_once(self, ttl: float = ROOM_TTL) -> int:
         t = now()
-        expired = [r for r in self.store.all() if t - r.last_activity > ttl]
+        expired = [
+            r
+            for r in self.store.all()
+            if t - r.last_activity
+            > (max(ttl, ROOM_TTL_COLLEGATI) if (r.sockets or r.spectators) else ttl)
+        ]
         for r in expired:
             self.store.remove(r.code)
             if r.task:

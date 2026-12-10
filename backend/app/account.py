@@ -20,13 +20,15 @@ from sqlalchemy.exc import IntegrityError
 from app.db.models import ProfileRow
 from app.db.session import session_scope
 from app.engine.models import Model
+from app.limite import ip_cliente
 from app.profilo import UUID_RE, ProfileView, _view, oggi
 
 router = APIRouter(prefix="/api/account")
 
 USER_RE = re.compile(r"^[a-z0-9_]{3,20}$")
 MIN_PASSWORD = 8
-TENTATIVI = 5  # errori consentiti per finestra
+TENTATIVI = 5  # errori consentiti per finestra (stesso indirizzo e stesso nome)
+TENTATIVI_NOME = 25  # errori consentiti su un nome da qualunque indirizzo: ferma chi ne usa tanti
 FINESTRA = 600.0  # secondi
 _falliti: dict[str, list[float]] = {}
 
@@ -63,16 +65,24 @@ def _normalizza_codice(c: str) -> str:
 
 # ---------- limite di tentativi ----------
 def _chiave(request: Request, nome: str) -> str:
-    ip = request.client.host if request.client else "?"
-    return f"{ip}|{nome.lower()}"
+    return f"{ip_cliente(request)}|{nome.lower()}"
+
+
+def _chiave_nome(chiave: str) -> str:
+    """La chiave che conta gli errori su un nome da qualunque indirizzo."""
+    return "*|" + chiave.split("|", 1)[-1]
 
 
 def _blocca_se_troppi(chiave: str) -> None:
     ora = time.time()
-    lista = [t for t in _falliti.get(chiave, []) if ora - t < FINESTRA]
-    _falliti[chiave] = lista
-    if len(lista) >= TENTATIVI:
-        raise HTTPException(429, "troppi tentativi: riprova tra qualche minuto")
+    for k, massimo in ((chiave, TENTATIVI), (_chiave_nome(chiave), TENTATIVI_NOME)):
+        lista = [t for t in _falliti.get(k, []) if ora - t < FINESTRA]
+        if lista:
+            _falliti[k] = lista
+        else:
+            _falliti.pop(k, None)
+        if len(lista) >= massimo:
+            raise HTTPException(429, "troppi tentativi: riprova tra qualche minuto")
 
 
 def _registra_fallimento(chiave: str) -> None:
@@ -83,6 +93,7 @@ def _registra_fallimento(chiave: str) -> None:
         for k in [k for k, v in _falliti.items() if not v or ora - v[-1] >= FINESTRA]:
             del _falliti[k]
     _falliti.setdefault(chiave, []).append(ora)
+    _falliti.setdefault(_chiave_nome(chiave), []).append(ora)
 
 
 # ---------- modelli ----------

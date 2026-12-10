@@ -8,13 +8,23 @@ un mazzo pronto. Serve un account (nome utente).
 
 import random
 import secrets
+import threading
+import time
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 from sqlalchemy import select
 
-from app.basi_api import BasiState, carte_di, crea_partita, stato_di
+from app.basi_api import (
+    PARTITE,
+    RUN_TTL,
+    BasiState,
+    PartitaBasi,
+    carte_di,
+    crea_partita,
+    stato_di,
+)
 from app.db.models import ProfileRow, RankedGhost, RankedSettimana
 from app.db.session import session_scope
 from app.duello import basi2 as B
@@ -191,6 +201,23 @@ def _stato(pid: str) -> RankedStato:
         )
 
 
+_AVVIO = threading.Lock()
+
+
+def in_corso(profile_id: str) -> PartitaBasi | None:
+    """La classificata non finita di questo profilo, se è ancora in memoria e non scaduta."""
+    adesso = time.time()
+    for p in list(PARTITE.values()):
+        if (
+            p.ranked
+            and p.profile_id == profile_id
+            and not p.stato.finita
+            and adesso - p.creata <= RUN_TTL
+        ):
+            return p
+    return None
+
+
 # ---------- API ----------
 @router.get("/{profile_id}")
 def stato(profile_id: str) -> RankedStato:
@@ -216,22 +243,29 @@ def start(profile_id: str, body: RankedStartIn) -> RankedStart:
             )
     _, mio = mazzo_basi_di(profile_id, body.indice)
     seed = secrets.randbelow(2**31)
-    with session_scope() as s:
-        row = s.get(ProfileRow, profile_id, with_for_update=True)
-        assert row is not None
-        avv, suo = scegli_avversario(profile_id, row.mmr, seed)
-        # chi abbandona una partita persa non deve restare impunito: la sconfitta si registra
-        # subito e a fine partita si corregge con il risultato vero
-        mmr = row.mmr
-        prov = nuovo_mmr(row.mmr, avv.mmr, 0.0, row.ranked_partite) - row.mmr
-        row.mmr += prov
-        row.ranked_partite += 1
-    info = {"opp": avv.model_dump(), "mmr": mmr, "prov": prov}
-    p = crea_partita(
-        seed, mio, suo, body.forme, livello_cpu(avv.mmr), ["classificata", avv.nome],
-        random.Random(f"ranked:{seed}"), profile_id=profile_id, mazzo=[c.id for c in mio],
-        ranked=info,
-    )  # fmt: skip
+    with _AVVIO:
+        # una classificata alla volta: chi ne ha una in corso la ritrova, non ne apre un'altra
+        # (aprirne tante senza giocarle faceva scendere di punti a piacere, verso rivali facili)
+        aperta = in_corso(profile_id)
+        if aperta is not None:
+            avv = AvversarioView(**aperta.ranked["opp"])  # type: ignore[index]
+            return RankedStart(avversario=avv, partita=stato_di(aperta, avv.nome))
+        with session_scope() as s:
+            row = s.get(ProfileRow, profile_id, with_for_update=True)
+            assert row is not None
+            avv, suo = scegli_avversario(profile_id, row.mmr, seed)
+            # chi abbandona una partita persa non deve restare impunito: la sconfitta si registra
+            # subito e a fine partita si corregge con il risultato vero
+            mmr = row.mmr
+            prov = nuovo_mmr(row.mmr, avv.mmr, 0.0, row.ranked_partite) - row.mmr
+            row.mmr += prov
+            row.ranked_partite += 1
+        info = {"opp": avv.model_dump(), "mmr": mmr, "prov": prov}
+        p = crea_partita(
+            seed, mio, suo, body.forme, livello_cpu(avv.mmr), ["classificata", avv.nome],
+            random.Random(f"ranked:{seed}"), profile_id=profile_id, mazzo=[c.id for c in mio],
+            ranked=info,
+        )  # fmt: skip
     return RankedStart(avversario=avv, partita=stato_di(p, avv.nome))
 
 

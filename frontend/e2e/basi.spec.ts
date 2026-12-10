@@ -127,8 +127,9 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
   await expect(guest.page.getByTestId("basi-mazzi")).toContainText("Saiyan");
 
   // l'anteprima arriva anche nelle stanze: schierata una carta, la base di fronte mostra il danno
-  await schieraUna(page);
-  await expect(page.getByTestId("basi-base-prevista").first()).toContainText(/−\d/);
+  // (se in mano non c'è una carta che si può pagare al primo turno, non c'è niente da prevedere)
+  if (await schieraUna(page))
+    await expect(page.getByTestId("basi-base-prevista").first()).toContainText(/−\d/);
   await confermaTurno(page);
   await expect(page.getByTestId("basi-inviato")).toBeVisible();
   await giocaTurno(guest.page, null);
@@ -327,6 +328,8 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   // rivale: energia e carte in mano sempre in vista
   await expect(page.getByTestId("basi-carte-rivale")).toContainText("Mano 4");
   await confermaTurno(page);
+  // finché il primo turno non è risolto la plancia ignora i tocchi: si aspetta il secondo
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
   await page.getByRole("button", { name: /^Tanjiro Kamado, Costa/ }).click();
   await page.locator("[data-testid^='basi-posto-0-'][aria-label='Posto libero']").first().click();
   await confermaTurno(page);
@@ -410,4 +413,19 @@ test.describe("turno a fasi", () => {
     await expect(ko.getByTestId("basi-ko")).toHaveText("KO");
     await expect(ko).toHaveAttribute("aria-label", /è caduta qui/);
   });
+});
+
+test("Duello a basi: se il server non risponde non si chiede di creare un profilo", async ({
+  page,
+}) => {
+  await entraBasi(page);
+  // rete giù mentre si carica il profilo: prima compariva «Crea il profilo» e, scrivendo un nome,
+  // il profilo vero veniva rinominato
+  await page.route("**/api/profile/*", (r) => r.abort());
+  await page.reload();
+  await expect(page.getByTestId("profilo-non-caricato")).toBeVisible();
+  await expect(page.getByTestId("basi-nome")).toHaveCount(0);
+  await page.unroute("**/api/profile/*");
+  await page.getByTestId("profilo-riprova").click();
+  await expect(page.getByTestId("basi-inizia")).toBeEnabled();
 });

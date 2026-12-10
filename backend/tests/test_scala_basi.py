@@ -72,3 +72,34 @@ def test_senza_mazzo_valido_non_si_parte(tmp_path) -> None:  # type: ignore[no-u
     pid = client.post("/api/profile", json={"name": "Vuoto"}).json()["id"]
     assert client.post("/api/scala-basi/start", json={"profile_id": pid}).status_code == 404
     assert client.post("/api/scala-basi/start", json={"profile_id": "x"}).status_code == 422
+
+
+def test_dodici_richieste_insieme_non_valgono_dodici_vittorie(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 88: un gradino si apre una volta sola e conta solo la partita in corso."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from fastapi import HTTPException
+
+    from app.basi_api import PARTITE
+
+    pid = giocatore(tmp_path, "Furbo")
+    run = client.post("/api/scala-basi/start", json={"profile_id": pid, "indice": 0}).json()
+    url = f"/api/scala-basi/{run['run_id']}/gioca"
+    with ThreadPoolExecutor(12) as pool:
+        codici = sorted(r.status_code for r in pool.map(lambda _: client.post(url), range(12)))
+    assert codici == [200] + [409] * 11
+    mie = [p for p in PARTITE.values() if p.scala == run["run_id"]]
+    assert len(mie) == 1
+    # una partita che non è il gradino in corso non fa salire
+    try:
+        S.chiudi(run["run_id"], True, "un-altra-partita")
+        raise AssertionError("doveva rifiutare")
+    except HTTPException as e:
+        assert e.status_code == 409
+    assert S.chiudi(run["run_id"], True, mie[0].id).vinti == 1
+    try:  # la stessa partita una seconda volta: niente
+        S.chiudi(run["run_id"], True, mie[0].id)
+        raise AssertionError("doveva rifiutare")
+    except HTTPException as e:
+        assert e.status_code == 409
+    assert client.get(f"/api/scala-basi/{run['run_id']}").json()["vinti"] == 1

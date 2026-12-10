@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
 import type { MazzoBasi, MieiBasi } from "@/lib/basi";
+import ProfiloNonCaricato from "@/components/ProfiloNonCaricato";
 import { creaProfilo, useProfile, type ProfileView } from "@/lib/profile";
 import { fmt } from "./BasiBoard";
 import { RitrattiMazzo } from "./BasiCornice";
@@ -27,7 +28,7 @@ interface Props {
 
 /** Profilo, mazzo in regalo e scelta del mazzo a basi e delle forme (milestone 78, riusata dalla 80). */
 export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props) {
-  const { profile, loading } = useProfile();
+  const { profile, loading, errore: profiloIgnoto, reload } = useProfile();
   const [pronti, setPronti] = useState<MazzoBasi[]>([]);
   const [miei, setMiei] = useState<MieiBasi | null>(null);
   const [scelto, setScelto] = useState(0);
@@ -127,6 +128,8 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
     );
   } else if (loading || (profile && !miei)) {
     corpo = <p className="muted">{M.carico}</p>;
+  } else if (!profile && profiloIgnoto) {
+    corpo = <ProfiloNonCaricato onRiprova={() => void reload()} />;
   } else if (!profile) {
     corpo = (
       <form

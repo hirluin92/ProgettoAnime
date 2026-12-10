@@ -23,7 +23,7 @@ from app.duello_api import router as duello_router
 from app.engine.models import Character, MatchResult, Team
 from app.engine.simulate import simulate
 from app.eventi import router as eventi_router
-from app.limite import LimiteRichieste
+from app.limite import LimiteRichieste, ip_cliente
 from app.mazzi_basi_api import router as mazzi_basi_router
 from app.pacchetti import router as pacchetti_router
 from app.profilo import router as profilo_router
@@ -56,8 +56,7 @@ async def limita_richieste(request: Request, call_next):  # type: ignore[no-unty
         and p.startswith("/api/")
         and not p.startswith("/api/dev/")
     ):
-        ip = request.client.host if request.client else "?"
-        if not _limite.consenti(ip):
+        if not _limite.consenti(ip_cliente(request)):
             return JSONResponse({"detail": "troppe richieste: riprova tra poco"}, status_code=429)
     return await call_next(request)
 

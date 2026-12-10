@@ -54,6 +54,8 @@ export default function PartitaBasi({ partita, rivale, finale, salvata, ripresa 
       setEventi(o.eventi);
       setUltimo(o);
       if (o.finita && salvata) scordaPartita(salvata);
+      // a partita finita possono essere arrivati premi: il saldo in alto si aggiorna
+      if (o.finita) window.dispatchEvent(new Event("profile-change"));
     } catch (e) {
       setErrore(e instanceof Error ? e.message : it.duello.errore);
     } finally {
