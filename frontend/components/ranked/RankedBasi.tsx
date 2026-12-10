@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { fmt } from "@/components/basi/BasiBoard";
 import PartitaBasi from "@/components/basi/PartitaBasi";
 import SceltaMazzoBasi from "@/components/basi/SceltaMazzoBasi";
@@ -10,6 +9,7 @@ import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
 import type { RankedEsito } from "@/lib/ranked";
 import { nomeLega, type RankedStart } from "@/lib/ranked";
+import { usePartitaSalvata } from "@/lib/usePartitaSalvata";
 
 function EsitoRanked({ e }: { e: RankedEsito }) {
   const d = e.mmr_dopo - e.mmr_prima;
@@ -35,8 +35,24 @@ function EsitoRanked({ e }: { e: RankedEsito }) {
 
 /** Classificata del Duello a basi col proprio mazzo (milestone 80). */
 export default function RankedBasi() {
-  const [inizio, setInizio] = useState<RankedStart | null>(null);
+  // la partita resta nel browser: ricaricare la pagina non la fa più perdere (milestone 87)
+  const {
+    dati: inizio,
+    setDati: setInizio,
+    ripresa,
+    carico,
+  } = usePartitaSalvata<RankedStart>(
+    "ranked",
+    (d) => d.partita,
+    (d, partita) => ({ ...d, partita }),
+  );
 
+  if (carico)
+    return (
+      <main className="mx-auto max-w-3xl p-4 pt-10">
+        <p className="muted">{it.basi.miei.carico}</p>
+      </main>
+    );
   if (inizio) {
     const a = inizio.avversario;
     return (
@@ -44,6 +60,8 @@ export default function RankedBasi() {
         key={inizio.partita.id}
         partita={inizio.partita}
         rivale={`${a.nome} · ${nomeLega(a.lega, a.divisione)}`}
+        salvata="ranked"
+        ripresa={ripresa}
         finale={({ turno }) => (
           <>
             {turno?.ranked && <EsitoRanked e={turno.ranked} />}

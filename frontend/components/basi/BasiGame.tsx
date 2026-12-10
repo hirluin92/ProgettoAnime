@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePartitaSalvata } from "@/lib/usePartitaSalvata";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
 import type { BasiState } from "@/lib/basi";
@@ -12,8 +13,8 @@ const B = it.basi;
 
 export function RegoleBasi() {
   return (
-    <details className="panel p-4" open>
-      <summary className="cursor-pointer text-lg font-bold">{B.regoleTitolo}</summary>
+    <details className="panel p-4" data-testid="basi-regole">
+      <summary className="cursor-pointer text-lg font-bold">{B.regoleBreve}</summary>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
         {B.regole.map((r) => (
           <li key={r}>{r}</li>
@@ -26,14 +27,31 @@ export function RegoleBasi() {
 /** Duello a basi contro la CPU, con il proprio mazzo (milestone 78). */
 export default function BasiGame() {
   const [livello, setLivello] = useState("normale");
-  const [partita, setPartita] = useState<BasiState | null>(null);
+  const {
+    dati: partita,
+    setDati: setPartita,
+    ripresa,
+    carico,
+  } = usePartitaSalvata<BasiState>(
+    "libera",
+    (p) => p,
+    (_, p) => p,
+  );
 
+  if (carico)
+    return (
+      <main className="mx-auto max-w-3xl p-4 pt-10">
+        <p className="muted">{B.miei.carico}</p>
+      </main>
+    );
   if (partita)
     return (
       <PartitaBasi
         key={partita.id}
         partita={partita}
         rivale={partita.mazzo_cpu}
+        salvata="libera"
+        ripresa={ripresa}
         finale={() => (
           <>
             <button

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PremioPanel from "@/components/PremioPanel";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
 import type { BasiState, RunBasi, ScalaEsito } from "@/lib/basi";
+import { usePartitaSalvata } from "@/lib/usePartitaSalvata";
 import { fmt } from "./BasiBoard";
 import PartitaBasi from "./PartitaBasi";
 import SceltaMazzoBasi from "./SceltaMazzoBasi";
@@ -70,6 +71,18 @@ export default function ScalaBasi() {
   const [partita, setPartita] = useState<BasiState | null>(null);
   const [busy, setBusy] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
+  // il gradino in corso resta nel browser: ricaricare la pagina non lo fa perdere (milestone 87)
+  const salvata = usePartitaSalvata<{ run: RunBasi; partita: BasiState }>(
+    "scala",
+    (d) => d.partita,
+    (d, p) => ({ ...d, partita: p }),
+  );
+  const { dati: ripresi, ripresa, setDati: salva } = salvata;
+  useEffect(() => {
+    if (!ripresi || !ripresa) return;
+    setRun(ripresi.run);
+    setPartita(ripresi.partita);
+  }, [ripresi, ripresa]);
 
   const esegui = async (f: () => Promise<void>) => {
     setBusy(true);
@@ -85,7 +98,9 @@ export default function ScalaBasi() {
   const combatti = () =>
     esegui(async () => {
       if (!run) return;
-      setPartita(await api<BasiState>(`/api/scala-basi/${run.run_id}/gioca`, { method: "POST" }));
+      const p = await api<BasiState>(`/api/scala-basi/${run.run_id}/gioca`, { method: "POST" });
+      setPartita(p);
+      salva({ run, partita: p });
     });
   const scegli = (i: number) =>
     esegui(async () => {
@@ -96,11 +111,20 @@ export default function ScalaBasi() {
       });
       setRun(r);
       setPartita(null);
+      salva(null);
     });
   const nuova = () => {
     setRun(null);
     setPartita(null);
+    salva(null);
   };
+
+  if (salvata.carico)
+    return (
+      <main className="mx-auto max-w-3xl p-4 pt-10">
+        <p className="muted">{it.basi.miei.carico}</p>
+      </main>
+    );
 
   if (run && partita)
     return (
@@ -108,6 +132,8 @@ export default function ScalaBasi() {
         key={partita.id}
         partita={partita}
         rivale={partita.mazzo_cpu}
+        salvata="scala"
+        ripresa={ripresa}
         finale={({ turno }) =>
           turno?.scala ? (
             <EsitoScala e={turno.scala} busy={busy} onScegli={scegli} onNuova={nuova} />
