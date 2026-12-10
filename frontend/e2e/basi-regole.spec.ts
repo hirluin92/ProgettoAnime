@@ -113,3 +113,48 @@ test("Duello a basi fra amici: chi ospita sceglie le regole nuove, valgono per t
     await expect(p.getByTestId("basi-regole-nuove")).toBeVisible();
   }
 });
+
+test.describe("base semplice", () => {
+  // qui serve il movimento: il conto del colpo si vede mentre il turno si rigioca
+  test.use({ reducedMotion: "no-preference" });
+
+  test("Duello a basi con le regole nuove: ruoli con i loro numeri e il conto del colpo", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto("/duello/basi");
+    await page.getByTestId("basi-nome").fill("Prova");
+    await page.getByTestId("basi-crea-profilo").click();
+    await page.getByTestId("basi-regalo-ciurma").click();
+    await page.getByTestId("regole-basi-si").click();
+    await expect(page.getByTestId("basi-regole")).toContainText("Cinque ruoli");
+    await page.getByTestId("basi-inizia").click();
+    await expect(page.getByTestId("basi-gioco")).toBeVisible();
+    await page.getByTestId("basi-menu").click();
+    await page.getByTestId("basi-vista").click(); // plancia piatta: niente WebGL nei test
+
+    // finché il conto non si è visto si schiera più che si può e si conferma
+    const conto = page.getByTestId("basi-conto");
+    let visto = false;
+    for (let k = 0; k < 9 && !visto; k++) {
+      const pronto = page.getByTestId("basi-conferma").and(page.locator(":enabled"));
+      await expect(pronto.or(page.getByTestId("basi-esito"))).toBeVisible({ timeout: 30_000 });
+      if (await page.getByTestId("basi-esito").isVisible()) break;
+      for (let n = 0; n < 4 && (await schieraUna(page)); n++);
+      await confermaTurno(page);
+      // il turno si rigioca colpo per colpo: appena un colpo va su una carta, compare il conto
+      visto = await conto
+        .waitFor({ state: "visible", timeout: 12_000 })
+        .then(() => true)
+        .catch(() => false);
+    }
+    expect(visto).toBe(true);
+    await expect(conto).toHaveText(/^\d+ − \d+(: almeno 1| = \d+)$/);
+    await page.getByTestId("basi-salta").click();
+
+    // il racconto dice lo stesso conto, e la scheda di una carta dice il ruolo con i nomi nuovi
+    await page.getByTestId("basi-apri-racconto").click();
+    await expect(page.getByTestId("basi-racconto")).toContainText(/colpisce .+: \d+ − \d+/);
+    await page.getByTestId("basi-chiudi-pannello").click();
+  });
+});

@@ -1095,6 +1095,14 @@ export default function BasiBoard({
                   <span className="text-xs font-bold text-[#fff3d4]" data-testid="basi-fase">
                     {fmt(U.turnoInCorso, { n: passo + 1, tot: turnoRivisto.passi.length })}
                   </span>
+                  {fase?.conto && (
+                    <span
+                      className="num rounded-full bg-[#2a1210] px-2 py-0.5 text-xs font-black text-[#ffb494]"
+                      data-testid="basi-conto"
+                    >
+                      {fase.conto}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="rounded-full bg-[#ffd21f] px-3 py-1 text-xs font-black text-black"

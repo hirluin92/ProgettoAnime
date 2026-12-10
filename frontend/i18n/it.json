@@ -1701,7 +1701,9 @@
       "abilitaPersa": {
         "stordita": "{carta} è stordita: l'abilità non parte e {n} energia tornano.",
         "caduta": "{carta} è caduta prima di usare l'abilità: {n} energia tornano."
-      }
+      },
+      "colpoConto": "{carta} colpisce {bersaglio}: {att} − {dif} = {n} danni.",
+      "colpoMinimo": "{carta} colpisce {bersaglio}: {att} − {dif}, almeno 1 danno."
     },
     "di": {
       "tu": "tua",
@@ -1801,7 +1803,7 @@
         "vitaUguale": "Vita invariata",
         "risveglio": "A metà Vita",
         "risveglioPronto": "Gratis",
-        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: il rivale non la vede finché non la usi. I numeri qui sotto sono quelli classici: in partita la Vita e i danni delle mosse valgono il 60%."
+        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: il rivale non la vede finché non la usi. I numeri qui sotto sono quelli classici: in partita ogni carta ha i numeri del suo ruolo."
       },
       "schermo": {
         "intero": "Schermo intero",
@@ -1895,7 +1897,14 @@
       },
       "abilitaGratis": "Gratis · 1 volta",
       "abilitaUsata": "Già usata",
-      "avvisoNienteNuove": "Non hai schierato carte né dato ordini. Con le regole nuove, dell'energia che non spendi ne restano solo 2: conviene schierare. Questo avviso non tornerà."
+      "avvisoNienteNuove": "Non hai schierato carte né dato ordini. Con le regole nuove, dell'energia che non spendi ne restano solo 2: conviene schierare. Questo avviso non tornerà.",
+      "ruoliNuove": {
+        "tank": "Difensore",
+        "lottatore": "Equilibrato",
+        "supporto": "Sostegno"
+      },
+      "contoColpo": "{att} − {dif} = {n}",
+      "contoMinimo": "{att} − {dif}: almeno 1"
     },
     "segnala": {
       "tasto": "Segnala un problema",
@@ -1972,11 +1981,12 @@
     },
     "regoleNuove": [
       "Tre piste. In ogni pista hai tre posti e una base, e il rivale ha gli stessi di fronte. Vinci se distruggi due basi del rivale.",
-      "Ogni carta ha Attacco, Difesa e Vita. Un colpo toglie Attacco meno Difesa (almeno 1). I danni restano: a 0 Vita la carta cade e torna in fondo al tuo mazzo. Con le regole nuove ogni carta ha il 60% della Vita scritta nel mazzo: cade prima.",
+      "Ogni carta ha Attacco, Difesa e Vita. Un colpo toglie Attacco meno Difesa (almeno 1), e quando arriva il conto si vede: «5 − 2 = 3». I danni restano: a 0 Vita la carta cade e torna in fondo al tuo mazzo.",
+      "Cinque ruoli, presi dagli anime, ognuno con i suoi numeri. Attaccante: tanto Attacco, Difesa 0, poca Vita. Difensore: Difesa alta e Vita, poco Attacco. Equilibrato: un po' di tutto. Veloce: Difesa 0, ma si sposta e colpisce nello stesso turno. Sostegno: poco Attacco, la sua forza è la mossa. A pari costo e pari ruolo i numeri sono uguali.",
       "A ogni turno ogni carta colpisce da sola: la carta che ha davanti, oppure il nemico più vicino della pista. Se nella pista non c'è nessun nemico in piedi, colpisce la base con tutto l'Attacco.",
       "Sfondamento: se un colpo abbatte una carta e avanza del danno, l'avanzo va alla base dietro.",
       "I colpi arrivano uno alla volta. Prima le carte che ne hanno una davanti (in ogni coppia comincia chi ha l'iniziativa: al primo turno la decide la sorte, poi passa di mano a ogni turno), poi le altre, da sinistra a destra. Chi cade prima del suo colpo non colpisce.",
-      "Ogni carta ha una passiva, sempre attiva, e una mossa speciale che si usa con un ordine. La mossa è gratis, ma ogni carta la usa una volta sola da quando entra in campo. Le mosse partono prima dei colpi e non guardano la Difesa; quelle che fanno danno ne fanno il 60%.",
+      "Le carte normali non hanno passive: contano i numeri e la mossa speciale. Solo i campioni e le loro forme hanno anche una passiva. La mossa si usa con un ordine: è gratis, ma ogni carta la usa una volta sola da quando entra in campo. Le mosse partono prima dei colpi e non guardano la Difesa.",
       "Energia a crescendo: 2 al primo turno, 3 al secondo, 4 al terzo e così via, fino a 9. Di quella che non spendi ne restano al massimo 2. A ogni turno puoi schierare carte e dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, mossa, risveglio.",
       "Pista conquistata: dove hai abbattuto la base del rivale, le tue carte possono spostarsi in una pista vicina e colpire nello stesso turno.",
       "Risveglio: il campione non paga energia per la sua forma. La prende con un ordine quando ha perso almeno metà della Vita: guadagna la Vita in più della forma e può usare di nuovo la mossa. Una volta sola a partita.",
@@ -1988,7 +1998,7 @@
       "nuove": "Regole nuove (di prova)",
       "classiche": "Regole classiche",
       "stato": "Si gioca con: {stato}",
-      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), carte con il 60% della Vita, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
+      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
       "inPartita": "Regole nuove di prova"
     },
     "ordiniNuove": {

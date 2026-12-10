@@ -545,8 +545,20 @@ export function raccontoRicco(
             pieno: Number(e.pieno ?? e.n),
             motivi,
           };
-          const testo = !motivi ? E.colpo : v.n > 0 ? E.colpoRidotto : E.colpoNullo;
-          r("colpo", unDanno(fmt(testo, v)), latoDi(e.uid));
+          // base semplice: il colpo porta Attacco e Difesa, e il racconto mostra il conto
+          const conto = e.att != null && !motivi;
+          const att = Number(e.att);
+          const dif = Number(e.dif);
+          const testo = conto
+            ? att - dif >= 1
+              ? E.colpoConto
+              : E.colpoMinimo
+            : !motivi
+              ? E.colpo
+              : v.n > 0
+                ? E.colpoRidotto
+                : E.colpoNullo;
+          r("colpo", unDanno(fmt(testo, { ...v, att, dif })), latoDi(e.uid));
         }
         break;
       case "abilita_persa":
@@ -701,6 +713,8 @@ export interface CadutaBasi {
 export interface PassoBasi {
   /** chi colpisce o usa l'abilità */
   attacca: number | null;
+  /** base semplice: il conto del colpo, «5 − 2 = 3» */
+  conto?: string;
   /** numeri da far comparire sulle carte: uid → «−4» o «+3» */
   segni: Record<number, string>;
   colpiti: number[];
@@ -779,6 +793,13 @@ export function passiTurno(
     if (APRE_PASSO.has(e.t)) {
       chiudi();
       corrente = nuovo(uid);
+      if (e.t === "colpo" && e.att != null && !e.motivi) {
+        const v = { att: Number(e.att), dif: Number(e.dif), n: Number(e.n) };
+        corrente.conto = fmt(
+          v.att - v.dif >= 1 ? it.basi.ui.contoColpo : it.basi.ui.contoMinimo,
+          v,
+        );
+      }
       continue;
     }
     if (!NEL_PASSO.has(e.t)) continue;

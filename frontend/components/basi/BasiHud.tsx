@@ -510,7 +510,9 @@ export function SchedaCarta({
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-black">
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#e8e2cf]">
-            {(U.ruoli as Record<string, string>)[carta.ruolo] ?? carta.ruolo}
+            {(nuove ? { ...U.ruoli, ...U.ruoliNuove } : (U.ruoli as Record<string, string>))[
+              carta.ruolo as keyof typeof U.ruoli
+            ] ?? carta.ruolo}
           </span>
           <span
             className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ff9a8a]"
