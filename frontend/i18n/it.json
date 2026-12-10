@@ -1547,9 +1547,9 @@
     "regole": [
       "Ogni corsia ha tre posti per parte, uno di fronte all'altro, e una base per parte. Distruggi due basi del rivale per vincere.",
       "Ogni carta ha Attacco, Difesa e Vita. Il colpo fa Attacco meno Difesa (almeno 1); i danni restano e a 0 Vita la carta cade e torna in fondo al tuo mazzo.",
-      "Ogni carta colpisce quella che ha davanti; se davanti non c'è nessuno, il nemico più vicino della corsia. Finché nella corsia c'è un nemico in piedi la base non si tocca. I colpi arrivano uno alla volta: se il difensore cade, l'avanzo passa alla base e chi colpisce dopo trova la corsia libera.",
+      "Ogni carta colpisce quella che ha davanti; se davanti non c'è nessuno, il nemico più vicino della corsia. Finché nella corsia c'è un nemico in piedi la base non si tocca. I colpi arrivano uno alla volta, prima chi ha una carta davanti: in ogni coppia colpisce prima chi ha l'iniziativa. Una carta che cade prima del suo colpo non colpisce più. Se il difensore cade, l'avanzo passa alla base e chi colpisce dopo trova la corsia libera.",
       "Ogni personaggio ha una passiva, sempre attiva, e un'abilità che si usa con un ordine pagando energia. Le abilità non guardano la Difesa.",
-      "Il turno si scopre sempre nello stesso ordine: trasformazioni, movimenti, carte nuove, abilità (prima chi ha l'iniziativa, che passa di mano a ogni turno), colpi, fine turno.",
+      "Il turno si scopre sempre nello stesso ordine: trasformazioni, movimenti, carte nuove, abilità e colpi (prima chi ha l'iniziativa, che passa di mano a ogni turno), fine turno.",
       "Energia: 2 al primo turno, poi +1 a turno fino a 6. Quella che non spendi resta da parte, fino a 3. Ogni turno puoi dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, abilità, trasforma.",
       "Quando perdi una base ricevi +2 energia e una carta. Dal turno 10 c'è l'assedio: i danni alle basi raddoppiano. Al turno 12 vince chi ha più vita nelle basi.",
       "Ogni corsia ha un potere, uguale per le due basi, che vale finché la base resta in piedi. I due giocatori scelgono di nascosto, poi il turno si scopre fase per fase."
@@ -1784,7 +1784,7 @@
       "iniziativa": {
         "tu": "Iniziativa: tua",
         "lui": "Iniziativa: del rivale",
-        "spiega": "Chi ha l'iniziativa usa per primo le abilità. Passa di mano a ogni turno.",
+        "spiega": "Chi ha l'iniziativa usa per primo le abilità e colpisce per primo la carta che ha davanti. Passa di mano a ogni turno.",
         "tuBreve": "1° tu",
         "luiBreve": "1° lui"
       },

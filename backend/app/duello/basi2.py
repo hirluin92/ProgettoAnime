@@ -637,14 +637,18 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             elif o.tipo == "attacca" and o.bersaglio is not None:
                 mira[i.uid] = o.bersaglio
     # chi colpisce: tutte le carte in campo all'inizio della fase (anche se cadono durante la fase);
-    # i colpi arrivano uno alla volta, prima quelli di chi ha una carta davanti
+    # i colpi arrivano uno alla volta: prima le coppie di carte una di fronte all'altra, posto per
+    # posto, e in ogni coppia colpisce prima chi ha l'iniziativa; poi chi non ha nessuno davanti.
+    # Una carta che cade prima del suo colpo non colpisce più.
     forza = {i.uid: attacco(s, i) for i in carte_in_campo(s)}
     attaccanti = [
         i for i in carte_in_campo(s) if i.uid not in ferme and not i.stordita and not i.schiva
     ]
-    attaccanti.sort(key=lambda i: (di_fronte(s, i) is None, i.lato, i.corsia, i.posto))
+    attaccanti.sort(key=lambda i: (di_fronte(s, i) is None, i.corsia, i.posto, i.lato != primo))
     spazzate: list[tuple[Istanza, int]] = []
     for i in attaccanti:
+        if i.vita <= 0:
+            continue
         b = _bersaglio(s, i, trova(s, mira.get(i.uid)))
         if b is not None and b.uid in difese:
             d = trova(s, difese[b.uid])

@@ -283,12 +283,13 @@ FORME2: dict[str, list[RigaForma]] = {
 
 
 # Ritocchi della Vita misurati nei mazzi veri (milestone 70): quanto la carta rende più o meno del
-# suo budget, per come la usano i mazzi. Si aggiungono alla Vita del budget.
+# suo budget, per come la usano i mazzi. Si aggiungono alla Vita del budget. Milestone 82 (chi cade
+# non colpisce): +1 a Giyu, Tanjiro, Zenitsu e Muichiro, perché i Cacciatori scendevano al 46%.
 RITOCCHI: dict[str, int] = {
     "charlotte-katakuri": -1,
     "gaara": -1,
     "genya-shinazugawa": 1,
-    "giyu-tomioka": 2,
+    "giyu-tomioka": 3,
     "gyomei-himejima": 2,
     "inosuke-hashibira": 1,
     "itachi-uchiha": 1,
@@ -298,6 +299,7 @@ RITOCCHI: dict[str, int] = {
     "might-guy": 1,
     "minato-namikaze": 1,
     "mitsuri-kanroji": 1,
+    "muichiro-tokito": 1,
     "nami": -1,
     "naruto-uzumaki": 1,
     "nezuko-kamado": 1,
@@ -309,11 +311,11 @@ RITOCCHI: dict[str, int] = {
     "sasuke-uchiha": 1,
     "son-gohan": -1,
     "son-goku": -2,
-    "tanjiro-kamado": 1,
+    "tanjiro-kamado": 2,
     "tengen-uzui": 2,
     "vegeta": -2,
     "whis": -2,
-    "zenitsu-agatsuma": 1,
+    "zenitsu-agatsuma": 2,
 }
 
 
