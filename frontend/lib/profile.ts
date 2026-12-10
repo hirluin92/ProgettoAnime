@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import { useCallback, useEffect, useState, useRef } from "react";
+import { ErroreApi, api } from "./api";
 
 const KEY = "arena-profile-id";
 
@@ -81,27 +81,45 @@ export function avanzamento(p: Pick<ProfileView, "xp" | "xp_livello" | "xp_pross
 export function useProfile() {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [loading, setLoading] = useState(true);
+  // il server non ha risposto: non si sa se il profilo c'è (non va trattato come «non c'è»)
+  const [errore, setErrore] = useState(false);
   const load = useCallback(async () => {
     const id = getProfileId();
     if (!id) {
       setProfile(null);
+      setErrore(false);
       setLoading(false);
       return;
     }
     try {
       setProfile(await api<ProfileView>(`/api/profile/${id}`));
-    } catch {
-      setProfile(null);
+      setErrore(false);
+    } catch (e) {
+      // solo «non trovato» dice che il profilo non esiste; con la rete giù resta quello di prima
+      if (e instanceof ErroreApi && e.status === 404) {
+        setProfile(null);
+        setErrore(false);
+      } else setErrore(true);
     } finally {
       setLoading(false);
     }
   }, []);
+  // ogni pezzo di pagina ha la sua copia del profilo: chi lo ricarica avvisa gli altri, così il
+  // saldo in alto si aggiorna subito dopo un premio o una bustina
+  const io = useRef({});
   useEffect(() => {
     void load();
-    window.addEventListener("profile-change", load);
-    return () => window.removeEventListener("profile-change", load);
+    const senti = (e: Event) => {
+      if ((e as CustomEvent).detail !== io.current) void load();
+    };
+    window.addEventListener("profile-change", senti);
+    return () => window.removeEventListener("profile-change", senti);
   }, [load]);
-  return { profile, loading, reload: load };
+  const reload = useCallback(async () => {
+    await load();
+    window.dispatchEvent(new CustomEvent("profile-change", { detail: io.current }));
+  }, [load]);
+  return { profile, loading, errore, reload };
 }
 
 export async function creaProfilo(name: string): Promise<ProfileView> {

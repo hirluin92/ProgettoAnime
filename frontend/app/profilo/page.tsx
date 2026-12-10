@@ -1,6 +1,7 @@
 "use client";
 
 import Caricamento from "@/components/Caricamento";
+import ProfiloNonCaricato from "@/components/ProfiloNonCaricato";
 import Icon, { Medaglia } from "@/components/Icon";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +19,7 @@ import {
 } from "@/lib/profile";
 
 export default function ProfiloPage() {
-  const { profile, loading, reload } = useProfile();
+  const { profile, loading, errore: profiloIgnoto, reload } = useProfile();
   const [name, setName] = useState("");
   const [items, setItems] = useState<CollectionItem[]>([]);
   const [season, setSeason] = useState<SeasonView | null>(null);
@@ -55,6 +56,13 @@ export default function ProfiloPage() {
   };
 
   if (loading) return <Caricamento />;
+
+  if (!profile && profiloIgnoto)
+    return (
+      <main className="mx-auto max-w-md px-5 pt-14">
+        <ProfiloNonCaricato onRiprova={() => void reload()} />
+      </main>
+    );
 
   if (!profile && accesso)
     return (
