@@ -2,6 +2,7 @@
 
 import random
 from collections import Counter
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
@@ -106,6 +107,18 @@ def test_il_colpo_porta_il_conto_attacco_meno_difesa() -> None:
     (aa, _, _), (ta, td, _) = B.FORMA_RUOLO["attaccante"][3], B.FORMA_RUOLO["tank"][3]
     assert (colpi[a.uid]["att"], colpi[a.uid]["dif"], colpi[a.uid]["n"]) == (aa, td, aa - td)
     assert (colpi[t.uid]["att"], colpi[t.uid]["dif"], colpi[t.uid]["n"]) == (ta, 0, ta)
+    # se la Difesa supera l'Attacco il conto lo dice: il danno è 1 lo stesso
+    s2 = B.nuovo(2, [carta("u", "tank"), *riempi], [carta("t", "tank"), *riempi],
+                 poteri=["-"] * 3, regole=N)  # fmt: skip
+    for lato, cid in ((0, "u"), (1, "t")):
+        L = s2.lati[lato]
+        tutte = [*L.mano, *L.mazzo]
+        debole = replace(next(c for c in tutte if c.id == cid), att=1 if lato == 0 else 3)
+        L.mano, L.mazzo, L.energia = [debole], [c for c in tutte if c.id != cid], 9
+    ev = B.gioca_turno(s2, B.Piano((B.Schiera("u", 0, 0),)), B.Piano((B.Schiera("t", 0, 0),)))
+    u = next(i for i in B.carte_in_campo(s2, 0))
+    mio = next(e for e in ev if e["t"] == "colpo" and e["uid"] == u.uid)
+    assert (mio["att"], mio["dif"], mio["n"]) == (1, td, 1)
     # con le regole classiche l'evento del colpo è quello di sempre
     s = B.nuovo(2, [carta("a", "x"), *riempi], [carta("t", "x"), *riempi], poteri=["-"] * 3)
     ev = B.gioca_turno(s, B.Piano(), B.Piano())

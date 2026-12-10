@@ -853,7 +853,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 _ferisci(s, i, 1, ev, "vulcano")
             continue
         a = forza[i.uid]
-        pieno = n = a if i.carta.passiva.tipo == "perfora" else max(1, a - difesa(s, b))
+        dif_b = 0 if i.carta.passiva.tipo == "perfora" else difesa(s, b)
+        pieno = n = max(1, a - dif_b)
         if b.schiva:
             ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False})
             ev.append({"t": "schiva", "uid": b.uid})
@@ -878,7 +879,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         if motivi:
             colpo |= {"pieno": pieno, "motivi": motivi}
         if s.regole.base_semplice:  # il conto si mostra: Attacco − Difesa = danni
-            colpo |= {"att": a, "dif": a - pieno if pieno < a else 0}
+            colpo |= {"att": a, "dif": dif_b}
         ev.insert(qui, colpo)
         if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
             ev.append({"t": "sfonda", "uid": i.uid, "n": (n - prima) * _assedio(s),

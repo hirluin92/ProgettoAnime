@@ -715,6 +715,8 @@ export interface PassoBasi {
   attacca: number | null;
   /** base semplice: il conto del colpo, «5 − 2 = 3» */
   conto?: string;
+  /** la carta colpita su cui il conto si può scrivere al posto del solo «−3» */
+  contoSu?: number;
   /** numeri da far comparire sulle carte: uid → «−4» o «+3» */
   segni: Record<number, string>;
   colpiti: number[];
@@ -776,8 +778,13 @@ export function passiTurno(
     passi.push(p);
     return p;
   };
+  /** base semplice: il conto del colpo va sulla carta colpita, al posto del solo «−3» */
+  let sulla: { uid: number; segno?: string } | null = null;
   const chiudi = () => {
     if (!corrente) return;
+    // solo se su quella carta non è arrivato altro nello stesso passo
+    if (sulla?.segno && corrente.segni[sulla.uid] === sulla.segno) corrente.contoSu = sulla.uid;
+    sulla = null;
     corrente.vita = { ...vita };
     corrente.basiVita = basiVita.map((b) => [...b]);
     corrente.basiCadute = basiCadute.map((b) => [...b]);
@@ -799,6 +806,7 @@ export function passiTurno(
           v.att - v.dif >= 1 ? it.basi.ui.contoColpo : it.basi.ui.contoMinimo,
           v,
         );
+        if (v.att - v.dif === v.n && e.bersaglio != null) sulla = { uid: Number(e.bersaglio) };
       }
       continue;
     }
@@ -808,6 +816,8 @@ export function passiTurno(
     if (e.t === "danno") {
       const prec = p.segni[uid]?.startsWith("−") ? Number(p.segni[uid].slice(1)) : 0;
       p.segni[uid] = `−${prec + Number(e.n)}`;
+      if (sulla && sulla.uid === uid && e.fonte === "colpo" && sulla.segno === undefined)
+        sulla.segno = p.segni[uid];
       if (!p.colpiti.includes(uid)) p.colpiti.push(uid);
       vita[uid] = Number(e.vita);
     } else if (e.t === "cura") {
