@@ -10,6 +10,7 @@ const COLONNE = [
       { href: "/ranked", label: it.nav.ranked },
       { href: "/sfide", label: it.nav.sfida },
       { href: "/veloce", label: it.nav.veloce },
+      { href: "/con-gli-amici", label: it.nav.amici },
     ],
   },
   {

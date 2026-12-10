@@ -107,7 +107,7 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
   test.setTimeout(120_000);
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto("/con-gli-amici");
   await page.getByLabel("Il tuo nome").fill("Anna");
   await page.getByTestId("crea-prova").click();
   await expect(page.getByTestId("room-code")).toBeVisible();

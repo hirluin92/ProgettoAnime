@@ -241,24 +241,18 @@ export function CartaMano({
   carta: CartaBasi;
   scelta: boolean;
   spenta: boolean;
-  testId: string;
-  ariaLabel: string;
-  onClick: () => void;
+  testId?: string;
+  ariaLabel?: string;
+  /** senza onClick la carta è solo un disegno (home, vetrine) */
+  onClick?: () => void;
 }) {
-  return (
-    <button
-      type="button"
-      className={`relative block aspect-[7/10] w-full rounded-[7px] p-[2.5px] text-left ${
-        scelta
-          ? "bg-[linear-gradient(150deg,#fffbe0,#ffd34a_40%,#ffb000)] shadow-[0_0_0_1.5px_#000,0_0_18px_4px_#ffd34acc,0_10px_16px_#000]"
-          : "bg-[linear-gradient(150deg,#fff1b8,#c8952e_30%,#6a4410_60%,#e8c060)] shadow-[0_0_0_1.5px_#000,0_6px_12px_#000c]"
-      }`}
-      data-testid={testId}
-      data-scelta={scelta ? "" : undefined}
-      aria-label={ariaLabel}
-      aria-pressed={scelta}
-      onClick={onClick}
-    >
+  const classe = `relative block aspect-[7/10] w-full rounded-[7px] p-[2.5px] text-left ${
+    scelta
+      ? "bg-[linear-gradient(150deg,#fffbe0,#ffd34a_40%,#ffb000)] shadow-[0_0_0_1.5px_#000,0_0_18px_4px_#ffd34acc,0_10px_16px_#000]"
+      : "bg-[linear-gradient(150deg,#fff1b8,#c8952e_30%,#6a4410_60%,#e8c060)] shadow-[0_0_0_1.5px_#000,0_6px_12px_#000c]"
+  }`;
+  const interno = (
+    <>
       <span
         className={`relative block size-full overflow-hidden rounded-[5px] bg-[#23313b] ${spenta ? "grayscale" : ""}`}
       >
@@ -308,6 +302,25 @@ export function CartaMano({
           {carta.vita}
         </span>
       </span>
+    </>
+  );
+  if (!onClick)
+    return (
+      <div className={classe} aria-hidden="true">
+        {interno}
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      className={classe}
+      data-testid={testId}
+      data-scelta={scelta ? "" : undefined}
+      aria-label={ariaLabel}
+      aria-pressed={scelta}
+      onClick={onClick}
+    >
+      {interno}
     </button>
   );
 }

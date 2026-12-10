@@ -1,5 +1,5 @@
 import Guida from "@/components/Guida";
-import Home from "@/components/Home";
+import Home, { Collezione } from "@/components/Home";
 import JsonLd from "@/components/JsonLd";
 import LinkSfide from "@/components/LinkSfide";
 import it from "@/i18n/it.json";
@@ -13,6 +13,7 @@ export default function HomePage() {
     <>
       <Home />
       <LinkSfide />
+      <Collezione />
       <Guida chiave="home" />
       <JsonLd
         dati={{

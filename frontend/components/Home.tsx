@@ -2,71 +2,85 @@
 
 import Emblema from "@/components/Emblema";
 import Icon from "@/components/Icon";
+import { CartaMano } from "@/components/basi/BasiCornice";
 import { ENSO, FENDENTE, GOCCE } from "@/lib/pennello";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import CharacterCard from "@/components/battle/CharacterCard";
-import type { DraftOptions } from "@/lib/draft";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
+import type { CartaBasi, MazzoBasi } from "@/lib/basi";
 import { APP_NAME } from "@/lib/constants";
-import { saveToken } from "@/lib/ws";
+import { useProfile } from "@/lib/profile";
+import { nomeLega, type RankedStato } from "@/lib/ranked";
 
-type Hero = Parameters<typeof CharacterCard>[0]["character"];
+const fmt = (s: string, v: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-// Ripiego (illustrazioni originali) se il backend dorme o non risponde.
-const HERO: Hero[] = [
-  {
-    nome: "Tanjiro Kamado",
-    anime: "demon-slayer",
-    arch: "BRU",
-    mossa: { nome: "Hinokami Kagura" },
-    rating: 84,
-  },
-  {
-    nome: "Satoru Gojo",
-    anime: "jujutsu-kaisen",
-    arch: "MAG",
-    mossa: { nome: "Vuoto Viola" },
-    rating: 97,
-  },
-  {
-    nome: "Monkey D. Luffy",
-    anime: "one-piece",
-    arch: "BRU",
-    mossa: { nome: "Gomu Gomu Gatling" },
-    rating: 93,
-  },
+const base = (
+  id: string,
+  nome: string,
+  anime: string,
+  ruolo: string,
+  [costo, att, dif, vita]: number[],
+  immagine_url: string,
+): CartaBasi =>
+  ({
+    id,
+    nome,
+    anime,
+    ruolo,
+    costo,
+    att,
+    dif,
+    vita,
+    immagine_url,
+    passiva: "",
+    testo_passiva: "",
+    attiva: "",
+    testo_attiva: "",
+  }) as CartaBasi;
+
+// Tre carte vere del Duello a basi (immagini collegate da AniList); i numeri si aggiornano dai mazzi pronti.
+const VETRINA: CartaBasi[] = [
+  base(
+    "son-goku",
+    "Son Goku",
+    "dragon-ball",
+    "lottatore",
+    [6, 7, 2, 13],
+    "https://s4.anilist.co/file/anilistcdn/character/large/246-wsRRr6z1kii8.png",
+  ),
+  base(
+    "monkey-d-luffy",
+    "Monkey D. Luffy",
+    "one-piece",
+    "capitano",
+    [5, 5, 1, 17],
+    "https://s4.anilist.co/file/anilistcdn/character/large/b40-MNypXsxSRb1R.png",
+  ),
+  base(
+    "naruto-uzumaki",
+    "Naruto Uzumaki",
+    "naruto",
+    "capitano",
+    [5, 5, 1, 15],
+    "https://s4.anilist.co/file/anilistcdn/character/large/b17-phjcWCkRuIhu.png",
+  ),
 ];
 
-function pickHeroes(o: DraftOptions): Hero[] {
-  const all = o.hands
-    .flatMap((h) => h.cards)
-    .map((x) => x.character)
-    .filter((c) => !!c.immagine_url && c.rating >= 84);
-  const seen = new Set<string>();
-  const out: Hero[] = [];
-  for (const c of all.sort((a, b) => b.rating - a.rating)) {
-    if (seen.has(c.anime)) continue;
-    seen.add(c.anime);
-    out.push(c);
-    if (out.length === 3) break;
-  }
-  return out.length === 3 ? [out[1], out[0], out[2]] : HERO;
-}
+const SFIDE_VISTE = "sfide-viste";
+const oggiRoma = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" });
 
 /**
  * La scena d'apertura, disegnata a inchiostro: un grande cerchio a pennello vermiglio, una lama che
  * entra di taglio con la sua pennellata, schizzi e retino; davanti, tre carte che arrivano una dopo
  * l'altra. I piani si muovono con il puntatore a velocità diverse (parallasse): solo variabili CSS.
  */
-function Tavola({ heroes }: { heroes: Hero[] }) {
-  const roles = ["Danno", "Capitano", "Supporto"];
+function Tavola({ carte }: { carte: CartaBasi[] }) {
   const pos = [
-    "left-[2%] top-[22%] w-[35%] -rotate-[10deg]",
-    "left-1/2 top-[6%] z-10 w-[41%] -translate-x-1/2",
-    "right-[2%] top-[20%] w-[35%] rotate-[9deg]",
+    "left-[4%] top-[20%] w-[31%] -rotate-[10deg]",
+    "left-1/2 top-[4%] z-10 w-[37%] -translate-x-1/2",
+    "right-[4%] top-[18%] w-[31%] rotate-[9deg]",
   ];
   const profondita = [14, 24, 17];
   const muovi = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -174,16 +188,16 @@ function Tavola({ heroes }: { heroes: Hero[] }) {
           <circle cx="40" cy="300" r="6" />
         </g>
       </svg>
-      {heroes.map((h, i) => (
+      {carte.map((c, i) => (
         <div
-          key={h.nome}
+          key={c.id}
           className={`absolute ${pos[i]}`}
           data-piano=""
           style={{ ["--z" as string]: profondita[i] }}
         >
           <div className="scena-carta" style={{ ["--i" as string]: i }}>
             <div className="float" style={{ ["--i" as string]: i }}>
-              <CharacterCard character={h} role={roles[i]} fluid />
+              <CartaMano carta={c} scelta={i === 1} spenta={false} />
             </div>
           </div>
         </div>
@@ -312,58 +326,77 @@ function Vignetta({
   );
 }
 
-export default function Home() {
-  const router = useRouter();
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [streamer, setStreamer] = useState(false);
-  const [channel, setChannel] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [heroes, setHeroes] = useState<Hero[]>(HERO);
-
+/** Per chi ha già un profilo: livello, lega, Kiri, carte e le scorciatoie di tutti i giorni. */
+function Bentornato() {
+  const { profile } = useProfile();
+  const [lega, setLega] = useState<string | null>(null);
+  const [sfideNuove, setSfideNuove] = useState(false);
   useEffect(() => {
-    let alive = true;
-    api<DraftOptions>("/api/quick/draft")
-      .then((o) => alive && setHeroes(pickHeroes(o)))
+    setSfideNuove(window.localStorage.getItem(SFIDE_VISTE) !== oggiRoma());
+  }, []);
+  useEffect(() => {
+    if (!profile?.id) return;
+    let vivo = true;
+    api<RankedStato>(`/api/ranked/${profile.id}`)
+      .then(
+        (r) => vivo && !r.in_piazzamento && r.partite > 0 && setLega(nomeLega(r.lega, r.divisione)),
+      )
       .catch(() => undefined);
     return () => {
-      alive = false;
+      vivo = false;
+    };
+  }, [profile?.id]);
+  if (!profile) return null;
+  const voce = "chip !border-[var(--line-forte)] !bg-transparent !text-[0.8rem] !normal-case";
+  return (
+    <section
+      className="panel mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5"
+      data-testid="home-bentornato"
+      aria-label={fmt(it.home.bentornato, { nome: profile.name })}
+    >
+      <p className="display text-2xl leading-none sm:text-3xl">
+        {fmt(it.home.bentornato, { nome: profile.name })}
+      </p>
+      <ul className="flex flex-wrap gap-2 text-sm font-bold">
+        <li className={voce}>{fmt(it.home.bLivello, { n: profile.livello })}</li>
+        {lega && <li className={voce}>{fmt(it.home.bLega, { lega })}</li>}
+        <li className={voce}>{fmt(it.home.bKiri, { n: profile.crediti })}</li>
+        <li className={voce}>
+          {fmt(it.home.bCarte, { n: profile.collezione.length, tot: profile.collezione_totale })}
+        </li>
+      </ul>
+      <div className="flex flex-wrap gap-2 sm:ml-auto">
+        <Link
+          href="/duello/basi/mazzi"
+          className="btn min-h-11 px-4 text-base"
+          data-testid="home-mazzi"
+        >
+          <Icon name="cards" className="size-[1.1em]" /> {it.home.bMazzi}
+        </Link>
+        <Link href="/sfide" className="btn min-h-11 px-4 text-base" data-testid="home-sfide-oggi">
+          <Icon name="sparkles" className="size-[1.1em]" />{" "}
+          {sfideNuove ? it.home.bSfideNuove : it.home.bSfide}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const [carte, setCarte] = useState<CartaBasi[]>(VETRINA);
+
+  useEffect(() => {
+    let vivo = true;
+    api<MazzoBasi[]>("/api/basi/mazzi")
+      .then((ms) => {
+        const tutte = new Map(ms.flatMap((m) => m.carte).map((c) => [c.id, c]));
+        if (vivo) setCarte(VETRINA.map((c) => tutte.get(c.id) ?? c));
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
     };
   }, []);
-
-  const create = async (modo?: "quiz" | "duello" | "prova") => {
-    setError(null);
-    try {
-      const r = await api<{ code: string; token: string }>("/api/rooms", {
-        method: "POST",
-        body: JSON.stringify({
-          name,
-          streamer_channel: streamer ? channel : null,
-          modo: modo === "duello" || modo === "prova" ? modo : null,
-        }),
-      });
-      saveToken(r.code, r.token);
-      router.push(modo === "quiz" ? `/stanza/${r.code}?modo=quiz` : `/stanza/${r.code}`);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-
-  const join = async () => {
-    setError(null);
-    try {
-      await api(`/api/rooms/${code.trim().toUpperCase()}`);
-      router.push(`/stanza/${code.trim().toUpperCase()}`);
-    } catch (e) {
-      // «non trovata» solo se il server l'ha detto davvero; altrimenti è un problema di rete
-      const m = (e as Error).message.toLowerCase();
-      setError(
-        m.includes("non trovata") || m.includes("404")
-          ? it.errori.stanzaNonTrovata
-          : it.errori.serverNonRaggiungibile,
-      );
-    }
-  };
 
   return (
     <main className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-5 sm:pt-10">
@@ -373,15 +406,23 @@ export default function Home() {
             <span className="eyebrow reveal" style={{ ["--i" as string]: 0 }}>
               {it.home.eyebrow}
             </span>
-            <h1
-              className="taglio text-grad text-[clamp(4.6rem,21vw,10.5rem)] leading-[0.84] tracking-normal lg:text-[clamp(6rem,11.5vw,11rem)]"
+            <p
+              className="taglio text-grad display italic text-[clamp(4.2rem,19vw,9rem)] leading-[0.84] tracking-normal lg:text-[clamp(5.5rem,10vw,9.5rem)]"
               data-testo={APP_NAME}
+              aria-hidden="true"
             >
               <span>{APP_NAME}</span>
               <i aria-hidden="true" />
+            </p>
+            <h1
+              className="reveal display text-[clamp(1.9rem,7.5vw,3.4rem)] leading-[0.95] text-carta"
+              style={{ ["--i" as string]: 1 }}
+            >
+              <span className="sr-only">{APP_NAME}: </span>
+              {it.home.h1}
             </h1>
             <p
-              className="reveal max-w-lg text-lg font-medium leading-relaxed text-[#dcd5c5]"
+              className="reveal max-w-xl text-lg font-medium leading-relaxed text-[#dcd5c5]"
               style={{ ["--i" as string]: 2 }}
             >
               {it.home.sottotitolo}
@@ -389,278 +430,170 @@ export default function Home() {
           </header>
 
           <div className="reveal space-y-3" style={{ ["--i" as string]: 3 }}>
-            <Link
-              href="/duello"
-              className="btn btn-primary min-h-16 w-full px-8 text-2xl sm:w-auto"
-              data-testid="cta-duello"
-            >
-              <Icon name="swords" className="size-[1.1em]" /> {it.home.ctaDuello}
-            </Link>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link
+                href="/duello/basi"
+                className="btn btn-primary min-h-16 w-full px-6 text-xl sm:w-auto"
+                data-testid="cta-duello"
+              >
+                <Icon name="swords" className="size-[1.1em]" /> {it.home.ctaDuello}
+              </Link>
+              <Link
+                href="/quiz"
+                className="btn min-h-16 w-full px-5 text-lg sm:w-auto"
+                data-testid="cta-quiz"
+              >
+                <Icon name="sparkles" className="size-[1.1em]" /> {it.home.ctaQuiz}
+              </Link>
+            </div>
             <p className="text-sm font-bold muted">{it.home.sottoCta}</p>
           </div>
-
-          {/* i tre secondari: pulsanti veri, a rilievo, con l'emblema nel colore della modalità */}
-          <ul
-            className="reveal grid max-w-xl grid-cols-3 gap-2.5 sm:gap-3"
-            style={{ ["--i" as string]: 4 }}
-          >
-            {(
-              [
-                { href: "/ranked", icona: "crown", tinta: "#9a86ff", testo: it.home.ctaRanked },
-                {
-                  href: "/duello/giorno",
-                  icona: "trophy",
-                  tinta: "#ffd21f",
-                  testo: it.home.ctaSfidaGiorno,
-                  testId: "cta-sfida-giorno",
-                },
-                {
-                  href: "#amici",
-                  icona: "music",
-                  tinta: "#ff5fa8",
-                  testo: it.home.ctaAmici,
-                  testId: "cta-quiz-amici",
-                },
-              ] as { href: string; icona: string; tinta: string; testo: string; testId?: string }[]
-            ).map((v) => (
-              <li key={v.href}>
-                <Link
-                  href={v.href}
-                  data-testid={v.testId}
-                  className="btn h-full min-h-[4.75rem] w-full flex-col gap-1 px-1.5 py-2 text-[0.92rem] leading-tight sm:min-h-14 sm:flex-row sm:gap-2 sm:px-3 sm:text-base"
-                >
-                  <Emblema nome={v.icona} tinta={v.tinta} className="size-9 sm:size-10" />
-                  <span>{v.testo}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
 
-        <Tavola heroes={heroes} />
+        <Tavola carte={carte} />
       </section>
 
-      <section className="mt-20 space-y-6 sm:mt-28">
+      <Bentornato />
+
+      <section className="mt-16 space-y-6 sm:mt-24" aria-labelledby="home-modi">
         <div>
           <span className="eyebrow">{it.home.modalita}</span>
-          <h2 className="mt-1 text-4xl leading-none sm:text-5xl">{it.home.modalitaTitolo}</h2>
+          <h2 id="home-modi" className="mt-1 text-4xl leading-none sm:text-5xl">
+            {it.home.modalitaTitolo}
+          </h2>
         </div>
-        {/* impaginata come una tavola: una vignetta grande e le altre attorno */}
         <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <Vignetta
-            href="/duello"
-            icon="swords"
-            n="01"
-            title={it.home.duelloTitolo}
-            text={it.home.duelloTesto}
-            accent="#ff5a45"
-            grande
-            cta={it.home.ctaDuello}
-            className="min-h-[15rem] lg:min-h-0"
-          />
+          {/* il Duello a basi: la porta principale, con le sue varianti sotto */}
+          <div
+            className="panel-hover relative isolate flex min-h-[15rem] flex-col overflow-hidden p-5 md:p-8"
+            style={{ ["--accent" as string]: "#ff5a45" }}
+            data-testid="home-duello"
+          >
+            <i
+              aria-hidden="true"
+              className="retino absolute inset-y-0 right-0 -z-10 w-3/5 opacity-40"
+              style={{
+                WebkitMaskImage: "linear-gradient(250deg, #000, transparent 75%)",
+                maskImage: "linear-gradient(250deg, #000, transparent 75%)",
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-6 -right-4 -z-10 md:-bottom-10 md:-right-6"
+            >
+              <Emblema nome="swords" tinta="#ff5a45" className="size-52 md:size-[20rem]" />
+            </span>
+            <span className="num text-sm text-[#ff5a45]">01</span>
+            <h3 className="display mt-1 text-5xl italic leading-[0.95] md:text-7xl">
+              {it.home.duelloTitolo}
+            </h3>
+            <p className="mt-2 max-w-[22rem] font-medium leading-snug muted md:max-w-md md:text-lg">
+              {it.home.duelloTesto}
+            </p>
+            <ol className="mt-5 grid max-w-md gap-2.5">
+              {it.home.duelloPassi.map((p, i) => (
+                <li key={p} className="flex items-start gap-3 font-medium leading-snug">
+                  <span className="num grid size-8 shrink-0 place-items-center border-2 border-black bg-carta text-sm text-nero">
+                    {i + 1}
+                  </span>
+                  <span className="pt-1">{p}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-auto space-y-4 pt-6">
+              <Link href="/duello/basi" className="btn btn-primary w-fit px-7 text-lg">
+                <Icon name="swords" className="size-[1.1em]" /> {it.home.ctaDuello}
+              </Link>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+                {(
+                  [
+                    ["/ranked", it.home.rankedTitolo],
+                    ["/scala", it.home.scalaTitolo],
+                    ["/come-si-gioca", it.home.linkRegole],
+                    ["/duello", it.home.linkAltriModi],
+                  ] as const
+                ).map(([href, testo]) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      className="inline-flex min-h-11 items-center underline hover:text-white"
+                    >
+                      {testo}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
           <div className="grid gap-6">
             <Vignetta
-              href="/ranked"
-              icon="crown"
+              href="/quiz"
+              icon="sparkles"
               n="02"
-              title={it.home.rankedTitolo}
-              text={it.home.rankedTesto}
-              accent="#9a86ff"
+              title={it.home.quizTitolo}
+              text={it.home.quizTesto}
+              accent="#3fd0f0"
             />
             <Vignetta
               href="/sfide"
-              icon="sparkles"
+              icon="trophy"
               n="03"
               title={it.home.sfideTitolo}
               text={it.home.sfideTesto}
-              accent="#3fd0f0"
+              accent="#ffd21f"
             />
-          </div>
-        </div>
-        {/* il resto sta sotto «Altro»: tre porte in vista, le altre un tocco più in là */}
-        <details className="group" data-testid="home-altro">
-          <summary className="btn w-fit cursor-pointer list-none">
-            {it.home.altro}
-            <span className="text-sm font-medium muted">{it.home.altroSotto}</span>
-          </summary>
-          <div className="grid grid-cols-2 gap-4 pt-4 lg:grid-cols-5">
             <Vignetta
-              piccola
-              href="/scala"
-              icon="ladder"
+              href="/con-gli-amici"
+              icon="music"
               n="04"
-              title={it.home.scalaTitolo}
-              text={it.home.scalaBreve}
+              title={it.home.conAmiciTitolo}
+              text={it.home.conAmiciTesto}
               accent="#ff5fa8"
             />
-            <Vignetta
-              piccola
-              href="/veloce"
-              icon="bolt"
-              n="05"
-              title={it.home.veloceTitolo}
-              text={it.home.veloceBreve}
-              accent="#ff9238"
-            />
-            <Vignetta
-              piccola
-              href="/duello/giorno"
-              icon="trophy"
-              n="06"
-              title={it.home.sfidaBreveTitolo}
-              text={it.home.sfidaBreve}
-              accent="#ffd21f"
-            />
-            <Vignetta
-              piccola
-              href="/album"
-              icon="cards"
-              n="07"
-              title={it.nav.album}
-              text={it.home.albumBreve}
-              accent="#35d68a"
-            />
-            <Vignetta
-              piccola
-              href="/negozio"
-              icon="coin"
-              n="08"
-              title={it.home.negozioTitolo}
-              text={it.home.negozioBreve}
-              accent="#ffd21f"
-              className="max-lg:col-span-2"
-            />
           </div>
-        </details>
-      </section>
-
-      <section
-        className="mt-20 grid scroll-mt-20 items-start gap-10 sm:mt-28 lg:grid-cols-[1fr_1.1fr]"
-        id="amici"
-        style={{ ["--accent" as string]: "var(--magenta)" }}
-      >
-        <div className="space-y-4">
-          <span className="eyebrow">{it.home.amiciEyebrow}</span>
-          <h2 className="text-5xl leading-[0.95] sm:text-6xl">{it.home.amiciTitolo}</h2>
-          <p className="max-w-md font-medium muted">{it.home.amiciTesto}</p>
-          <ol className="grid gap-3 pt-2">
-            {it.home.passi.map((p) => (
-              <li key={p.n} className="flex items-start gap-3">
-                <span className="num grid size-10 shrink-0 place-items-center border-2 border-black bg-carta text-sm text-nero">
-                  {p.n}
-                </span>
-                <span>
-                  <b className="display block text-xl tracking-wide">{p.t}</b>
-                  <span className="text-sm muted">{p.d}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
         </div>
-        <section className="panel-vivo space-y-4 p-5 sm:p-7">
-          <div>
-            <h2 className="text-3xl">{it.home.titolo}</h2>
-            <p className="text-sm font-bold muted">{it.home.creaSotto}</p>
-          </div>
-          <input
-            aria-label={it.home.tuoNome}
-            placeholder={it.home.tuoNome}
-            className="field w-full"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium muted">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={streamer}
-              onChange={(e) => setStreamer(e.target.checked)}
-            />
-            {it.home.stanzaStreamer}
-          </label>
-          {streamer && (
-            <input
-              aria-label={it.home.canale}
-              placeholder={it.home.canale}
-              className="field w-full"
-              value={channel}
-              onChange={(e) => setChannel(e.target.value)}
-            />
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <button
-              className="btn btn-primary w-full text-lg"
-              disabled={!name.trim() || (streamer && !channel.trim())}
-              onClick={() => void create()}
-            >
-              {it.home.creaStanza}
-            </button>
-            <button
-              className="btn w-full text-lg"
-              disabled={!name.trim() || streamer}
-              onClick={() => void create("duello")}
-              data-testid="crea-duello"
-            >
-              <Icon name="swords" className="size-[1.2em]" /> {it.home.creaDuello}
-            </button>
-            <button
-              className="btn w-full text-base sm:col-span-2"
-              disabled={!name.trim() || (streamer && !channel.trim())}
-              onClick={() => void create("quiz")}
-              data-testid="crea-quiz"
-            >
-              <Icon name="music" className="size-[1.2em]" /> {it.home.creaQuiz}
-            </button>
-          </div>
-          <p className="text-xs font-bold muted">{it.home.creaDuelloSotto}</p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button
-              className="btn min-h-9 px-3 text-sm"
-              disabled={!name.trim() || streamer}
-              onClick={() => void create("prova")}
-              data-testid="crea-prova"
-            >
-              <span className="chip !py-0 text-[0.6rem]">{it.prova.etichetta}</span>{" "}
-              {it.prova.creaProva}
-            </button>
-            <span className="text-xs muted">{it.prova.creaProvaSotto}</span>
-            <Link
-              href="/duello/basi"
-              className="text-xs font-bold underline"
-              data-testid="link-basi"
-            >
-              {it.basi.link}
-            </Link>
-          </div>
-          {!name.trim() && <p className="text-xs font-bold muted">{it.home.scriviNome}</p>}
-          <div className="flex items-center gap-3 text-xs font-black uppercase tracking-[0.2em] muted">
-            <span className="h-px flex-1 bg-[var(--line-forte)]" />
-            {it.home.oppure}
-            <span className="h-px flex-1 bg-[var(--line-forte)]" />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <input
-              aria-label={it.home.codice}
-              placeholder={it.home.codice}
-              maxLength={5}
-              className="field num min-w-[10rem] flex-1 text-center uppercase tracking-[0.3em] placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <button className="btn flex-1" disabled={code.trim().length < 5} onClick={join}>
-              {it.home.entraCodice}
-            </button>
-          </div>
-          {error && (
-            <p
-              role="alert"
-              className="border-2 border-rose-400 bg-rose-400/10 p-2 text-sm font-bold text-rose-300"
-            >
-              {error}
-            </p>
-          )}
-        </section>
       </section>
     </main>
+  );
+}
+
+/** La collezione: album, bustine e mazzi. Sta dopo le sfide di oggi. */
+export function Collezione() {
+  return (
+    <section className="mx-auto mt-14 max-w-7xl px-4 sm:px-5" aria-labelledby="home-collezione">
+      <span className="eyebrow">{it.home.collezioneEyebrow}</span>
+      <h2 id="home-collezione" className="mt-1 text-4xl leading-none sm:text-5xl">
+        {it.home.collezioneTitolo}
+      </h2>
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <Vignetta
+          piccola
+          href="/duello/basi/mazzi"
+          icon="swords"
+          n="05"
+          title={it.home.mazziTitolo}
+          text={it.home.mazziBreve}
+          accent="#ff5a45"
+        />
+        <Vignetta
+          piccola
+          href="/album"
+          icon="cards"
+          n="06"
+          title={it.nav.album}
+          text={it.home.albumBreve}
+          accent="#35d68a"
+        />
+        <Vignetta
+          piccola
+          href="/negozio"
+          icon="coin"
+          n="07"
+          title={it.home.negozioTitolo}
+          text={it.home.negozioBreve}
+          accent="#ffd21f"
+        />
+      </div>
+    </section>
   );
 }

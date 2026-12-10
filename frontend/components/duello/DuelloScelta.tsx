@@ -156,7 +156,7 @@ export default function DuelloScelta() {
               {errore}
             </p>
           )}
-          <Link href="/#amici" className="text-xs font-bold underline muted">
+          <Link href="/con-gli-amici" className="text-xs font-bold underline muted">
             {T.astaEntra}
           </Link>
         </section>

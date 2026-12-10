@@ -629,3 +629,11 @@ Richiesta dell'utente del 2026-12-10: migliorare la costruzione dei mazzi, con f
 - Tasto «i» su ogni carta: scheda con numeri, abilità, passiva e forme (le forme arrivano da `/api/basi/mazzi` e dai mazzi salvati), «Metti nel mazzo»/«Togli»; Esc o tocco fuori la chiude.
 - Carte già nel mazzo: «✓ Nel mazzo» e più spente. Mazzo su due righe da 7, curva con i numeri, anime nel mazzo.
 - Telefono: barra fissa con «n/14» e «Salva» sopra la navigazione del sito. Test `e2e/mazzi-editor.spec.ts` a 390 px.
+
+## Milestone 86 — Home rifatta (branch `milestone/86-nuova-home`)
+Richiesta dell'utente del 2026-12-10: la home raccontava ancora il Duello vecchio (corsie, otto carte) e non aiutava la SEO.
+- `components/Home.tsx`: marchio Inkiri + H1 «Giochi anime online gratis»; tasti «Gioca il Duello a basi» (`/duello/basi`) e «Indovina il personaggio» (`/quiz`, il quiz dei video); carte vere del Duello a basi nella scena (`CartaMano` senza onClick = solo disegno).
+- «Bentornato» (solo con profilo): livello, lega in Classificata, Kiri, carte; «I tuoi mazzi» e «Sfide di oggi» (nuove se non viste, chiave `sfide-viste`).
+- «Scegli a cosa giocare»: Duello a basi (tre passi, link a Classificata, Scala, regole, altri modi) + Quiz anime, Sfide del giorno, Con gli amici. Poi «Le sfide di oggi», «La tua collezione» (mazzi, album, bustine), guida per Google riscritta sulle regole attuali.
+- Il modulo delle stanze (asta/torneo, quiz musicale, duello 1v1, prova, streamer, codice) è in `components/StanzeAmici.tsx` sulla nuova pagina pubblica `/con-gli-amici` (sitemap, menu, footer, guida e briciole). I test e2e che creavano stanze ora partono da lì.
+- Test `e2e/home.spec.ts`. Motto del footer aggiornato.
