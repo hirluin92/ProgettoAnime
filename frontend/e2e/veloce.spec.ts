@@ -15,9 +15,7 @@ test("nella partita veloce non c'è più il piano di battaglia: si combatte subi
 
 test("una partita veloce si completa in meno di 3 minuti", async ({ page }) => {
   const t0 = Date.now();
-  await page.goto("/");
-  await page.getByTestId("home-altro").locator("summary").click();
-  await page.getByRole("link", { name: /Partita veloce/ }).click();
+  await page.goto("/veloce");
   await expect(page.getByTestId("step")).toBeVisible();
   await expect(page.getByTestId("arena-banner")).toBeVisible();
   await playDraft(page, { reroll: true, swap: true });

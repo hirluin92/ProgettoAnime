@@ -7,7 +7,7 @@ test("la chat compra, completa la squadra e l'overlay OBS si vede a 1920×1080",
   test.setTimeout(600_000);
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto("/con-gli-amici");
   await page.getByLabel("Il tuo nome").fill("Streamer");
   await page.getByLabel(/Stanza streamer/).check();
   await page.getByLabel("Canale Twitch").fill("canaleprova");

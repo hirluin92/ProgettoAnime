@@ -25,6 +25,7 @@ export const PAGINE: { chiave: ChiaveSeo; path: string; priorita: number; quotid
     { chiave: "personaggio", path: "/sfide/personaggio", priorita: 0.7, quotidiana: true },
     { chiave: "giorno", path: "/duello/giorno", priorita: 0.7, quotidiana: true },
     { chiave: "comeSiGioca", path: "/come-si-gioca", priorita: 0.8 },
+    { chiave: "conAmici", path: "/con-gli-amici", priorita: 0.7 },
     { chiave: "ranked", path: "/ranked", priorita: 0.6 },
     { chiave: "scala", path: "/scala", priorita: 0.6 },
     { chiave: "veloce", path: "/veloce", priorita: 0.5 },

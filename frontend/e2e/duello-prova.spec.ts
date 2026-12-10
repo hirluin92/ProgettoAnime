@@ -20,7 +20,7 @@ test("Duello sperimentale: mazzi pronti, segnale visto dal rivale, mosse in due 
   test.setTimeout(120_000);
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto("/con-gli-amici");
   await page.getByLabel("Il tuo nome").fill("Anna");
   await page.getByTestId("crea-prova").click();
   await expect(page.getByTestId("room-code")).toBeVisible();

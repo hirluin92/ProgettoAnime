@@ -39,7 +39,7 @@ test("duello 1 contro 1 tra amici: draft a turno senza asta, poi il duello e la 
   test.setTimeout(180_000);
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto("/con-gli-amici");
   await page.getByLabel("Il tuo nome").fill("Anna");
   await page.getByTestId("crea-duello").click();
   await expect(page.getByTestId("room-code")).toBeVisible();

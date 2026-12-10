@@ -41,7 +41,7 @@ test("telefono: l'album non scorre in orizzontale", async ({ page }) => {
 });
 
 test("telefono: la finestra delle impostazioni del quiz è opaca", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/con-gli-amici");
   await page.getByLabel("Il tuo nome").fill("Anna");
   await page.getByTestId("crea-quiz").click();
   const finestra = page.getByTestId("quiz-impostazioni-finestra");

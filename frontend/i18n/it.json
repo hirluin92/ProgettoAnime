@@ -2,8 +2,8 @@
   "home": {
     "titolo": "Gioca con gli amici",
     "creaStanza": "Crea stanza",
-    "sottotitolo": "Tre corsie, sei turni, otto carte: schiera i personaggi degli anime, gioca in segreto e conquista due corsie su tre.",
-    "ctaDuello": "Gioca il Duello",
+    "sottotitolo": "Prepara un mazzo di 14 personaggi degli anime e sfida il computer o gli altri giocatori nel Duello a basi: tre piste, basi da abbattere, energia da spendere al momento giusto. Oppure mettiti alla prova con i quiz.",
+    "ctaDuello": "Gioca il Duello a basi",
     "ctaRanked": "Classificata",
     "ctaNegozio": "Apri pacchetti",
     "ctaQuizAmici": "Quiz con gli amici",
@@ -24,7 +24,7 @@
     "entraCodice": "Entra con un codice",
     "partitaVeloce": "Partita veloce: draft da solo contro la CPU",
     "sfidaGiorno": "Sfida del giorno con classifica",
-    "eyebrow": "Duelli · Leghe · Pacchetti",
+    "eyebrow": "Duello a basi · Quiz · Sfide del giorno",
     "titoloHero": "Il colosseo degli anime",
     "creaTitolo": "Gioca con gli amici",
     "scriviNome": "Scrivi prima il tuo nome per creare una stanza.",
@@ -75,18 +75,18 @@
     "scalaTesto": "Il tuo mazzo a basi contro avversari sempre più forti: dopo ogni vittoria potenzi una carta. Quanti gradini sali?",
     "raidTitolo": "Raid cooperativo",
     "raidTesto": "2-4 amici costruiscono una squadra e sfidano un boss.",
-    "duelloTitolo": "Duello",
-    "duelloTesto": "6 turni, 3 corsie, carte giocate in segreto: vince chi gioca meglio, non chi ha le carte più forti.",
+    "duelloTitolo": "Duello a basi",
+    "duelloTesto": "14 carte nel tuo mazzo, tre piste con una base per parte: abbatti due basi del rivale per vincere. Si sceglie di nascosto, e l'energia che non spendi resta: risparmia per la carta grossa o attacca subito.",
     "rankedTitolo": "Classificata",
     "rankedTesto": "Leghe da Bronzo a Campione col tuo mazzo del Duello a basi contro quelli degli altri giocatori.",
     "albumTitolo": "Album e mazzi",
     "albumTesto": "Colleziona le carte in un raccoglitore da sfogliare e costruisci i tuoi mazzi.",
-    "sottoCta": "Gratis, senza registrarti. Una partita dura tre minuti.",
+    "sottoCta": "Gratis, dal browser, senza registrarti. Una partita dura pochi minuti.",
     "grido": "ZAC!",
     "balloon": "Tocca a te!",
-    "modalitaTitolo": "Scegli da dove cominciare",
+    "modalitaTitolo": "Scegli a cosa giocare",
     "sfideTitolo": "Sfide del giorno",
-    "sfideTesto": "Cinque giochi nuovi a mezzanotte: Animedle, sigle, scorci, chi è e il rompicapo.",
+    "sfideTesto": "Cinque giochi nuovi a mezzanotte, uguali per tutti: Animedle, sigle, scorci, chi è e il rompicapo del Duello.",
     "negozioTitolo": "Bustine",
     "negozioTesto": "Si aprono con i Kiri vinti giocando. Mai con soldi veri.",
     "apri": "Apri",
@@ -98,8 +98,34 @@
     "veloceBreve": "Draft e scontro 7 contro 7",
     "sfidaBreveTitolo": "Rompicapo",
     "sfidaBreve": "Un duello uguale per tutti, ogni giorno",
-    "albumBreve": "La tua collezione e i mazzi",
-    "negozioBreve": "Si aprono con i Kiri vinti"
+    "albumBreve": "Tutte le carte che hai trovato",
+    "negozioBreve": "Bustine da aprire con i Kiri vinti giocando",
+    "h1": "Giochi anime online gratis",
+    "ctaQuiz": "Indovina il personaggio",
+    "bentornato": "Bentornato, {nome}",
+    "bLivello": "Livello {n}",
+    "bKiri": "{n} Kiri",
+    "bCarte": "{n} di {tot} carte",
+    "bMazzi": "I tuoi mazzi",
+    "bSfideNuove": "Sfide di oggi: nuove!",
+    "bSfide": "Sfide di oggi",
+    "bLega": "Classificata: {lega}",
+    "duelloLink": "Anche qui",
+    "linkRegole": "Le regole",
+    "linkAltriModi": "Altri modi del Duello",
+    "quizTitolo": "Quiz anime",
+    "quizTesto": "Chi è? Un personaggio sfocato che si scopre poco a poco: indovinalo con meno indizi possibile. Tutti gli anime o una serie sola.",
+    "conAmiciTitolo": "Con gli amici",
+    "conAmiciTesto": "Asta e torneo, quiz musicale, duello 1 contro 1 e stanza streamer: da 2 a 20 giocatori.",
+    "collezioneEyebrow": "Collezione",
+    "collezioneTitolo": "La tua collezione",
+    "mazziTitolo": "I tuoi mazzi",
+    "mazziBreve": "Scegli 14 carte, filtra per anime, salva i tuoi mazzi",
+    "duelloPassi": [
+      "Scegli un mazzo pronto o costruisci il tuo con le carte che trovi nelle bustine.",
+      "Ogni turno piazzi le carte e dai gli ordini di nascosto; poi si scopre tutto insieme.",
+      "Le carte si scontrano pista per pista: abbatti due basi del rivale e hai vinto."
+    ]
   },
   "community": {
     "titolo": "Il gioco nuovo nasce qui",
@@ -954,7 +980,7 @@
     "descrizione": "Duelli a corsie con i personaggi degli anime: costruisci il mazzo, apri le bustine, scala le leghe e sfida gli amici a quiz e aste. Gratis, in italiano, nel browser.",
     "ogAlt": "{app}: duelli di carte anime"
   },
-  "footerMotto": "Tre corsie, sei turni, una tavola da riempire.",
+  "footerMotto": "Tre piste, quattordici carte, due basi da abbattere.",
   "footerGioca": "Gioca",
   "footerColleziona": "Colleziona",
   "footerSito": "Il sito",
@@ -974,15 +1000,15 @@
     },
     "home": {
       "titolo": "{app} – Giochi anime online gratis: duelli di carte e quiz",
-      "descrizione": "Giochi anime gratis nel browser: duelli di carte con i personaggi di One Piece, Naruto, Dragon Ball e altri, quiz sui personaggi e sfide sulle sigle ogni giorno. In italiano, senza scaricare nulla.",
+      "descrizione": "Giochi anime gratis nel browser: il Duello a basi, gioco di carte con i personaggi di One Piece, Naruto, Dragon Ball e altri, quiz anime sui personaggi e sfide sulle sigle ogni giorno. In italiano, senza scaricare nulla.",
       "h1": "{app}",
       "og": "Giochi anime online gratis",
       "guida": {
         "titolo": "Un gioco di carte anime da giocare subito, nel browser",
         "paragrafi": [
-          "{app} è un gioco di carte anime online e gratuito, in italiano. Si gioca dal browser, su telefono o computer, senza scaricare nulla e senza registrarsi: apri la pagina, scegli otto carte e sei già in partita.",
-          "Il cuore del gioco è il Duello: tre corsie, sei turni, le carte giocate in segreto nello stesso momento. Vince chi conquista due corsie su tre, e una partita dura circa tre minuti. Conta come giochi, più delle carte che hai.",
-          "Intorno al Duello ci sono le sfide del giorno (indovina l'anime, la sigla, il personaggio), la classificata a leghe, le bustine da aprire con i Kiri vinti giocando, un album da completare e le stanze per giocare con gli amici, quiz musicale compreso."
+          "{app} è un gioco di carte anime online e gratuito, in italiano. Si gioca dal browser, su telefono o computer, senza scaricare nulla e senza registrarsi: scegli un mazzo pronto e sei già in partita.",
+          "Il cuore del gioco è il Duello a basi: ogni giocatore ha un mazzo di 14 carte e tre basi, una per pista. Si sceglie di nascosto, poi tutto si scopre insieme e le carte si scontrano; l'energia non spesa resta per il turno dopo. Vince chi abbatte per primo due basi del rivale.",
+          "Intorno al Duello ci sono i quiz anime (indovina il personaggio, l'anime, la sigla), le sfide del giorno, la classificata a leghe, le bustine da aprire con i Kiri vinti giocando, un album da completare e le stanze per giocare con gli amici."
         ]
       }
     },
@@ -1181,6 +1207,18 @@
     "sfida": {
       "titolo": "Sfida del giorno 7 contro 7",
       "descrizione": "La sfida del giorno della partita veloce: stesse carte per tutti, un tentativo a nome."
+    },
+    "conAmici": {
+      "titolo": "Giochi anime con gli amici: asta, torneo e quiz musicale",
+      "descrizione": "Gioca agli anime con gli amici, da 2 a 20: asta dei personaggi e torneo, quiz musicale sulle sigle, duello 1 contro 1 e stanza per streamer. Gratis, nel browser, senza registrarsi.",
+      "guida": {
+        "titolo": "Come si gioca con gli amici",
+        "paragrafi": [
+          "Uno crea la stanza e manda il codice di 5 lettere agli altri: si entra dal browser, senza scaricare nulla e senza account.",
+          "All'asta ogni lotto è un personaggio vero: rilancia, passa o gioca il tutto per tutto. Con sette ruoli e un budget si forma la squadra, poi il torneo all'italiana decide chi vince.",
+          "Nel quiz musicale parte una sigla e vince chi indovina prima anime, titolo o artista. Nella stanza streamer la chat di Twitch gioca come una squadra sola."
+        ]
+      }
     }
   },
   "comeSiGioca": {
@@ -1843,7 +1881,11 @@
       "filtroCosto": "Costo",
       "filtroRuolo": "Ruolo",
       "ordina": "Ordina per",
-      "ordini": { "costo": "Costo", "nome": "Nome", "anime": "Anime" },
+      "ordini": {
+        "costo": "Costo",
+        "nome": "Nome",
+        "anime": "Anime"
+      },
       "azzera": "Azzera filtri",
       "risultati": "{n} carte",
       "nessuna": "Nessuna carta con questi filtri.",
@@ -1922,5 +1964,12 @@
     "astaNome": "Il tuo nome",
     "astaCrea": "Crea la stanza",
     "astaEntra": "Hai un codice? Entra dalla pagina iniziale"
+  },
+  "conAmici": {
+    "h1": "Giochi anime con gli amici",
+    "eyebrow": "In compagnia",
+    "testo": "Da 2 a 20 giocatori, ognuno dal suo telefono o computer: comprate all'asta i personaggi e sfidatevi nel torneo, giocate al quiz musicale (parte una sigla e vince chi indovina prima anime, titolo o artista) o fate un duello 1 contro 1. C'è anche la stanza streamer, dove la chat di Twitch gioca come squadra.",
+    "amici": "Hai un account? Aggiungi gli amici per nome utente e sfidali con un invito",
+    "amiciLink": "I tuoi amici"
   }
 }

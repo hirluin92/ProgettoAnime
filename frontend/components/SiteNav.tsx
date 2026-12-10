@@ -33,7 +33,7 @@ const ALTRI_MODI = [
   ...LINK_LIVE,
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
-  { href: "/#amici", label: it.nav.amici, icona: "music" },
+  { href: "/con-gli-amici", label: it.nav.amici, icona: "music" },
   { href: "/come-si-gioca", label: it.nav.regole, icona: "flame" },
 ] as const;
 const COLLEZIONE = [
@@ -54,7 +54,7 @@ const MENU = [
   { href: "/ranked", label: it.nav.ranked, icona: "trophy" },
   { href: "/scala", label: it.nav.scala, icona: "ladder" },
   { href: "/veloce", label: it.nav.veloce, icona: "bolt" },
-  { href: "/#amici", label: it.nav.amici, icona: "music" },
+  { href: "/con-gli-amici", label: it.nav.amici, icona: "music" },
   { href: "/amici", label: it.nav.amiciPagina, icona: "user" },
   { href: "/profilo", label: it.nav.profilo, icona: "crown" },
   { href: "/come-si-gioca", label: it.nav.regole, icona: "flame" },
@@ -127,7 +127,7 @@ function Saldo({ crediti }: { crediti: number }) {
 
 function BarraRapida({ active, nuove }: { active: (href: string) => boolean; nuove: boolean }) {
   const [menu, setMenu] = useState(false);
-  const inMenu = MENU.some((l) => l.href !== "/#amici" && l.href !== "/" && active(l.href));
+  const inMenu = MENU.some((l) => l.href !== "/" && active(l.href));
   const voce = (attivo: boolean) =>
     `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.68rem] font-black uppercase tracking-wide transition-colors ${
       attivo ? "bg-carta text-nero" : "text-[#b5aea0]"
@@ -231,7 +231,7 @@ export default function SiteNav() {
         ? "bg-carta text-nero [clip-path:polygon(0.5rem_0,100%_0,calc(100%-0.5rem)_100%,0_100%)]"
         : "text-[#cfc8b8] hover:text-white"
     }`;
-  const inAltri = ALTRI_MODI.some((l) => l.href !== "/#amici" && active(l.href));
+  const inAltri = ALTRI_MODI.some((l) => active(l.href));
   return (
     <>
       <CambioTavola path={path} />
