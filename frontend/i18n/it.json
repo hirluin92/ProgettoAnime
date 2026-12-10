@@ -1837,7 +1837,24 @@
       "nelMazzo": "Nel mazzo",
       "pacchetti": "Altre carte nei pacchetti del negozio",
       "gioca": "Gioca con questo mazzo",
-      "daSalvare": "Salva prima di giocare"
+      "daSalvare": "Salva prima di giocare",
+      "cerca": "Cerca per nome",
+      "filtroAnime": "Anime",
+      "filtroCosto": "Costo",
+      "filtroRuolo": "Ruolo",
+      "ordina": "Ordina per",
+      "ordini": { "costo": "Costo", "nome": "Nome", "anime": "Anime" },
+      "azzera": "Azzera filtri",
+      "risultati": "{n} carte",
+      "nessuna": "Nessuna carta con questi filtri.",
+      "info": "Cosa fa {nome}",
+      "metti": "Metti nel mazzo",
+      "togli": "Togli dal mazzo",
+      "chiudi": "Chiudi",
+      "forme": "Forme in partita",
+      "formaRiga": "{nome}: +{supplemento} energia, Attacco {att}, Difesa {dif}, Vita {vita}",
+      "perAnime": "Anime nel mazzo",
+      "salvaBreve": "Salva"
     }
   },
   "quizAnime": {

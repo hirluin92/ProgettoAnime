@@ -1,26 +1,75 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import it from "@/i18n/it.json";
+import { paletteFor } from "@/lib/animePalette";
 import { api } from "@/lib/api";
-import type { CartaBasi, MieiBasi } from "@/lib/basi";
+import type { CartaBasi, FormaBasi, MazzoBasi, MieiBasi } from "@/lib/basi";
+import {
+  fasciaCosto,
+  type Filtri,
+  filtraCarte,
+  nomeAnime,
+  type Ordine,
+  ORDINI,
+  SENZA_FILTRI,
+} from "@/lib/filtriMazzo";
 import { useProfile } from "@/lib/profile";
 import { fmt } from "./BasiBoard";
 import { CartaMano } from "./BasiCornice";
+import { SchedaCarta } from "./BasiHud";
 
 const E = it.basi.editor;
 const RUOLI = it.basi.ui.ruoli as Record<string, string>;
-
 type Bozza = { nome: string; carte: string[] };
 
-/** Editor dei mazzi del Duello a basi (milestone 78): 14 carte diverse fra quelle possedute. */
+function Pillola({
+  attiva,
+  onClick,
+  testId,
+  children,
+}: {
+  attiva: boolean;
+  onClick: () => void;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold ${
+        attiva ? "border-[#ffd21f] bg-[#ffd21f1a] text-[#ffd21f]" : "border-[var(--line-forte)]"
+      }`}
+      aria-pressed={attiva}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function RigaFiltro({ titolo, children }: { titolo: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0 text-[0.65rem] font-black uppercase muted">{titolo}</span>
+      <div className="-my-1 flex gap-1.5 overflow-x-auto py-1 md:flex-wrap">{children}</div>
+    </div>
+  );
+}
+
+/** Editor dei mazzi del Duello a basi (milestone 78, rifatto nella 85): 14 carte diverse fra
+ * quelle possedute, con filtri per anime, costo, ruolo e nome e la scheda di ogni carta. */
 export default function MazziBasiEditor() {
   const { profile, loading } = useProfile();
   const [miei, setMiei] = useState<MieiBasi | null>(null);
+  const [forme, setForme] = useState<Map<string, FormaBasi[]>>(new Map());
   const [bozze, setBozze] = useState<Bozza[]>([]);
   const [attivo, setAttivo] = useState(0);
-  const [ruolo, setRuolo] = useState<string | null>(null);
+  const [filtri, setFiltri] = useState<Filtri>(SENZA_FILTRI);
+  const [ordine, setOrdine] = useState<Ordine>("costo");
+  const [dettaglio, setDettaglio] = useState<CartaBasi | null>(null);
   const [sporco, setSporco] = useState(false);
   const [messaggio, setMessaggio] = useState<{ ok: boolean; testo: string } | null>(null);
 
@@ -34,12 +83,56 @@ export default function MazziBasiEditor() {
       .catch((e) => setMessaggio({ ok: false, testo: (e as Error).message }));
   }, [profile]);
 
-  const perId = useMemo(() => new Map((miei?.carte ?? []).map((c) => [c.id, c])), [miei]);
+  // le forme dei campioni: dai mazzi pronti e dai mazzi già salvati
+  useEffect(() => {
+    api<MazzoBasi[]>("/api/basi/mazzi")
+      .then((ms) =>
+        setForme((prima) => {
+          const m = new Map(prima);
+          for (const c of ms.flatMap((x) => x.campioni ?? [])) m.set(c.id, c.forme);
+          return m;
+        }),
+      )
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!miei) return;
+    setForme((prima) => {
+      const m = new Map(prima);
+      for (const c of miei.mazzi.flatMap((x) => x.campioni)) m.set(c.id, c.forme);
+      return m;
+    });
+  }, [miei]);
+
+  // Esc chiude la scheda
+  useEffect(() => {
+    if (!dettaglio) return;
+    const via = (e: KeyboardEvent) => e.key === "Escape" && setDettaglio(null);
+    window.addEventListener("keydown", via);
+    return () => window.removeEventListener("keydown", via);
+  }, [dettaglio]);
+
+  const carte = useMemo(() => miei?.carte ?? [], [miei]);
+  const perId = useMemo(() => new Map(carte.map((c) => [c.id, c])), [carte]);
   const max = miei?.mazzo ?? 14;
   const bozza = bozze[attivo];
   const nelMazzo = new Set(bozza?.carte ?? []);
-  const ruoli = [...new Set((miei?.carte ?? []).map((c) => c.ruolo))];
-  const visibili = (miei?.carte ?? []).filter((c) => !ruolo || c.ruolo === ruolo);
+
+  const conta = (chiave: (c: CartaBasi) => string | number) => {
+    const m = new Map<string | number, number>();
+    for (const c of carte) m.set(chiave(c), (m.get(chiave(c)) ?? 0) + 1);
+    return m;
+  };
+  const perAnime = [...conta((c) => c.anime)].sort(
+    (a, b) => b[1] - a[1] || nomeAnime(String(a[0])).localeCompare(nomeAnime(String(b[0])), "it"),
+  );
+  const perCosto = conta((c) => fasciaCosto(c.costo));
+  const ruoli = [...new Set(carte.map((c) => c.ruolo))];
+  const visibili = filtraCarte(carte, filtri, ordine);
+  const filtrato =
+    filtri.anime !== null || filtri.costo !== null || filtri.ruolo !== null || !!filtri.cerca;
+  const alterna = <K extends keyof Filtri>(k: K, v: Filtri[K]) =>
+    setFiltri((f) => ({ ...f, [k]: f[k] === v ? SENZA_FILTRI[k] : v }));
 
   const cambia = (f: (b: Bozza) => Bozza) => {
     setBozze((bs) => bs.map((b, k) => (k === attivo ? f(b) : b)));
@@ -90,17 +183,22 @@ export default function MazziBasiEditor() {
       </main>
     );
 
+  const nelMazzoCarte = (bozza?.carte ?? []).flatMap((i) => perId.get(i) ?? []);
   // curva dei costi del mazzo: quante carte per ogni costo (6 = 6 o più)
   const curva = [1, 2, 3, 4, 5, 6].map(
-    (v) =>
-      (bozza?.carte ?? [])
-        .map((i) => perId.get(i)?.costo ?? 0)
-        .filter((c) => (v === 6 ? c >= 6 : c === v)).length,
+    (v) => nelMazzoCarte.filter((c) => fasciaCosto(c.costo) === v).length,
   );
   const alto = Math.max(1, ...curva);
+  const animeMazzo = [...new Set(nelMazzoCarte.map((c) => c.anime))]
+    .map((a) => [a, nelMazzoCarte.filter((c) => c.anime === a).length] as const)
+    .sort((a, b) => b[1] - a[1]);
+  const formeDettaglio = dettaglio ? (forme.get(dettaglio.id) ?? []) : [];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-4 p-3 pt-8 md:p-6" data-testid="basi-editor">
+    <main
+      className="mx-auto max-w-5xl space-y-4 p-3 pb-40 pt-8 sm:pb-24 md:p-6 md:pb-6"
+      data-testid="basi-editor"
+    >
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-4xl">{E.titolo}</h1>
@@ -155,21 +253,43 @@ export default function MazziBasiEditor() {
               {fmt(E.conteggio, { n: bozza.carte.length, max })}
             </span>
           </div>
-          <div className="flex items-end gap-3">
-            <div className="flex h-12 items-end gap-1" aria-label={E.curva} role="img">
-              {curva.map((n, k) => (
-                <span key={k} className="flex w-5 flex-col items-center gap-0.5">
-                  <span
-                    className="w-full rounded-t-[2px] bg-[#ffd21f]"
-                    style={{ height: `${(n / alto) * 2}rem`, opacity: n ? 1 : 0.15 }}
-                  />
-                  <span className="text-[0.6rem] font-bold muted">{k === 5 ? "6+" : k + 1}</span>
-                </span>
-              ))}
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+            <div className="flex items-end gap-3">
+              <div className="flex h-12 items-end gap-1" aria-label={E.curva} role="img">
+                {curva.map((n, k) => (
+                  <span key={k} className="flex w-5 flex-col items-center gap-0.5">
+                    <span className="text-[0.55rem] font-bold muted">{n || ""}</span>
+                    <span
+                      className="w-full rounded-t-[2px] bg-[#ffd21f]"
+                      style={{ height: `${(n / alto) * 1.6}rem`, opacity: n ? 1 : 0.15 }}
+                    />
+                    <span className="text-[0.6rem] font-bold muted">{k === 5 ? "6+" : k + 1}</span>
+                  </span>
+                ))}
+              </div>
+              <span className="text-xs muted">{E.curva}</span>
             </div>
-            <span className="text-xs muted">{E.curva}</span>
+            {animeMazzo.length > 0 && (
+              <div className="min-w-0 flex-1 space-y-1" data-testid="editor-per-anime">
+                <p className="text-[0.65rem] font-black uppercase muted">{E.perAnime}</p>
+                <div className="flex flex-wrap gap-1">
+                  {animeMazzo.map(([a, n]) => {
+                    const pal = paletteFor(a);
+                    return (
+                      <span
+                        key={a}
+                        className="rounded-[3px] px-1.5 py-0.5 text-[0.7rem] font-black text-white"
+                        style={{ background: `linear-gradient(90deg, ${pal.from}, ${pal.to})` }}
+                      >
+                        {pal.label} {n}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
-          <div className="grid grid-cols-5 gap-x-2 gap-y-4 pl-2 pt-2 sm:grid-cols-7 md:grid-cols-[repeat(14,minmax(0,1fr))]">
+          <div className="grid grid-cols-5 gap-x-2 gap-y-4 pl-2 pt-2 sm:grid-cols-7 lg:max-w-3xl">
             {Array.from({ length: max }, (_, k) => {
               const c = perId.get(bozza.carte[k] ?? "");
               return c ? (
@@ -226,42 +346,215 @@ export default function MazziBasiEditor() {
       )}
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <h2 className="mr-2 text-xl">{fmt(E.collezione, { n: miei?.carte.length ?? 0 })}</h2>
-          {[null, ...ruoli].map((r) => (
-            <button
-              key={r ?? "tutti"}
-              type="button"
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-                ruolo === r ? "border-[#ffd21f] text-[#ffd21f]" : "border-[var(--line-forte)]"
-              }`}
-              onClick={() => setRuolo(r)}
-            >
-              {r ? (RUOLI[r] ?? r) : E.tutti}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-2 text-xl">{fmt(E.collezione, { n: carte.length })}</h2>
           <Link href="/negozio" className="ml-auto text-xs font-bold underline muted">
             {E.pacchetti}
           </Link>
         </div>
-        <div className="grid grid-cols-4 gap-x-3 gap-y-5 pl-2 pt-2 sm:grid-cols-6 md:grid-cols-8">
-          {visibili.map((c) => (
-            <div key={c.id} className="space-y-1">
-              <CartaMano
-                carta={c}
-                scelta={nelMazzo.has(c.id)}
-                spenta={false}
-                testId={`editor-carta-${c.id}`}
-                ariaLabel={`${c.nome}, ${RUOLI[c.ruolo] ?? c.ruolo}${nelMazzo.has(c.id) ? `: ${E.nelMazzo}` : ""}`}
-                onClick={() => tocca(c)}
-              />
-              <p className="truncate text-center text-[0.6rem] font-bold uppercase muted">
-                {RUOLI[c.ruolo] ?? c.ruolo}
-              </p>
-            </div>
-          ))}
+
+        <div className="panel space-y-2 p-3" data-testid="editor-filtri">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              className="field min-w-0 flex-1"
+              placeholder={E.cerca}
+              aria-label={E.cerca}
+              value={filtri.cerca}
+              data-testid="editor-cerca"
+              onChange={(e) => setFiltri((f) => ({ ...f, cerca: e.target.value }))}
+            />
+            <label className="flex items-center gap-1.5 text-xs font-bold">
+              <span className="muted">{E.ordina}</span>
+              <select
+                className="field py-1"
+                value={ordine}
+                data-testid="editor-ordina"
+                onChange={(e) => setOrdine(e.target.value as Ordine)}
+              >
+                {ORDINI.map((o) => (
+                  <option key={o} value={o}>
+                    {E.ordini[o]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <RigaFiltro titolo={E.filtroAnime}>
+            {perAnime.map(([a, n]) => (
+              <Pillola
+                key={a}
+                attiva={filtri.anime === a}
+                testId={`editor-anime-${a}`}
+                onClick={() => alterna("anime", String(a))}
+              >
+                {nomeAnime(String(a))} {n}
+              </Pillola>
+            ))}
+          </RigaFiltro>
+          <RigaFiltro titolo={E.filtroCosto}>
+            {[1, 2, 3, 4, 5, 6]
+              .filter((v) => perCosto.has(v))
+              .map((v) => (
+                <Pillola
+                  key={v}
+                  attiva={filtri.costo === v}
+                  testId={`editor-costo-${v}`}
+                  onClick={() => alterna("costo", v)}
+                >
+                  {v === 6 ? "6+" : v} · {perCosto.get(v)}
+                </Pillola>
+              ))}
+          </RigaFiltro>
+          <RigaFiltro titolo={E.filtroRuolo}>
+            {ruoli.map((r) => (
+              <Pillola
+                key={r}
+                attiva={filtri.ruolo === r}
+                testId={`editor-ruolo-${r}`}
+                onClick={() => alterna("ruolo", r)}
+              >
+                {RUOLI[r] ?? r}
+              </Pillola>
+            ))}
+          </RigaFiltro>
+          <div className="flex items-center gap-3 text-xs font-bold">
+            <span className="muted" data-testid="editor-risultati">
+              {fmt(E.risultati, { n: visibili.length })}
+            </span>
+            {filtrato && (
+              <button
+                type="button"
+                className="underline"
+                data-testid="editor-azzera"
+                onClick={() => setFiltri(SENZA_FILTRI)}
+              >
+                {E.azzera}
+              </button>
+            )}
+          </div>
         </div>
+
+        {visibili.length === 0 ? (
+          <p className="muted">{E.nessuna}</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-x-3 gap-y-5 pl-2 pt-2 sm:grid-cols-5 md:grid-cols-7">
+            {visibili.map((c) => {
+              const dentro = nelMazzo.has(c.id);
+              return (
+                <div key={c.id} className="relative space-y-1">
+                  <div className={dentro ? "opacity-55" : ""}>
+                    <CartaMano
+                      carta={c}
+                      scelta={dentro}
+                      spenta={false}
+                      testId={`editor-carta-${c.id}`}
+                      ariaLabel={`${c.nome}, ${RUOLI[c.ruolo] ?? c.ruolo}${dentro ? `: ${E.nelMazzo}` : ""}`}
+                      onClick={() => tocca(c)}
+                    />
+                  </div>
+                  {dentro && (
+                    <span className="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#7effd0] px-2 py-0.5 text-[0.65rem] font-black text-[#062a1d] shadow">
+                      ✓ {E.nelMazzo}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="absolute -right-1.5 -top-1.5 grid size-7 place-items-center rounded-full border-2 border-black bg-[#fff3d4] font-serif text-sm font-black italic text-[#1b1407] shadow"
+                    aria-label={fmt(E.info, { nome: c.nome })}
+                    data-testid={`editor-info-${c.id}`}
+                    onClick={() => setDettaglio(c)}
+                  >
+                    i
+                  </button>
+                  <p className="truncate text-center text-[0.6rem] font-bold uppercase muted">
+                    {RUOLI[c.ruolo] ?? c.ruolo} · {nomeAnime(c.anime)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
+
+      {bozza && (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex sm:bottom-0 items-center gap-3 border-t border-[var(--line-forte)] bg-[#0d1117f2] px-4 py-2.5 backdrop-blur md:hidden">
+          <span
+            className={`num text-lg ${bozza.carte.length === max ? "text-[#7effd0]" : "text-[#ffd21f]"}`}
+            data-testid="editor-barra-conteggio"
+          >
+            {bozza.carte.length}/{max}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">{bozza.nome}</span>
+          <button
+            className="btn btn-primary"
+            disabled={!sporco}
+            data-testid="editor-barra-salva"
+            onClick={() => void salva()}
+          >
+            {E.salvaBreve}
+          </button>
+        </div>
+      )}
+
+      {dettaglio && (
+        <div
+          className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4"
+          onClick={() => setDettaglio(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={dettaglio.nome}
+            className="panel w-full max-w-lg space-y-3 p-4"
+            data-testid="editor-scheda"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <SchedaCarta carta={dettaglio} costo={dettaglio.costo}>
+              <p className="text-xs font-bold muted">{nomeAnime(dettaglio.anime)}</p>
+            </SchedaCarta>
+            {formeDettaglio.length > 0 && (
+              <div className="space-y-1" data-testid="editor-scheda-forme">
+                <p className="text-[0.65rem] font-black uppercase muted">{E.forme}</p>
+                {formeDettaglio.map((f) => (
+                  <p key={f.id} className="text-sm">
+                    {fmt(E.formaRiga, {
+                      nome: f.nome,
+                      supplemento: f.supplemento,
+                      att: f.att,
+                      dif: f.dif,
+                      vita: f.vita,
+                    })}
+                  </p>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {bozza && (
+                <button
+                  type="button"
+                  className={`btn ${nelMazzo.has(dettaglio.id) ? "" : "btn-primary"}`}
+                  data-testid="editor-scheda-metti"
+                  onClick={() => {
+                    tocca(dettaglio);
+                    setDettaglio(null);
+                  }}
+                >
+                  {nelMazzo.has(dettaglio.id) ? E.togli : E.metti}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn ml-auto"
+                data-testid="editor-scheda-chiudi"
+                onClick={() => setDettaglio(null)}
+              >
+                {E.chiudi}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
