@@ -118,6 +118,11 @@ def test_ogni_forma_ha_i_suoi_numeri_e_tutte_pesano_uguale() -> None:
         peso = 2 * c.att + 3 * c.dif + c.pv
         atteso = 38 if fid.startswith("son-goku") else {"lottatore": 33, "attaccante": 30}[c.ruolo]
         assert peso == atteso, (fid, peso)
+    # l'Attacco segue la scala degli anime: nessuno supera Goku, Tanjiro e Zenitsu sono in fondo
+    att = {fid: v[0] for fid, v in R.items()}
+    assert att["son-goku--super-saiyan"] == max(att.values())
+    piccoli = ("tanjiro-kamado--segno", "zenitsu-agatsuma--dio-del-tuono")
+    assert max(att[k] for k in piccoli) <= min(v for k, v in att.items() if k not in piccoli)
     # una forma nuova, non ancora in tabella, prende i numeri del suo ruolo
     goku = next(c for c in _mazzo("saiyan") if c.id == "son-goku")
     f = forme2(goku)[0]

@@ -254,24 +254,25 @@ FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
 # incassa, Gear 5 ha tanta Vita, il Dio del tuono è un colpo solo e poi è fragile...), ma tutte
 # le forme di un ruolo pesano uguale: 2 × Attacco + 3 × Difesa + Vita = 33 per il lottatore, 30
 # per l'attaccante (Goku, che costa 6 e parte già da 14 Vita, ne ha 38: se no risvegliarsi non
-# gli darebbe niente). La Vita di una forma non è mai sotto quella del campione. Il Risveglio
+# gli darebbe niente). La Vita di una forma non è mai sotto quella del campione. L'Attacco segue
+# la scala degli anime: in cima Goku e Vegeta, in fondo Tanjiro e Zenitsu. Il Risveglio
 # non si paga: con i numeri classici delle forme i campioni cari valevano troppo (Saiyan 62%,
 # Cacciatori 34%).
 RISVEGLIO_FORMA: dict[str, tuple[int, int, int]] = {
-    "monkey-d-luffy--gear-4": (8, 2, 11),
-    "monkey-d-luffy--gear-5": (6, 1, 18),
-    "naruto-uzumaki--eremita": (7, 1, 16),
-    "naruto-uzumaki--modalita-kurama": (7, 2, 13),
-    "son-goku--super-saiyan": (9, 1, 17),
+    "son-goku--super-saiyan": (10, 1, 15),
     "son-goku--ultra-istinto": (9, 2, 14),
-    "tanjiro-kamado--segno": (6, 2, 15),
+    "vegeta--super-saiyan-blue": (10, 0, 10),
+    "vegeta--ultra-ego": (8, 0, 14),
+    "roronoa-zoro--re-degli-inferi": (9, 1, 9),
     "roronoa-zoro--asura": (8, 1, 11),
-    "roronoa-zoro--re-degli-inferi": (10, 0, 10),
     "sasuke-uchiha--segno-maledetto": (9, 0, 12),
     "sasuke-uchiha--rinnegan": (8, 2, 8),
-    "vegeta--super-saiyan-blue": (9, 1, 9),
-    "vegeta--ultra-ego": (8, 0, 14),
-    "zenitsu-agatsuma--dio-del-tuono": (11, 0, 8),
+    "monkey-d-luffy--gear-4": (8, 2, 11),
+    "monkey-d-luffy--gear-5": (8, 1, 14),
+    "naruto-uzumaki--eremita": (7, 1, 16),
+    "naruto-uzumaki--modalita-kurama": (7, 2, 13),
+    "zenitsu-agatsuma--dio-del-tuono": (7, 1, 13),
+    "tanjiro-kamado--segno": (6, 2, 15),
 }
 # una forma che non è nella tabella prende i numeri del suo ruolo «a costo 7»
 RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
