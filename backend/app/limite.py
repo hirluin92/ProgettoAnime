@@ -4,8 +4,28 @@ In memoria e per processo (basta per un'istanza sola). Si applica alle sole rich
 scrivono (POST/PUT/DELETE) sotto /api, non alle letture né ai WebSocket.
 """
 
+import os
 import time
 from collections import deque
+from typing import Any
+
+# Davanti al server c'è un proxy (su Render è Cloudflare) che scrive qui l'indirizzo vero di chi
+# chiama e sovrascrive quello che il visitatore prova a mandare. «X-Forwarded-For» invece si allunga
+# soltanto: la prima voce la sceglie il visitatore, quindi per i limiti non vale (milestone 88).
+INTESTAZIONI_IP = tuple(
+    h.strip().lower()
+    for h in os.environ.get("IP_HEADERS", "cf-connecting-ip,true-client-ip").split(",")
+    if h.strip()
+)
+
+
+def ip_cliente(request: Any) -> str:
+    """L'indirizzo di chi chiama, per i limiti di richieste e di tentativi."""
+    for h in INTESTAZIONI_IP:
+        v = request.headers.get(h)
+        if v and v.strip():
+            return str(v).strip()[:64]
+    return request.client.host if request.client else "?"
 
 
 class LimiteRichieste:

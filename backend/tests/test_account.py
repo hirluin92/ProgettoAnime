@@ -153,4 +153,26 @@ def test_blocco_tentativi_non_cresce_all_infinito(monkeypatch) -> None:  # type:
     for i in range(5100):
         account._falliti[f"ip|nome{i}"] = [0.0]  # tentativi vecchissimi: scaduti
     account._registra_fallimento("ip|nuovo")
-    assert len(account._falliti) == 1 and "ip|nuovo" in account._falliti
+    # restano solo il conto per indirizzo e quello per nome dell'ultimo errore
+    assert set(account._falliti) == {"ip|nuovo", "*|nuovo"}
+
+
+def test_tanti_indirizzi_sullo_stesso_nome_vengono_fermati(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Chi prova le password di un nome cambiando indirizzo ogni volta si ferma lo stesso."""
+    configure(f"sqlite:///{tmp_path / 'acc5.db'}")
+    account._falliti.clear()
+    pid = nuovo_profilo()
+    client.post(
+        "/api/account/registra",
+        json={"profile_id": pid, "username": "dora", "password": "password1"},
+    )
+    codici = [
+        client.post(
+            "/api/account/accedi",
+            json={"username": "dora", "password": "no"},
+            headers={"cf-connecting-ip": f"198.51.100.{k}"},
+        ).status_code
+        for k in range(account.TENTATIVI_NOME + 1)
+    ]
+    assert codici[:-1] == [401] * account.TENTATIVI_NOME and codici[-1] == 429
+    account._falliti.clear()
