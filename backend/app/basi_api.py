@@ -90,6 +90,9 @@ class IstanzaView(Model):
     entrata: int
     forma: FormaView | None = None  # solo per le proprie carte: la forma che può ancora prendere
     trasformata: bool = False
+    # milestone 90: perché adesso non può prendere la forma (None = può), e se ha già usato la mossa
+    forma_motivo: str | None = None
+    mossa_usata: bool = False
 
 
 class BaseView(Model):
@@ -106,6 +109,11 @@ class CorsiaView(Model):
 
 
 class StatoBasiView(Model):
+    regole: str = "classiche"  # "classiche" o "nuove" (milestone 90)
+    mossa_una: bool = False  # la mossa è gratis ma ogni carta la usa una volta
+    risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
+    energia_prossima: int = 0  # quanta ne arriva al prossimo turno
+    riserva: int | None = None  # quanta energia non spesa resta (None = tutta)
     turno: int
     turni_max: int
     assedio_dal: int
@@ -210,6 +218,8 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
         entrata=i.entrata,
         forma=vista_forma(f, i.carta) if f else None,
         trasformata=i.base is not None,
+        forma_motivo=B.motivo_forma(s, i) if f else None,
+        mossa_usata=s.regole.mossa_una and i.mossa_usata,
     )
 
 
@@ -252,9 +262,14 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
                                  basi=basi, posti=posti))  # fmt: skip
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
+        regole=s.regole.nome,
+        mossa_una=s.regole.mossa_una,
+        risveglio=s.regole.risveglio,
+        energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
+        riserva=s.regole.riserva,
         turno=s.turno,
-        turni_max=B.TURNI_MAX,
-        assedio_dal=B.ASSEDIO_DAL,
+        turni_max=s.regole.turni_max,
+        assedio_dal=s.regole.assedio_dal,
         energia=io.energia,
         energia_rivale=lui.energia,
         ordini_max=B.ORDINI_PER_TURNO,
@@ -464,6 +479,7 @@ class StartBasiIn(Model):
     livello: str = "normale"
     seed: int | None = None
     forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
+    regole: Literal["classiche", "nuove"] = "classiche"  # milestone 90: regole di prova
 
 
 class BasiState(Model):
@@ -511,7 +527,8 @@ def start(body: StartBasiIn) -> BasiState:
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
     suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
-    p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng)
+    p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng,
+                     regole=body.regole)  # fmt: skip
     return stato_di(p, MAZZI_PRONTI_BASI[cpu][0])
 
 
@@ -523,13 +540,15 @@ def crea_partita(
     livello: str,
     nomi: list[str],
     rng: random.Random,
+    regole: str = "classiche",
     **campi: Any,
 ) -> PartitaBasi:
-    """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro."""
+    """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro.
+    `regole`: "classiche", oppure "nuove" per le regole di prova (solo il Duello libero)."""
     forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
-    stato = B.nuovo(seed, mio, suo, forme=forme)
+    stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole])
     _pulisci()
-    extra = {"livello": livello, "mazzi_nomi": nomi}
+    extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole}
     registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
     p = PartitaBasi(secrets.token_urlsafe(9), stato, livello, rng,
                     basi_registro.nuovo_codice(), registro, **campi)  # fmt: skip

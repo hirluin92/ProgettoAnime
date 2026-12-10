@@ -309,6 +309,7 @@ class RoomView(Model):
     basi: bool = False  # prova: Duello a basi al posto delle corsie (milestone 62)
     mazzi_basi: dict[str, str] = {}  # giocatore -> mazzo pronto scelto
     mazzi_basi_nomi: list[list[str]] = []  # [[id, nome]] dei mazzi pronti
+    regole_basi: str = "classiche"  # regole del Duello a basi: "classiche" o "nuove" (milestone 90)
     streamer_channel: str | None
     server_time: float
 

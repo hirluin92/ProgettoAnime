@@ -26,16 +26,18 @@ class StanzaBasi:
     rivincita: set[str] = field(default_factory=set)
     partita: int = 1
     forme: list[dict[str, str]] = field(default_factory=lambda: [{}, {}])  # segrete, per lato
+    regole: str = "classiche"  # nome delle regole (milestone 90)
     codice: str = ""  # codice del registro della partita (milestone 71)
     registro: dict[str, Any] = field(default_factory=dict)
 
     def avvia(self, adesso: float) -> None:
         m0, m1 = (carte_di(MAZZI_PRONTI_BASI[m][1]) for m in self.mazzi)
         forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
-        self.stato = B.nuovo(self.seed, m0, m1, forme=forme)
+        self.stato = B.nuovo(self.seed, m0, m1, forme=forme, regole=B.REGOLE[self.regole])
         self.codice = basi_registro.nuovo_codice()
+        extra = {"mazzi_nomi": list(self.mazzi), "regole": self.regole}
         self.registro = REG.nuovo_registro("amici", self.seed, [m0, m1], self.stato.poteri, forme,
-                                           {"mazzi_nomi": list(self.mazzi)})  # fmt: skip
+                                           extra)  # fmt: skip
         basi_registro.salva(self.codice, self.registro)
         self.piani = [None, None]
         self.eventi = [[], []]

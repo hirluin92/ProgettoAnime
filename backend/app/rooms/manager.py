@@ -61,6 +61,7 @@ from app.rooms.protocol import (
     BasiAnteprimaEsito,
     BasiPiano,
     BasiProva,
+    BasiRegole,
     Bid,
     CambioMercato,
     ClientMessage,
@@ -177,6 +178,7 @@ class Room:
     basi: bool = False  # prova: Duello a basi (milestone 62)
     mazzi_basi: dict[str, str] = field(default_factory=dict)  # giocatore -> mazzo pronto
     forme_basi: dict[str, dict[str, str]] = field(default_factory=dict)  # segrete: non in view()
+    regole_basi: str = "classiche"  # milestone 90: "nuove" = regole di prova
 
     def view(self) -> RoomView:
         a = self.auction
@@ -213,6 +215,7 @@ class Room:
             basi=self.basi,
             mazzi_basi=self.mazzi_basi,
             mazzi_basi_nomi=[[k, MAZZI_PRONTI_BASI[k][0]] for k in ORDINE_MAZZI_BASI],
+            regole_basi=self.regole_basi,
             streamer_channel=self.streamer_channel,
             server_time=now(),
         )  # fmt: skip
@@ -569,6 +572,12 @@ class RoomManager:
                     raise RoomError("not_lobby", "Il Duello a basi si sceglie in lobby")
                 room.basi = msg.attivo
                 return [RoomState(room=room.view())]
+            case BasiRegole():
+                self._require_host(room, pid)
+                if not room.settings.prova or room.phase != "lobby":
+                    raise RoomError("not_lobby", "Le regole si scelgono in lobby")
+                room.regole_basi = msg.regole
+                return [RoomState(room=room.view())]
             case MazzoBasi():
                 if not room.settings.prova or room.phase != "lobby":
                     raise RoomError("not_lobby", "Il mazzo si sceglie in lobby")
@@ -703,6 +712,7 @@ class RoomManager:
         sb = StanzaBasi([p.id for p in humans], mazzi, room.seed,
                         float(room.settings.turno_duello + 30))  # fmt: skip
         sb.forme = [dict(room.forme_basi.get(p.id, {})) for p in humans]
+        sb.regole = room.regole_basi
         sb.avvia(now())
         room.extras["basi"] = sb
         room.phase = "basi"
