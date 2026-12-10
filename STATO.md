@@ -622,3 +622,10 @@ Richiesta dell'utente del 2026-12-10: con 6 energia a turno (+3 di riserva) si p
 Cercando solo «inkiri» il sito usciva in basso: il nome è usato anche da altri (Inkiri Piracanga, un vecchio servizio finanziario).
 - Home (`app/page.tsx`): nuovo nodo `Organization` (nome, url, logo `icons/icon-512.png`); `WebSite` con `alternateName` (`seo.nomiAlternativi` in `it.json`: «Inkiri.it», «Inkiri giochi anime») e `publisher`; anche il nodo `VideoGame` punta all'organizzazione. Test `e2e/dati-strutturati.spec.ts`.
 - Aperto: quando i profili TikTok/Instagram/YouTube esistono, aggiungere i loro indirizzi in `sameAs` dell'organizzazione.
+
+## Milestone 85 — Editor dei mazzi a basi più comodo (branch `milestone/85-editor-mazzi`)
+Richiesta dell'utente del 2026-12-10: migliorare la costruzione dei mazzi, con filtro per anime.
+- `MazziBasiEditor`: filtri combinabili per anime (con quante carte), costo (6+), ruolo e nome, ordine per costo/nome/anime, «Azzera filtri»; logica pura in `lib/filtriMazzo.ts` (test Vitest).
+- Tasto «i» su ogni carta: scheda con numeri, abilità, passiva e forme (le forme arrivano da `/api/basi/mazzi` e dai mazzi salvati), «Metti nel mazzo»/«Togli»; Esc o tocco fuori la chiude.
+- Carte già nel mazzo: «✓ Nel mazzo» e più spente. Mazzo su due righe da 7, curva con i numeri, anime nel mazzo.
+- Telefono: barra fissa con «n/14» e «Salva» sopra la navigazione del sito. Test `e2e/mazzi-editor.spec.ts` a 390 px.
