@@ -75,6 +75,18 @@ def test_l_iniziativa_decide_chi_colpisce_prima_e_si_alterna() -> None:
     assert s.campo[0][0][0] is None
 
 
+def test_energia_3_poi_piu_2_e_quella_non_spesa_resta_tutta() -> None:
+    m = [_carta(f"c{k}", 1, 0, 5) for k in range(B.MAZZO)]
+    s = B.nuovo(1, m, m, poteri=["-"] * 3)
+    assert s.lati[0].energia == 3
+    for atteso in (5, 7, 9, 11):  # senza spendere niente l'energia cresce di 2 a turno, senza tetto
+        B.gioca_turno(s, B.Piano(), B.Piano())
+        assert s.lati[0].energia == atteso
+    s.lati[0].mano[0] = B.Carta2("x", "x", "prova", 4, 1, 0, 5)
+    B.gioca_turno(s, B.Piano((B.Schiera("x", 0, 0),)), B.Piano())
+    assert s.lati[0].energia == 11 - 4 + 2
+
+
 def test_le_abilita_non_guardano_la_difesa() -> None:
     zoro = _carta("z", 1, 0, 20, attiva=A("colpo", 5, 0))
     s = _stato([zoro], [_carta("t", 1, 9, 20)])

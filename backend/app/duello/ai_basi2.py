@@ -11,7 +11,6 @@ from app.duello import basi2 as B
 from app.duello.basi2 import (
     CORSIE,
     POSTI,
-    RISERVA_MAX,
     SU_ALLEATO,
     SU_NEMICO,
     SU_NEMICO_OVUNQUE,
@@ -71,9 +70,9 @@ def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[S
     L = s.lati[lato]
     budget = L.energia - riserva
     prossima = entrata_energia(s.turno + 1)
-    grosse = [c for c in L.mano if budget < c.costo <= prossima + RISERVA_MAX]
-    if grosse and rng.random() < 0.5:
-        budget -= min(RISERVA_MAX, max(0, max(c.costo for c in grosse) - prossima))
+    grosse = [c for c in L.mano if budget < c.costo <= budget + prossima]
+    if grosse and rng.random() < 0.5:  # risparmia quanto basta per la grossa al prossimo turno
+        budget -= max(0, max(c.costo for c in grosse) - prossima)
     liberi = {(c, p) for c in range(CORSIE) for p in range(POSTI) if s.campo[c][lato][p] is None}
     out: list[Schiera] = []
     for carta in sorted(L.mano, key=lambda c: (-c.costo, c.id)):

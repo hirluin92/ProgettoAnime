@@ -64,7 +64,6 @@ function stato(): StatoBasi {
     assedio_dal: 10,
     energia: 3,
     energia_rivale: 3,
-    riserva_max: 3,
     ordini_max: 2,
     iniziativa: 0,
     mano: [carta("a", 2), carta("b", 2), carta("a", 2)],

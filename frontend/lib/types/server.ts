@@ -344,7 +344,6 @@ export type TurniMax = number;
 export type AssedioDal = number;
 export type Energia1 = number;
 export type EnergiaRivale = number;
-export type RiservaMax = number;
 export type OrdiniMax = number;
 export type Iniziativa = number;
 export type Id10 = string;
@@ -979,7 +978,6 @@ export interface StatoBasiView {
   assedio_dal: AssedioDal;
   energia: Energia1;
   energia_rivale: EnergiaRivale;
-  riserva_max: RiservaMax;
   ordini_max: OrdiniMax;
   iniziativa: Iniziativa;
   mano: Mano1;
