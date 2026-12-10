@@ -49,6 +49,9 @@ class CartaBasiView(Model):
     immagine_url: str | None
     rating: int
     forma: str | None
+    # la passiva cambia i colpi che dà ("att") o quelli che riceve ("dif") in un modo che i numeri
+    # non dicono: la plancia mette un segno accanto al numero (milestone 87)
+    segno_passiva: Literal["att", "dif"] | None = None
 
 
 class FormaView(Model):
@@ -146,6 +149,10 @@ def _bersaglio(a: B.Abilita) -> BersaglioAttiva:
     return "posto" if a.tipo == "balzo" else "nessuno"
 
 
+_PASSIVE_SUI_COLPI = {"perfora": "att", "spazza": "att", "vampiro": "att", "demolitore": "att",
+                      "riflessi": "dif", "resiste": "dif", "spine": "dif"}  # fmt: skip
+
+
 def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
     cat = _tutte().get(c.id)
     return CartaBasiView(
@@ -166,6 +173,7 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
         immagine_url=immagine_di(c.id),
         rating=cat[0].rating if cat else 0,
         forma=c.forma,
+        segno_passiva=_PASSIVE_SUI_COLPI.get(c.passiva.tipo),  # type: ignore[arg-type]
     )
 
 
@@ -178,7 +186,7 @@ def vista_forma(f: B.Forma2, base: B.Carta2) -> FormaView:
         aumento=max(0, c.pv - base.pv),
         att=c.att,
         dif=c.dif,
-        vita=c.pv,
+        vita=max(c.pv, base.pv),  # la Vita non scende mai prendendo la forma
         attesa=f.attesa,
         passiva=c.passiva.nome,
         testo_passiva=B.testo_passiva(c.passiva),
@@ -235,8 +243,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         basi = []
         for L in (io, lui):
             b = L.basi[c]
-            vmax = B.VITA_BASE + (6 if b.potere == "fortezza" else 0)
-            basi.append(BaseView(vita=max(b.vita, 0), vita_max=vmax, caduta=b.caduta))
+            basi.append(BaseView(vita=max(b.vita, 0), vita_max=b.massimo, caduta=b.caduta))
         posti = [
             [_vista_istanza(s, x, la == lato) for x in s.campo[c][la]]
             for la in (lato, B.altro(lato))
@@ -262,7 +269,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
-             "abilita", "ripara", "turno")  # fmt: skip
+             "abilita", "abilita_persa", "ripara", "turno")  # fmt: skip
 
 
 def eventi_basi(
@@ -300,6 +307,62 @@ def carte_note(s: B.Stato) -> dict[str, B.Carta2]:
 
 def _in_campo(s: B.Stato, lato: int) -> list[B.Carta2]:
     return [x for i in B.carte_in_campo(s, lato) for x in (i.carta, B.originale(i))]
+
+
+# ---------- anteprima del turno (milestone 87) ----------
+class ColpoPrevisto(Model):
+    uid: int  # chi colpisce
+    bersaglio: int | None  # la carta colpita; None = la base della pista
+    corsia: int
+    n: int
+
+
+class AnteprimaView(Model):
+    """Cosa succede in questo turno se il rivale non fa nulla: danni, cadute, colpi alle basi."""
+
+    turno: int
+    danni: dict[int, int]  # uid -> Vita persa (al netto delle cure)
+    cadono: list[int]
+    nuove: dict[int, list[int]]  # uid delle mie carte schierate -> [corsia, posto]
+    colpi: list[ColpoPrevisto]
+    basi: list[list[int]]  # danni alle basi: [corsia][mia, sua]
+    basi_cadute: list[list[bool]]
+
+
+def anteprima_basi(s: B.Stato, lato: int, piano: B.Piano) -> AnteprimaView:
+    """Simula il turno con il piano di `lato` e il rivale fermo. Non usa niente di nascosto: la mano
+    e le forme del rivale non entrano in un piano vuoto."""
+    ev = B.anteprima(s, lato, piano)
+    danni: dict[int, int] = {}
+    cadono: list[int] = []
+    nuove: dict[int, list[int]] = {}
+    colpi: list[ColpoPrevisto] = []
+    basi = [[0, 0] for _ in range(B.CORSIE)]
+    cadute = [[s.lati[la].basi[c].caduta for la in (lato, B.altro(lato))] for c in range(B.CORSIE)]
+    dove = {i.uid: i.corsia for i in B.carte_in_campo(s)}
+    for e in ev:
+        t = e["t"]
+        if t == "schiera":
+            dove[e["uid"]] = e["corsia"]
+            if e["lato"] == lato:
+                nuove[e["uid"]] = [e["corsia"], e["posto"]]
+        elif t == "sposta":
+            dove[e["uid"]] = e["a"]
+        elif t == "danno":
+            danni[e["uid"]] = danni.get(e["uid"], 0) + e["n"]
+        elif t == "cura":
+            danni[e["uid"]] = danni.get(e["uid"], 0) - e["n"]
+        elif t in ("cade", "esegue") and e["uid"] not in cadono:
+            cadono.append(e["uid"])
+        elif t == "colpo":
+            colpi.append(ColpoPrevisto(uid=e["uid"], bersaglio=e["bersaglio"],
+                                       corsia=dove.get(e["uid"], 0), n=e["n"]))  # fmt: skip
+        elif t == "base":
+            basi[e["corsia"]][0 if e["lato"] == lato else 1] += e["n"]
+        elif t == "caduta_base":
+            cadute[e["corsia"]][0 if e["lato"] == lato else 1] = True
+    return AnteprimaView(turno=s.turno, danni={k: v for k, v in danni.items() if v}, cadono=cadono,
+                         nuove=nuove, colpi=colpi, basi=basi, basi_cadute=cadute)  # fmt: skip
 
 
 # ---------- mazzi ----------
@@ -511,6 +574,19 @@ def turno(pid: str, body: PianoIn) -> TurnoBasiOut:
         return TurnoBasiOut(id=p.id, eventi=eventi_basi(ev, 0, carte), stato=vista_basi(s, 0),
                             finita=s.finita, vinto=vinto, ranked=p.ranked_esito,
                             scala=p.scala_esito)  # fmt: skip
+
+
+@router.post("/{pid}/anteprima")
+def anteprima(pid: str, body: PianoIn) -> AnteprimaView:
+    """Cosa succederebbe con questo piano se il rivale non facesse nulla. Non cambia la partita."""
+    p = _partita(pid)
+    with p.lock:
+        if p.stato.finita:
+            raise HTTPException(409, "la partita è finita")
+        try:
+            return anteprima_basi(p.stato, 0, piano_da(body))
+        except B.MossaNonValida as e:
+            raise HTTPException(422, str(e)) from e
 
 
 def _chiudi(p: PartitaBasi, vinto: bool | None) -> None:

@@ -3,8 +3,11 @@ import {
   PIANO_VUOTO,
   bersaglioValido,
   danniBasi,
+  colpoPrevisto,
   motivoOrdine,
+  previstoDi,
   raccontoRicco,
+  uidNuova,
   energiaRimasta,
   manoRimasta,
   ordinePossibile,
@@ -100,6 +103,9 @@ describe("Duello a basi: piano del turno", () => {
     expect(motivoOrdine(povero, PIANO_VUOTO, 1, "abilita")).toBe("energia");
     const p = { schiera: [], ordini: [{ tipo: "abilita" as const, uid: 1, bersaglio: 3 }] };
     expect(energiaRimasta(s, p)).toBe(2);
+    // con un solo nemico nella pista «attacca» non cambierebbe nulla: serve una scelta vera
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "attacca")).toBe(false);
+    s.corsie[0].posti[1][0] = ist(4, "altra");
     expect(ordinePossibile(s, PIANO_VUOTO, 1, "attacca")).toBe(true);
     expect(ordinePossibile(s, PIANO_VUOTO, 3, "ritirata")).toBe(false); // carta del rivale
     const due = {
@@ -160,7 +166,10 @@ describe("Duello a basi: piano del turno", () => {
 describe("Duello a basi: spiegazioni per l'interfaccia", () => {
   test("motivoOrdine dice perché un ordine non si può dare", () => {
     const s = stato();
+    expect(motivoOrdine(s, PIANO_VUOTO, 1, "attacca")).toBe("inutile"); // un solo nemico
+    s.corsie[0].posti[1][0] = ist(4, "altra");
     expect(motivoOrdine(s, PIANO_VUOTO, 1, "attacca")).toBeNull();
+    s.corsie[0].posti[1][0] = null;
     s.corsie[0].posti[1][2] = null;
     expect(motivoOrdine(s, PIANO_VUOTO, 1, "attacca")).toBe("nessunNemico");
     const uno = { schiera: [], ordini: [{ tipo: "ritirata" as const, uid: 1 }] };
@@ -290,5 +299,54 @@ describe("Duello a basi: turno a fasi", () => {
     dopo.turno = 3;
     expect(passiTurno(null, dopo, [{ t: "colpo", uid: 1 }]).passi).toEqual([]);
     expect(passiTurno(stato(), stato(), [{ t: "colpo", uid: 1 }]).passi).toEqual([]);
+  });
+});
+
+describe("Duello a basi: capire il turno (milestone 87)", () => {
+  test("il racconto dice i danni veri e perché sono meno di Attacco meno Difesa", () => {
+    const s = stato();
+    const righe = racconto(s, [
+      { t: "colpo", uid: 1, bersaglio: 3, n: 4, base: false },
+      { t: "colpo", uid: 1, bersaglio: 3, n: 3, pieno: 5, motivi: ["riflessi"], base: false },
+      { t: "colpo", uid: 1, bersaglio: 3, n: 0, pieno: 2, motivi: ["riflessi"], base: false },
+      { t: "abilita_persa", uid: 3, lato: 1, n: 3, motivo: "stordita" },
+      { t: "trasforma", uid: 1, lato: 0, nome: "Gear 4", n: 0, vita: 4 },
+    ]);
+    expect(righe[0]).toBe("MIA colpisce NEMICA: 4 danni.");
+    expect(righe[1]).toBe("MIA colpisce NEMICA: 3 danni invece di 5 (riflessi).");
+    expect(righe[2]).toBe("MIA colpisce NEMICA: nessun danno (riflessi).");
+    expect(righe[3]).toContain("NEMICA è stordita");
+    expect(righe[3]).toContain("3 energia tornano");
+    expect(righe[4]).toBe("MIA si trasforma: Gear 4!"); // niente «+0 Vita»
+    const uno = racconto(s, [{ t: "colpo", uid: 1, bersaglio: 3, n: 1, base: false }]);
+    expect(uno[0]).toBe("MIA colpisce NEMICA: 1 danno."); // al singolare
+  });
+
+  test("l'anteprima dice quanta Vita perderebbe ogni carta, chi cadrebbe e chi colpisce chi", () => {
+    const a = {
+      turno: 3,
+      danni: { "1": 2, "3": 5, "2": -1 },
+      cadono: [3],
+      nuove: { "9": [1, 2] },
+      colpi: [
+        { uid: 1, bersaglio: 3, corsia: 0, n: 5 },
+        { uid: 9, bersaglio: null, corsia: 1, n: 4 },
+      ],
+      basi: [
+        [0, 0],
+        [0, 4],
+        [0, 0],
+      ],
+      basi_cadute: [],
+    };
+    expect(previstoDi(a, 1)).toEqual({ danni: 2, cade: false });
+    expect(previstoDi(a, 3)).toEqual({ danni: 5, cade: true });
+    expect(previstoDi(a, 2)).toBeNull(); // curata: nessun danno da segnalare
+    expect(previstoDi(a, 7)).toBeNull();
+    expect(previstoDi(null, 1)).toBeNull();
+    expect(uidNuova(a, 1, 2)).toBe(9);
+    expect(uidNuova(a, 0, 0)).toBeUndefined();
+    expect(colpoPrevisto(a, 9)).toEqual({ uid: 9, bersaglio: null, corsia: 1, n: 4 });
+    expect(colpoPrevisto(a, 2)).toBeUndefined(); // non colpisce
   });
 });

@@ -8,6 +8,15 @@ import it from "@/i18n/it.json";
 import { Z_BASI_3D, costruisciBasi } from "@/lib/arena/basi3d";
 import SegnalaProblema from "@/components/basi/SegnalaProblema";
 import {
+  Frecce,
+  Guida,
+  SegnoPrevisto,
+  chiudiGuida,
+  guidaDaFare,
+  riapriGuida,
+  type Freccia,
+} from "@/components/basi/BasiAnteprima";
+import {
   CartaMano,
   Gemma,
   Lanterne,
@@ -45,9 +54,12 @@ import {
   PIANO_VUOTO,
   TIPI_ORDINE,
   conBersaglio,
-  formaPossibile,
-  ordinePossibile,
   bersaglioValido,
+  colpoPrevisto,
+  dove,
+  postoLibero,
+  previstoDi,
+  uidNuova,
   energiaRimasta,
   manoRimasta,
   nomiCarte,
@@ -57,13 +69,16 @@ import {
   raccontoRicco,
   trovaIstanza,
   passiTurno,
+  type AnteprimaBasi,
   type CadutaBasi,
   type CartaBasi,
   type EventoBasi,
   type IstanzaBasi,
   type PianoBasi,
+  type PrevistoBasi,
   type StatoBasi,
   type TipoOrdine,
+  unDanno,
 } from "@/lib/basi";
 
 const B = it.basi;
@@ -72,6 +87,8 @@ const VISTA = "inkiri-basi-vista";
 /** quanto dura ogni colpo del turno a fasi */
 const PASSO_MS = 750;
 const GRANDE = "inkiri-basi-grande";
+/** l'avviso sul turno vuoto si vede una volta sola, poi mai più */
+const AVVISO = "inkiri-basi-avviso";
 const S = it.basi.ui.schermo;
 
 // l'arena «Santuario della marea» (motore WebGL del committente) si scarica solo quando si apre;
@@ -96,8 +113,8 @@ interface PostoProps {
   caduta?: { carta: CartaBasi | null; vita: number | null };
   /** numero del passo: rifà partire le animazioni quando la stessa carta è colpita di nuovo */
   passo?: number;
-  /** sull'arena 3D: tessera larga quanto la pista (ritratto, nome, numeri grandi) */
-  tessera?: boolean;
+  /** anteprima: quanta Vita perderebbe e se cadrebbe, se il rivale non cambia nulla */
+  previsto?: PrevistoBasi | null;
   testId: string;
   onClick: () => void;
 }
@@ -151,92 +168,13 @@ function Posto3D({
   segno,
   caduta,
   passo,
-  tessera,
+  previsto,
   testId,
   onClick,
 }: PostoProps) {
   const ko = !ist && !nuova && !!caduta && caduta.vita == null;
   const carta = ist?.carta ?? nuova ?? caduta?.carta ?? undefined;
   const vitaVista = ist ? ist.vita : caduta && !nuova ? (caduta.vita ?? 0) : carta?.vita;
-  if (tessera) {
-    const cornice = bersaglio
-      ? "ring-2 ring-[#ffd21f] animate-pulse"
-      : scelto
-        ? "ring-2 ring-white"
-        : "";
-    const colore = ist?.trasformata ? "#ffd21f" : rivale ? "#ff9a7a" : "#6fe6c0";
-    const att = ist ? ist.att : (carta?.att ?? 0);
-    const dif = ist ? ist.dif : (carta?.dif ?? 0);
-    return (
-      <button
-        type="button"
-        className={`pointer-events-auto relative flex h-[calc(var(--u,30px)*1.42)] w-[calc(var(--u,30px)*4.15)] overflow-visible rounded-[6px] text-left ${cornice} ${
-          carta
-            ? "border-2 bg-[#101d26f0] shadow-[0_3px_6px_#000b]"
-            : bersaglio
-              ? "border-2 border-dashed border-[#ffd21f] bg-[#ffd21f1f]"
-              : "border border-dashed border-white/35 bg-[#0b1a20]/30"
-        } ${attenuato || nuova ? "opacity-60" : ""} ${ko ? "basi-caduta" : ""}`}
-        style={carta ? { borderColor: colore } : undefined}
-        data-testid={testId}
-        data-carta={ist || nuova ? "" : undefined}
-        data-ko={ko ? "" : undefined}
-        aria-label={
-          ko && carta
-            ? fmt(U.koDi, { nome: carta.nome })
-            : carta
-              ? `${carta.nome}, ${fmt(U.numeriCarta, { att, dif, vita: vitaVista ?? 0 })}`
-              : B.postoLibero
-        }
-        title={carta?.nome}
-        onClick={onClick}
-      >
-        {carta ? (
-          <>
-            {carta.immagine_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={carta.immagine_url}
-                alt=""
-                className="h-full w-[calc(var(--u,30px)*1.35)] shrink-0 rounded-l-[4px] object-cover object-[50%_22%]"
-              />
-            )}
-            <span className="flex min-w-0 flex-1 flex-col justify-between px-1 py-0.5">
-              <span className="truncate text-[calc(var(--u,30px)*0.36)] font-black uppercase leading-none text-[#fff8db]">
-                {carta.nome.split(" ")[0]}
-              </span>
-              {!ko && (
-                <span className="flex items-end justify-between gap-1">
-                  <span className="flex gap-0.5 text-[calc(var(--u,30px)*0.42)] font-black leading-none">
-                    <span className="rounded-[3px] bg-[#c4210f] px-1 py-px text-white">{att}</span>
-                    <span className="rounded-[3px] bg-[#1f6fb5] px-1 py-px text-white">{dif}</span>
-                  </span>
-                  <span className="num text-[calc(var(--u,30px)*0.72)] leading-none text-white [text-shadow:0_1px_0_#000]">
-                    {vitaVista}
-                  </span>
-                </span>
-              )}
-            </span>
-          </>
-        ) : (
-          <span className="grid flex-1 place-items-center text-[calc(var(--u,30px)*0.5)] font-black text-[#ffd21f]">
-            {bersaglio ? "+" : arriva ? "→" : ""}
-          </span>
-        )}
-        {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
-        {lampo && <span className="basi-lampo" aria-hidden="true" />}
-        <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
-        {etichetta && (
-          <span
-            className="absolute -top-2.5 right-1 max-w-24 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.55rem] font-black uppercase text-[#12282b] shadow"
-            data-testid="basi-etichetta"
-          >
-            {etichetta}
-          </span>
-        )}
-      </button>
-    );
-  }
   const anello = bersaglio
     ? "ring-2 ring-[#ffd21f] ring-offset-1 ring-offset-black animate-pulse"
     : scelto
@@ -289,25 +227,37 @@ function Posto3D({
         >
           <span className="rounded-[3px] bg-[#c4210f] px-[3px] py-px text-white">
             {ist ? ist.att : carta.att}
+            {carta.segno_passiva === "att" && <SegnoPassiva />}
           </span>
           <span className="rounded-[3px] bg-[#1f6fb5] px-[3px] py-px text-white">
             {ist ? ist.dif : carta.dif}
+            {carta.segno_passiva === "dif" && <SegnoPassiva />}
           </span>
         </span>
       )}
+      {carta && !ko && previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
       <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
       {etichetta && (
         <span
-          className="absolute -top-3 left-1/2 max-w-24 -translate-x-1/2 truncate whitespace-nowrap rounded-[3px] border border-black bg-[#fff3d4] px-1 text-[0.5rem] font-black uppercase text-[#12282b] shadow md:text-[0.65rem]"
+          className="absolute bottom-full left-1/2 mb-2.5 w-max max-w-[max(5.5rem,calc(var(--u,30px)*4))] -translate-x-1/2 rounded-[3px] border border-black bg-[#fff3d4] px-1 text-center text-[0.62rem] font-black uppercase leading-[1.15] text-[#12282b] shadow md:text-[0.7rem]"
           data-testid="basi-etichetta"
         >
           {etichetta}
         </span>
       )}
     </button>
+  );
+}
+
+/** La passiva cambia i colpi oltre i numeri scritti: un segno accanto al numero che riguarda. */
+function SegnoPassiva() {
+  return (
+    <span className="ml-px align-top text-[0.7em] text-[#ffe9a0]" data-testid="basi-segno-passiva">
+      ✦
+    </span>
   );
 }
 
@@ -322,6 +272,7 @@ type Sel =
   | null
   | { k: "mano"; carta: CartaBasi }
   | { k: "campo"; uid: number }
+  | { k: "rivale"; uid: number }
   | { k: "ordine"; uid: number; tipo: TipoOrdine };
 
 interface Props {
@@ -337,6 +288,12 @@ interface Props {
   nomeRivale?: string;
   /** codice del registro della partita, per «Segnala un problema» (milestone 71) */
   codice?: string | null;
+  /** chiede al server cosa succederebbe con questo piano se il rivale non facesse nulla */
+  anteprima?: (piano: PianoBasi) => Promise<AnteprimaBasi | null>;
+  /** un errore da mostrare sopra la plancia (a tutto schermo la pagina sotto non si vede) */
+  errore?: string | null;
+  /** un avviso che non è un errore (partita ripresa dopo una ricarica) */
+  nota?: string | null;
 }
 
 export default function BasiBoard({
@@ -349,6 +306,9 @@ export default function BasiBoard({
   secondi,
   nomeRivale,
   codice,
+  anteprima,
+  errore,
+  nota,
 }: Props) {
   const [piano, setPiano] = useState<PianoBasi>(PIANO_VUOTO);
   const [sel, setSel] = useState<Sel>(null);
@@ -363,7 +323,16 @@ export default function BasiBoard({
   const [suggerimento, setSuggerimento] = useState<string | null>(null);
   const [intero, setIntero] = useState(false);
   const [schermoPossibile, setSchermoPossibile] = useState(false);
+  // la guida dei primi turni: un consiglio per turno, finché non l'hai finita o saltata
+  const [guida, setGuida] = useState(false);
+  const [guidaPasso, setGuidaPasso] = useState(0);
+  // l'errore si chiude con un tocco (sul telefono copre i pulsanti degli ordini)
+  const [erroreChiuso, setErroreChiuso] = useState(false);
+  useEffect(() => setErroreChiuso(false), [errore]);
+  const [guidaTurno, setGuidaTurno] = useState(0);
+  const arena = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    setGuida(guidaDaFare());
     if (localStorage.getItem(VISTA) === "piatta") setVista("piatta");
     if (localStorage.getItem(GRANDE) === "no") setGrandePref(false);
     setSchermoPossibile(!!document.fullscreenEnabled);
@@ -464,6 +433,30 @@ export default function BasiBoard({
     return () => clearTimeout(t);
   }, [passo, turnoRivisto]);
   const fase = passo === null ? null : (turnoRivisto.passi[passo] ?? null);
+  // anteprima (milestone 87): a ogni cambio del piano il server simula il turno col rivale fermo
+  const [prevista, setPrevista] = useState<AnteprimaBasi | null>(null);
+  const chiedi = useRef(anteprima);
+  chiedi.current = anteprima;
+  const chiavePiano = JSON.stringify(piano);
+  useEffect(() => {
+    const f = chiedi.current;
+    if (!f || stato.finita) {
+      setPrevista(null);
+      return;
+    }
+    let vivo = true;
+    const t = setTimeout(() => {
+      f(JSON.parse(chiavePiano) as PianoBasi)
+        .then((a) => vivo && setPrevista(a && a.turno === stato.turno ? a : null))
+        .catch(() => vivo && setPrevista(null));
+    }, 160);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [chiavePiano, stato.turno, stato.finita]);
+  // mentre il turno si rivede colpo per colpo la previsione non serve
+  const vp = passo === null && !stato.finita && prevista?.turno === stato.turno ? prevista : null;
   const cadutaIn = (lato: number, c: number, p: number): CadutaBasi | undefined =>
     turnoRivisto.cadute.find((x) => x.lato === lato && x.corsia === c && x.posto === p);
   /** gli effetti del passo e la carta caduta per un posto (uguali per plancia piatta e 3D) */
@@ -557,17 +550,27 @@ export default function BasiBoard({
   };
 
   const toccaSuo = (c: number, p: number, ist: IstanzaBasi | null) => {
-    if (bloccato || !ist) return;
-    if (
-      sel?.k === "ordine" &&
-      bersaglioValido(stato, piano, sel.uid, sel.tipo, {
-        uid: ist.uid,
-        corsia: c,
-        posto: p,
-        lato: 1,
-      })
-    )
-      aggiungiOrdine({ tipo: sel.tipo, uid: sel.uid, bersaglio: ist.uid });
+    if (!ist || stato.finita) return;
+    if (sel?.k === "ordine") {
+      if (
+        !bloccato &&
+        bersaglioValido(stato, piano, sel.uid, sel.tipo, {
+          uid: ist.uid,
+          corsia: c,
+          posto: p,
+          lato: 1,
+        })
+      )
+        aggiungiOrdine({ tipo: sel.tipo, uid: sel.uid, bersaglio: ist.uid });
+      return;
+    }
+    // nessun ordine in corso: toccare una carta del rivale apre la sua scheda
+    if (sel?.k === "rivale" && sel.uid === ist.uid) {
+      setSel(null);
+      return;
+    }
+    setSel({ k: "rivale", uid: ist.uid });
+    setPannello("carta");
   };
 
   const scegliOrdine = (uid: number, tipo: TipoOrdine) => {
@@ -606,6 +609,7 @@ export default function BasiBoard({
           ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
           : B.selezionaCarta;
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
+  const selRivale = sel?.k === "rivale" ? trovaIstanza(stato, sel.uid) : null;
   // le carte che si sono appena trasformate (lampo dorato sull'arena)
   const trasformate = new Set(eventi.filter((e) => e.t === "trasforma").map((e) => Number(e.uid)));
   const assedio = stato.turno >= stato.assedio_dal;
@@ -619,6 +623,8 @@ export default function BasiBoard({
         ...effetti,
         testId,
         rivale: true,
+        previsto: previstoDi(vp, ist?.uid),
+        scelto: sel?.k === "rivale" && !!ist && sel.uid === ist.uid,
         bersaglio:
           sel?.k === "ordine" &&
           !!ist &&
@@ -650,6 +656,7 @@ export default function BasiBoard({
       ...effetti,
       testId,
       nuova: nuova ? cartaDi(nuova.carta) : undefined,
+      previsto: previstoDi(vp, ist?.uid ?? (nuova ? uidNuova(vp, c, p) : undefined)),
       arriva: arriva ? trovaIstanza(stato, arriva.uid)?.carta.nome : undefined,
       etichetta: ist ? etichettaOrdine(ist.uid) : null,
       scelto: sel?.k !== "mano" && !!ist && sel?.uid === ist.uid,
@@ -659,25 +666,33 @@ export default function BasiBoard({
       onClick: () => toccaMio(c, p, ist),
     };
   };
-  // nessun ordine dato, ma qualche carta in campo poteva riceverne: chiedi prima di confermare
-  const senzaOrdini =
+  // turno del tutto vuoto pur potendo schierare: lo si chiede una volta sola (poi mai più:
+  // risparmiare energia è una scelta, non un errore)
+  const turnoVuoto =
     piano.ordini.length === 0 &&
-    stato.corsie.some((c) =>
-      c.posti[0].some(
-        (ist) =>
-          ist &&
-          ([...TIPI_ORDINE, "abilita" as const].some((t) =>
-            ordinePossibile(stato, piano, ist.uid, t),
-          ) ||
-            formaPossibile(stato, piano, ist)),
-      ),
-    );
+    piano.schiera.length === 0 &&
+    stato.mano.some((c) => c.costo <= stato.energia) &&
+    stato.corsie.some((_, c) => [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)));
   const conferma = () => {
-    if (senzaOrdini) setAvviso(true);
-    else onConferma(piano);
+    if (turnoVuoto && localStorage.getItem(AVVISO) !== "visto") {
+      localStorage.setItem(AVVISO, "visto");
+      setAvviso(true);
+    } else onConferma(piano);
   };
+  // Esc chiude, nell'ordine: il menu, il pannello aperto, la scelta in corso
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || avviso) return;
+      if (menu) setMenu(false);
+      else if (pannello) setPannello(null);
+      else if (sel) setSel(null);
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [avviso, menu, pannello, sel]);
 
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
+  const effettoPotere = (potere: string) => (U.poteriBreve as Record<string, string>)[potere] ?? "";
   const danni = danniBasi(eventi, stato.corsie.length);
   /** la base com'è al passo che si sta guardando (a turno rivisto: com'è adesso) */
   const baseVista = (lato: number, c: number) => {
@@ -701,6 +716,7 @@ export default function BasiBoard({
           {...baseVista(lato, k)}
           max={c.basi[lato].vita_max}
           mia={lato === 0}
+          previsto={vp?.basi[k]?.[lato] ?? 0}
           testId={`basi-base-${lato}-${k}`}
           soloBarra
         />
@@ -719,7 +735,9 @@ export default function BasiBoard({
       chiave: `potere-${k}`,
       corsia: k,
       z: 0,
-      contenuto: <TargaPista nome={nomePotere(c.potere)} corsia={k} />,
+      contenuto: (
+        <TargaPista nome={nomePotere(c.potere)} effetto={effettoPotere(c.potere)} corsia={k} />
+      ),
     },
   ]);
   const cartaMano = sel?.k === "mano" ? sel.carta : null;
@@ -728,7 +746,75 @@ export default function BasiBoard({
   const forma = selCampo?.forma ?? null;
   const tipoForma: TipoOrdine = "trasforma";
   const motivoForma = selCampo ? motivoOrdine(stato, piano, selCampo.uid, tipoForma) : null;
-  const cartaInfo = selCampo?.carta ?? cartaMano;
+  const inCampo = selCampo ?? selRivale;
+  const cartaInfo = inCampo?.carta ?? cartaMano;
+  // dove sta sull'arena una carta: in campo, oppure nel posto dove la sto schierando
+  const idPosto = (uid: number | null | undefined): string | null => {
+    if (uid == null) return null;
+    const d = dove(stato, uid);
+    if (d) return `basi-posto-${d.lato}-${d.corsia}-${d.posto}`;
+    const n = vp?.nuove[String(uid)];
+    return n ? `basi-posto-0-${n[0]}-${n[1]}` : null;
+  };
+  const nomeDi = (uid: number): string => {
+    const n = vp?.nuove[String(uid)];
+    const nuova = n ? piano.schiera.find((x) => x.corsia === n[0] && x.posto === n[1]) : undefined;
+    return trovaIstanza(stato, uid)?.carta.nome ?? (nuova ? cartaDi(nuova.carta)?.nome : "") ?? "";
+  };
+  // frecce: gli ordini dati (da chi a chi) e il colpo previsto della carta che stai guardando
+  const frecce: Freccia[] = [];
+  let previsione: string | null = null;
+  if (passo === null && !stato.finita && !pannello) {
+    for (const o of piano.ordini) {
+      const da = idPosto(o.uid);
+      if (!da) continue;
+      if ((o.tipo === "sposta" || o.tipo === "abilita") && o.corsia != null && o.posto != null)
+        frecce.push({ da, a: `basi-posto-0-${o.corsia}-${o.posto}`, tipo: "sposta" });
+      else if (o.bersaglio != null) {
+        const a = idPosto(o.bersaglio);
+        const tipo =
+          o.tipo === "difendi" ? "difendi" : o.tipo === "attacca" ? "attacca" : "abilita";
+        if (a && a !== da) frecce.push({ da, a, tipo });
+      }
+    }
+    if (inCampo && vp) {
+      const colpo = colpoPrevisto(vp, inCampo.uid);
+      const A = U.anteprima;
+      const nome = inCampo.carta.nome;
+      if (!colpo) previsione = fmt(A.nonColpisce, { nome });
+      else {
+        const da = idPosto(inCampo.uid);
+        const a =
+          colpo.bersaglio != null
+            ? idPosto(colpo.bersaglio)
+            : `basi-base-${selRivale ? 0 : 1}-${colpo.corsia}`;
+        previsione = unDanno(
+          colpo.bersaglio != null
+            ? fmt(A.colpira, { nome, bersaglio: nomeDi(colpo.bersaglio), n: colpo.n })
+            : fmt(A.colpiraBase, { nome, n: colpo.n }),
+        );
+        if (da && a && !frecce.some((f) => f.da === da && f.a === a))
+          frecce.push({ da, a, tipo: "previsto", testo: `−${colpo.n}` });
+      }
+    }
+  }
+  const mostraGuida =
+    guida &&
+    guidaTurno !== stato.turno &&
+    !stato.finita &&
+    !sel &&
+    !pannello &&
+    !menu &&
+    passo === null;
+  const guidaCapita = () => {
+    if (guidaPasso >= U.guida.passi.length - 1) {
+      chiudiGuida();
+      setGuida(false);
+    } else {
+      setGuidaPasso(guidaPasso + 1);
+      setGuidaTurno(stato.turno);
+    }
+  };
 
   return (
     <div
@@ -862,6 +948,18 @@ export default function BasiBoard({
                   ...(!stato.finita
                     ? [
                         {
+                          id: "basi-rivedi-guida",
+                          testo: S.guida,
+                          fai: () => {
+                            riapriGuida();
+                            setGuidaPasso(0);
+                            setGuidaTurno(0);
+                            setGuida(true);
+                            setSel(null);
+                            setPannello(null);
+                          },
+                        },
+                        {
                           id: "basi-grande",
                           testo: grande ? S.piccola : S.grande,
                           fai: () => cambiaGrande(!grandePref),
@@ -888,7 +986,7 @@ export default function BasiBoard({
         </div>
 
         {/* l'arena, con sopra le icone degli ordini e i pannelli */}
-        <div className="relative min-h-0 flex-1">
+        <div ref={arena} className="relative min-h-0 flex-1">
           {vista === "3d" ? (
             <div
               className="h-full [mask-image:linear-gradient(transparent,#000_28px,#000_calc(100%-18px),transparent)]"
@@ -912,12 +1010,17 @@ export default function BasiBoard({
                   className={`${PANNELLO} flex min-w-0 flex-col justify-center gap-1.5 p-1.5 md:p-2 ${fuoco === c ? "ring-2 ring-[#fff3d4]" : ""}`}
                 >
                   <div className="flex justify-center">
-                    <TargaPista nome={nomePotere(corsia.potere)} corsia={c} />
+                    <TargaPista
+                      nome={nomePotere(corsia.potere)}
+                      effetto={effettoPotere(corsia.potere)}
+                      corsia={c}
+                    />
                   </div>
                   <div className="flex justify-center">
                     <StemmaBase
                       {...baseVista(1, c)}
                       max={corsia.basi[1].vita_max}
+                      previsto={vp?.basi[c]?.[1] ?? 0}
                       mia={false}
                       testId={`basi-base-1-${c}`}
                     />
@@ -937,6 +1040,7 @@ export default function BasiBoard({
                     <StemmaBase
                       {...baseVista(0, c)}
                       max={corsia.basi[0].vita_max}
+                      previsto={vp?.basi[c]?.[0] ?? 0}
                       mia
                       testId={`basi-base-0-${c}`}
                     />
@@ -947,6 +1051,39 @@ export default function BasiBoard({
           )}
 
           <div className="pointer-events-none absolute inset-0 z-20">
+            <Frecce contenitore={arena} frecce={frecce} />
+            {nota && !errore && !sel && (
+              <p
+                role="status"
+                className="absolute inset-x-2 bottom-1.5 z-40 mx-auto max-w-md rounded-[8px] border border-[#a3f4db88] bg-[#0f2a26f7] px-3 py-1.5 text-center text-xs font-bold text-[#c9f7e8] shadow"
+                data-testid="basi-nota"
+              >
+                {nota}
+              </p>
+            )}
+            {errore && !erroreChiuso && (
+              <button
+                type="button"
+                role="alert"
+                className="pointer-events-auto absolute inset-x-2 bottom-1.5 z-40 mx-auto block max-w-md rounded-[8px] border border-[#ff9a8a] bg-[#2a1210f7] px-3 py-1.5 text-center text-xs font-bold text-[#ffd0c8] shadow"
+                data-testid="basi-errore"
+                onClick={() => setErroreChiuso(true)}
+              >
+                {errore} <span aria-hidden>✕</span>
+              </button>
+            )}
+            {mostraGuida && (
+              <div className="absolute inset-x-2 top-1.5 z-30">
+                <Guida
+                  passo={guidaPasso}
+                  onCapito={guidaCapita}
+                  onSalta={() => {
+                    chiudiGuida();
+                    setGuida(false);
+                  }}
+                />
+              </div>
+            )}
             {/* turno a fasi: a che colpo si è e il tasto per vedere subito la fine */}
             {passo !== null && (
               <div className="absolute inset-x-0 top-1.5 z-30 flex justify-center">
@@ -967,10 +1104,10 @@ export default function BasiBoard({
               </div>
             )}
             {/* cosa fare adesso, e il perché di un'icona spenta */}
-            {!stato.finita && !pannello && passo === null && (
+            {!stato.finita && !pannello && passo === null && !mostraGuida && (
               <div className="absolute inset-x-0 top-1.5 flex flex-col items-center gap-1 px-[4.2rem] md:px-24">
                 <p
-                  className={`max-w-md rounded-full border px-3 py-1 text-center text-[0.72rem] font-bold leading-snug shadow-[0_3px_8px_#000b] backdrop-blur md:text-sm ${
+                  className={`max-w-md rounded-[14px] border px-3 py-1 text-center text-[0.72rem] font-bold leading-snug shadow-[0_3px_8px_#000b] backdrop-blur md:text-sm ${
                     suggerimento
                       ? "border-[#ff9a8a] bg-[#2a1210ee] text-[#ffd0c8]"
                       : "border-[#e6d6a955] bg-[#101d26e6] text-[#fff3d4]"
@@ -978,9 +1115,9 @@ export default function BasiBoard({
                   data-testid="basi-istruzione"
                   aria-live="polite"
                 >
-                  {suggerimento ?? istruzione}
+                  {suggerimento ?? previsione ?? istruzione}
                 </p>
-                {cartaInfo && (
+                {cartaInfo && !selRivale && (
                   <button
                     type="button"
                     className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#e6d6a955] bg-[#101d26e6] py-0.5 pl-0.5 pr-2.5 text-[0.7rem] font-black text-[#fff3d4] shadow backdrop-blur"
@@ -1089,16 +1226,17 @@ export default function BasiBoard({
             )}
             {pannello === "carta" && cartaInfo && (
               <PannelloArena
-                titolo={S.dettagli}
+                titolo={selRivale ? S.rivale : S.dettagli}
                 onChiudi={() => setPannello(null)}
                 testId="basi-pannello-carta"
               >
                 <SchedaCarta
                   carta={cartaInfo}
-                  vita={selCampo?.vita}
-                  vitaMax={selCampo?.vita_max}
-                  att={selCampo?.att}
-                  dif={selCampo?.dif}
+                  vita={inCampo?.vita}
+                  vitaMax={inCampo?.vita_max}
+                  att={inCampo?.att}
+                  dif={inCampo?.dif}
+                  rivale={!!selRivale}
                   costo={cartaMano ? cartaMano.costo : undefined}
                 />
                 {selCampo?.forma && (
@@ -1176,11 +1314,24 @@ export default function BasiBoard({
                 {mano.map((carta, k) => {
                   const scelta = sel?.k === "mano" && sel.carta === carta;
                   const d = k - (mano.length - 1) / 2;
-                  const stretta = mano.length > 4 ? "-ml-4 md:-ml-2" : "-ml-2 md:ml-1";
+                  // sul telefono le carte si stringono e si sovrappongono quanto basta per
+                  // starci tutte: i numeri stanno a sinistra, sempre scoperti
+                  const n = mano.length;
+                  const larga = n <= 4 ? "w-[4.4rem]" : n === 5 ? "w-[4.1rem]" : "w-[3.7rem]";
+                  const stretta =
+                    n <= 4
+                      ? "-ml-2 md:ml-1"
+                      : n === 5
+                        ? "-ml-2 md:-ml-1"
+                        : n === 6
+                          ? "-ml-4 md:-ml-2"
+                          : n === 7
+                            ? "-ml-7 md:-ml-2"
+                            : "-ml-8 md:-ml-3";
                   return (
                     <div
                       key={`${carta.id}-${k}`}
-                      className={`relative w-[4.4rem] shrink-0 transition-transform duration-150 first:ml-0 md:w-24 ${stretta} ${scelta ? "z-10" : ""}`}
+                      className={`relative ${larga} shrink-0 transition-transform duration-150 first:ml-0 md:w-24 ${stretta} ${scelta ? "z-10" : ""}`}
                       style={{
                         transform: scelta
                           ? "translateY(-14px) rotate(-1deg) scale(1.06)"
@@ -1215,7 +1366,6 @@ export default function BasiBoard({
 
       {avviso && !bloccato && (
         <AvvisoSenzaOrdini
-          schierate={piano.schiera.length}
           onIndietro={() => setAvviso(false)}
           onConferma={() => {
             setAvviso(false);
@@ -1241,6 +1391,7 @@ function Posto({
   segno,
   caduta,
   passo,
+  previsto,
   testId,
   onClick,
 }: PostoProps) {
@@ -1306,6 +1457,7 @@ function Posto({
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
       <EffettiColpo colpo={colpo} segno={segno} passo={passo} />
+      {previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
       <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
       <Carta
         nome={carta.nome}

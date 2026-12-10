@@ -19,6 +19,7 @@ export type Server =
   | TournamentResult
   | DuelloAggiornamento
   | BasiAggiornamento
+  | BasiAnteprimaEsito
   | QuizEsito
   | ErrorMsg;
 export type Type = "joined";
@@ -363,6 +364,7 @@ export type BersaglioAttiva = "nemico" | "nemico_ovunque" | "alleato" | "posto" 
 export type ImmagineUrl2 = string | null;
 export type Rating2 = number;
 export type Forma4 = string | null;
+export type SegnoPassiva = ("att" | "dif") | null;
 export type Mano1 = CartaBasiView[];
 export type ManoRivale = number;
 export type Mazzo1 = number[];
@@ -408,13 +410,24 @@ export type Mazzi1 = string[];
 export type Rivincita1 = string[];
 export type Partita = number;
 export type Codice = string;
-export type Type13 = "quiz_esito";
+export type Type13 = "basi_anteprima";
+export type Rid = number;
+export type Turno6 = number;
+export type Cadono = number[];
+export type Uid4 = number;
+export type Bersaglio = number | null;
+export type Corsia3 = number;
+export type N = number;
+export type Colpi = ColpoPrevisto[];
+export type Basi2 = number[][];
+export type BasiCadute = boolean[][];
+export type Type14 = "quiz_esito";
 export type Giusto1 = boolean;
 export type Blocco = number;
 export type StessaSerie = boolean;
 export type Componente = string;
 export type Punti3 = number;
-export type Type14 = "error";
+export type Type15 = "error";
 export type Code1 = string;
 export type Message = string;
 
@@ -1005,6 +1018,7 @@ export interface CartaBasiView {
   immagine_url: ImmagineUrl2;
   rating: Rating2;
   forma: Forma4;
+  segno_passiva: SegnoPassiva;
 }
 export interface CorsiaView {
   potere: Potere;
@@ -1047,10 +1061,42 @@ export interface FormaView {
   immagine_url: ImmagineUrl3;
 }
 /**
+ * Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).
+ */
+export interface BasiAnteprimaEsito {
+  type: Type13;
+  rid: Rid;
+  anteprima: AnteprimaView | null;
+}
+/**
+ * Cosa succede in questo turno se il rivale non fa nulla: danni, cadute, colpi alle basi.
+ */
+export interface AnteprimaView {
+  turno: Turno6;
+  danni: Danni;
+  cadono: Cadono;
+  nuove: Nuove;
+  colpi: Colpi;
+  basi: Basi2;
+  basi_cadute: BasiCadute;
+}
+export interface Danni {
+  [k: string]: number;
+}
+export interface Nuove {
+  [k: string]: number[];
+}
+export interface ColpoPrevisto {
+  uid: Uid4;
+  bersaglio: Bersaglio;
+  corsia: Corsia3;
+  n: N;
+}
+/**
  * Esito della risposta di un giocatore (messaggio privato).
  */
 export interface QuizEsito {
-  type: Type13;
+  type: Type14;
   giusto: Giusto1;
   blocco: Blocco;
   stessa_serie: StessaSerie;
@@ -1058,7 +1104,7 @@ export interface QuizEsito {
   punti: Punti3;
 }
 export interface ErrorMsg {
-  type: Type14;
+  type: Type15;
   code: Code1;
   message: Message;
 }

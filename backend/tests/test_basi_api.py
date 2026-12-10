@@ -84,3 +84,36 @@ def test_eventi_dal_punto_di_vista_di_chi_guarda() -> None:
     o = client.post(f"/api/basi/{g['id']}/turno", json=piano).json()
     mie = [e for e in o["eventi"] if e["t"] == "schiera" and e["lato"] == 0]
     assert mie and mie[0]["carta"] == carta["id"] and mie[0]["carta_view"]["nome"]
+
+
+def test_anteprima_del_turno_non_cambia_la_partita() -> None:
+    g = client.post("/api/basi/start", json={"mazzo": "saiyan", "seed": 11}).json()
+    st = g["stato"]
+    carta = min(st["mano"], key=lambda c: c["costo"])
+    assert carta["costo"] <= st["energia"]
+    piano = {"schiera": [{"carta": carta["id"], "corsia": 1, "posto": 0}]}
+    r = client.post(f"/api/basi/{g['id']}/anteprima", json=piano)
+    assert r.status_code == 200, r.text
+    a = r.json()
+    assert a["turno"] == 1 and len(a["basi"]) == 3 and len(a["nuove"]) == 1
+    ((uid, dove),) = a["nuove"].items()
+    assert dove == [1, 0]
+    # nessun rivale in campo: la carta colpisce la base della pista 2 con tutto l'Attacco
+    (colpo,) = a["colpi"]
+    assert colpo == {"uid": int(uid), "bersaglio": None, "corsia": 1, "n": a["basi"][1][1]}
+    assert a["basi"][1][1] >= carta["att"]
+    # la partita è rimasta al turno 1, con la carta ancora in mano
+    dopo = client.get(f"/api/basi/{g['id']}").json()["stato"]
+    assert dopo["turno"] == 1 and len(dopo["mano"]) == len(st["mano"])
+    # piano non valido: 422, come per il turno
+    brutto = {"schiera": [{"carta": "non-esiste", "corsia": 0, "posto": 0}]}
+    assert client.post(f"/api/basi/{g['id']}/anteprima", json=brutto).status_code == 422
+    assert client.post("/api/basi/inesistente/anteprima", json={}).status_code == 404
+
+
+def test_la_forma_non_promette_vita_che_non_da() -> None:
+    for m in client.get("/api/basi/mazzi").json():
+        carte = {c["id"]: c for c in m["carte"]}
+        for camp in m["campioni"]:
+            for f in camp["forme"]:
+                assert f["vita"] == carte[camp["id"]]["vita"] + f["aumento"]

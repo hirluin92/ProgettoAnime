@@ -52,6 +52,41 @@
       "title": "Ban",
       "type": "object"
     },
+    "BasiAnteprima": {
+      "description": "Duello a basi: cosa succederebbe con questo piano se il rivale non facesse nulla.",
+      "properties": {
+        "type": {
+          "const": "basi_anteprima",
+          "default": "basi_anteprima",
+          "title": "Type",
+          "type": "string"
+        },
+        "schiera": {
+          "items": {
+            "$ref": "#/$defs/SchieraIn"
+          },
+          "maxItems": 7,
+          "title": "Schiera",
+          "type": "array"
+        },
+        "ordini": {
+          "items": {
+            "$ref": "#/$defs/OrdineIn"
+          },
+          "maxItems": 2,
+          "title": "Ordini",
+          "type": "array"
+        },
+        "rid": {
+          "default": 0,
+          "title": "Rid",
+          "type": "integer"
+        }
+      },
+      "required": ["type", "schiera", "ordini", "rid"],
+      "title": "BasiAnteprima",
+      "type": "object"
+    },
     "BasiPiano": {
       "description": "Duello a basi: il mio piano del turno (segreto fino alla risoluzione).",
       "properties": {
@@ -76,9 +111,21 @@
           "maxItems": 2,
           "title": "Ordini",
           "type": "array"
+        },
+        "turno": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turno"
         }
       },
-      "required": ["type", "schiera", "ordini"],
+      "required": ["type", "schiera", "ordini", "turno"],
       "title": "BasiPiano",
       "type": "object"
     },
@@ -765,6 +812,7 @@
       "arene_prova": "#/$defs/AreneProva",
       "assign_role": "#/$defs/AssignRole",
       "ban": "#/$defs/Ban",
+      "basi_anteprima": "#/$defs/BasiAnteprima",
       "basi_piano": "#/$defs/BasiPiano",
       "basi_prova": "#/$defs/BasiProva",
       "bid": "#/$defs/Bid",
@@ -855,6 +903,9 @@
     },
     {
       "$ref": "#/$defs/BasiPiano"
+    },
+    {
+      "$ref": "#/$defs/BasiAnteprima"
     },
     {
       "$ref": "#/$defs/CambioMercato"

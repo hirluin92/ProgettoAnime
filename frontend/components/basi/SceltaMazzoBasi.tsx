@@ -36,11 +36,12 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
   const [occupato, setOccupato] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
 
-  useEffect(() => {
+  const caricaPronti = useCallback(() => {
     api<MazzoBasi[]>("/api/basi/mazzi")
       .then(setPronti)
-      .catch(() => setErrore(it.duello.errore));
+      .catch((e) => setErrore(e instanceof Error ? e.message : it.duello.errore));
   }, []);
+  useEffect(caricaPronti, [caricaPronti]);
   const caricaMiei = useCallback(() => {
     if (!profile) return;
     api<MieiBasi>(`/api/basi/miei/${profile.id}`)
@@ -104,7 +105,27 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
   );
 
   let corpo: React.ReactNode;
-  if (loading || (profile && !miei)) {
+  if (profile && !miei && errore) {
+    // il server non ha risposto: non si resta su «Carico…» per sempre
+    corpo = (
+      <div className="panel space-y-3 p-4" data-testid="basi-carico-errore">
+        <p role="alert" className="text-sm font-bold text-[#ff5a5a]">
+          {B.ui.errori.carico}
+        </p>
+        <button
+          className="btn"
+          data-testid="basi-riprova"
+          onClick={() => {
+            setErrore(null);
+            caricaPronti();
+            caricaMiei();
+          }}
+        >
+          {B.ui.errori.riprova}
+        </button>
+      </div>
+    );
+  } else if (loading || (profile && !miei)) {
     corpo = <p className="muted">{M.carico}</p>;
   } else if (!profile) {
     corpo = (

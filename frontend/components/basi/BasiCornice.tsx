@@ -266,7 +266,12 @@ export function CartaMano({
           />
         )}
         <span className="absolute inset-0 bg-[linear-gradient(transparent_45%,#000d_85%)]" />
-        <span className="absolute bottom-[17%] left-[5%] flex gap-0.5">
+        {/* sul telefono Attacco e Difesa stanno in colonna a sinistra: nel ventaglio la carta
+            accanto copre il lato destro, mai quello sinistro */}
+        <span
+          className="absolute bottom-[17%] left-[4%] flex flex-col gap-px md:flex-row md:gap-0.5"
+          data-testid="basi-mano-numeri"
+        >
           <span className="num flex items-center gap-px rounded-full border border-black bg-[linear-gradient(#ff5a3c,#a8180c)] py-px pl-0.5 pr-1 text-[0.7rem] leading-none text-white md:text-sm">
             <svg viewBox="0 0 20 20" className="size-[0.7rem] fill-current" aria-hidden="true">
               <path d={SPADA} />
@@ -280,7 +285,7 @@ export function CartaMano({
             {carta.dif}
           </span>
         </span>
-        <span className="absolute inset-x-0 bottom-0 h-[15%] truncate border-t border-[#e2bd62] bg-[linear-gradient(#3a0d08,#1a0604)] px-0.5 text-center text-[0.48rem] font-black uppercase leading-[1.65] text-[#f7ead0] md:text-[0.6rem]">
+        <span className="absolute inset-x-0 bottom-0 h-[15%] truncate border-t border-[#e2bd62] bg-[linear-gradient(#3a0d08,#1a0604)] px-0.5 text-center text-[0.55rem] font-black uppercase leading-[1.45] text-[#f7ead0] md:text-[0.62rem]">
           {carta.nome}
         </span>
       </span>

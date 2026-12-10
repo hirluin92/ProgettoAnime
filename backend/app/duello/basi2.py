@@ -41,11 +41,11 @@ ORDINI = ("attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma")
 POTERI: dict[str, str] = {
     "vulcano": "Chi colpisce questa base perde 1 Vita.",
     "tempio": "+1 energia a ogni turno.",
-    "torre": f"Fine turno: {TORRE} danni alla carta nemica più forte della corsia.",
-    "sorgente": "Fine turno: +1 Vita a ogni tua carta della corsia.",
+    "torre": f"Fine turno: {TORRE} danni alla carta nemica con più Vita della pista.",
+    "sorgente": "Fine turno: +1 Vita a ogni tua carta della pista.",
     "fortezza": f"La base ha {VITA_BASE + 6} di vita invece di {VITA_BASE}.",
     "accademia": "Fine turno: se hai meno di 3 carte in mano, peschi una carta.",
-    "dojo": "Le tue carte schierate in questa corsia entrano con +2 Vita.",
+    "dojo": "Le tue carte schierate in questa pista entrano con +2 Vita.",
     "santuario": f"Quando cade, la rimonta dà +{RIMONTA_ENERGIA * 2} energia invece di "
     f"+{RIMONTA_ENERGIA}.",
 }
@@ -144,6 +144,11 @@ class Base:
     potere: str
     vita: int
     contata: bool = False
+    massimo: int = 0  # vita piena (le riparazioni non la superano)
+
+    def __post_init__(self) -> None:
+        if self.massimo <= 0:
+            self.massimo = self.vita
 
     @property
     def caduta(self) -> bool:
@@ -190,18 +195,37 @@ def iniziativa(s: Stato) -> int:
 # ---------------------------------------------------------------- creazione
 
 
+# L'arena disegnata ha sempre le stesse tre piste: lava, ghiaccio, guado. Il potere che ha un
+# posto «suo» ci va, così il nome scritto sulla pista non contraddice il disegno.
+PISTA_DEL_POTERE = {"vulcano": 0, "sorgente": 2}
+
+
+def secondo_il_disegno(poteri: list[str]) -> list[str]:
+    out: list[str | None] = [None] * len(poteri)
+    for p in poteri:
+        k = PISTA_DEL_POTERE.get(p)
+        if k is not None and k < len(out) and out[k] is None:
+            out[k] = p
+    resto = iter(p for p in poteri if p not in out)
+    return [p if p is not None else next(resto) for p in out]
+
+
 def nuovo(
     seed: int,
     mazzo0: list[Carta2],
     mazzo1: list[Carta2],
     poteri: list[str] | None = None,
     forme: list[dict[str, Forma2]] | None = None,
+    disegno: bool = True,
 ) -> Stato:
+    """`disegno` falso: i poteri restano nell'ordine del sorteggio (registri di prima)."""
     if len(mazzo0) != MAZZO or len(mazzo1) != MAZZO:
         raise MossaNonValida(f"servono mazzi da {MAZZO} carte")
     rng = random.Random(seed)
     if poteri is None:
         poteri = rng.sample(sorted(POTERI), CORSIE)
+        if disegno:
+            poteri = secondo_il_disegno(poteri)
     lati = []
     for m in (mazzo0, mazzo1):
         mazzo = list(m)
@@ -384,16 +408,16 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
                 raise MossaNonValida(m)
         elif o.tipo == "attacca":
             if b is None or b.lato == lato or b.corsia != i.corsia:
-                raise MossaNonValida("si attacca un nemico della stessa corsia")
+                raise MossaNonValida("si attacca un nemico della stessa pista")
         elif o.tipo == "difendi":
             if b is None or b.lato != lato or b.corsia != i.corsia or b.uid == i.uid:
-                raise MossaNonValida("si difende un alleato della stessa corsia")
+                raise MossaNonValida("si difende un alleato della stessa pista")
         elif o.tipo == "sposta" or (o.tipo == "abilita" and i.carta.attiva.tipo == "balzo"):
             vicina = o.tipo == "sposta"
             if o.corsia is None or o.posto is None or not (0 <= o.corsia < CORSIE):
                 raise MossaNonValida("posto non valido")
             if vicina and abs(o.corsia - i.corsia) != 1:
-                raise MossaNonValida("si sposta in una corsia vicina")
+                raise MossaNonValida("si sposta in una pista vicina")
             if not (0 <= o.posto < POSTI) or (o.corsia, o.posto) in occupati:
                 raise MossaNonValida("posto occupato")
             occupati.add((o.corsia, o.posto))
@@ -402,11 +426,14 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
             if t == "-":
                 raise MossaNonValida("questa carta non ha un'abilità")
             if t in SU_NEMICO and (b is None or b.lato == lato or b.corsia != i.corsia):
-                raise MossaNonValida("serve un nemico della stessa corsia")
+                raise MossaNonValida("serve un nemico della stessa pista")
             if t in SU_NEMICO_OVUNQUE and (b is None or b.lato == lato):
                 raise MossaNonValida("serve un nemico")
             if t in SU_ALLEATO and (b is None or b.lato != lato or b.corsia != i.corsia):
-                raise MossaNonValida("serve un alleato della stessa corsia")
+                raise MossaNonValida("serve un alleato della stessa pista")
+            if t == "sacrificio" and o.bersaglio is not None:
+                if b is None or b.lato == lato or b.corsia != i.corsia:
+                    raise MossaNonValida("serve un nemico della stessa pista")
     for o in piano.ordini:
         i = trova(s, o.uid)
         assert i is not None
@@ -469,8 +496,7 @@ def _danno_base(s: Stato, lato: int, corsia: int, n: int, ev: list[dict[str, Any
     base = s.lati[lato].basi[corsia]
     if base.caduta or n <= 0:
         return
-    if s.turno >= ASSEDIO_DAL:
-        n *= 2
+    n *= _assedio(s)
     base.vita -= n
     ev.append({"t": "base", "lato": lato, "corsia": corsia, "n": n, "vita": max(base.vita, 0)})
 
@@ -518,6 +544,8 @@ def _abilita(s: Stato, i: Istanza, o: Ordine, ev: list[dict[str, Any]]) -> None:
             ev.append({"t": "esegue", "uid": b.uid})
             b.vita = 0
     elif t == "sacrificio":
+        if b is not None and (b.lato == i.lato or b.corsia != i.corsia):
+            b = None  # il bersaglio vale solo se è un nemico della stessa corsia
         if b := (b or next(iter(_forti(nemici(s, i))), None)):
             _ferisci(s, b, n, ev, "abilita")
         i.vita = 0
@@ -559,6 +587,13 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         valida(s, lato, piani[lato])
     ev: list[dict[str, Any]] = [{"t": "turno", "turno": s.turno, "iniziativa": iniziativa(s)}]
     spesa = [costo_piano(s, lato, piani[lato]) for lato in (0, 1)]
+    # quanto costa ogni abilità ordinata: se poi non parte, l'energia torna
+    costi = {
+        (lato, o.uid): costo_ordine(s, o)
+        for lato in (0, 1)
+        for o in piani[lato].ordini
+        if o.tipo == "abilita"
+    }
     for lato in (0, 1):
         s.lati[lato].bonus = 0
     i: Istanza | None
@@ -620,10 +655,19 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
     # 4. abilità, prima chi ha l'iniziativa
     for lato in ordine_lati:
         for o in piani[lato].ordini:
+            if o.tipo != "abilita":
+                continue
             i = trova(s, o.uid)
-            if o.tipo == "abilita" and i is not None and i.carta.attiva.tipo != "balzo":
-                if not i.stordita:
-                    _abilita(s, i, o, ev)
+            if i is not None and i.carta.attiva.tipo == "balzo":
+                continue  # già fatto fra i movimenti
+            if i is not None and not i.stordita:
+                _abilita(s, i, o, ev)
+                continue
+            # la carta è caduta o è stordita prima di usarla: l'abilità non parte e non si paga
+            reso = costi.get((lato, o.uid), 0)
+            spesa[lato] -= reso
+            ev.append({"t": "abilita_persa", "uid": o.uid, "lato": lato, "n": reso,
+                       "motivo": "caduta" if i is None else "stordita"})  # fmt: skip
 
     # 5. colpi, tutti insieme
     difese: dict[int, int] = {}
@@ -662,26 +706,41 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             if sua_base.caduta:
                 continue
             n = forza[i.uid] + _demolitore(i)
-            ev.append({"t": "colpo", "uid": i.uid, "bersaglio": None, "n": n, "base": True})
+            ev.append({"t": "colpo", "uid": i.uid, "bersaglio": None, "n": n * _assedio(s),
+                       "base": True, "corsia": i.corsia})  # fmt: skip
             _danno_base(s, altro(i.lato), i.corsia, n, ev)
             if sua_base.potere == "vulcano":
                 _ferisci(s, i, 1, ev, "vulcano")
             continue
         a = forza[i.uid]
-        n = a if i.carta.passiva.tipo == "perfora" else max(1, a - difesa(s, b))
-        ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": n, "base": False})
+        pieno = n = a if i.carta.passiva.tipo == "perfora" else max(1, a - difesa(s, b))
         if b.schiva:
+            ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False})
             ev.append({"t": "schiva", "uid": b.uid})
             continue
+        # perché il colpo fa meno di Attacco meno Difesa: lo dice il racconto
+        motivi: list[str] = []
         if b.carta.passiva.tipo == "riflessi" and not b.riflessi_usati:
             b.riflessi_usati = True
             n = max(0, n - b.carta.passiva.n)
-        if b.calma:
-            n = min(n, 1)
+            motivi.append("riflessi")
+        if b.calma and n > 1:
+            n = 1
+            motivi.append("calma")
         prima = b.vita
+        qui = len(ev)
         fatti = _ferisci(s, b, n, ev, "colpo") if n else 0
+        if any(e["t"] == "resiste" for e in ev[qui:]):
+            motivi.append("resiste")
+        # l'evento del colpo porta i danni davvero fatti (prima portava quelli senza riduzioni)
+        colpo: dict[str, Any] = {"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": fatti,
+                                 "base": False}  # fmt: skip
+        if motivi:
+            colpo |= {"pieno": pieno, "motivi": motivi}
+        ev.insert(qui, colpo)
         if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
-            ev.append({"t": "sfonda", "uid": i.uid, "n": n - prima})
+            ev.append({"t": "sfonda", "uid": i.uid, "n": (n - prima) * _assedio(s),
+                       "corsia": i.corsia})  # fmt: skip
             _danno_base(s, altro(i.lato), i.corsia, n - prima, ev)
         if b.contrattacco and fatti:
             _ferisci(s, i, fatti, ev, "contrattacco")
@@ -711,9 +770,10 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 _cura(y, pas.n, ev)
         elif pas.tipo == "riparatore":
             base = s.lati[i.lato].basi[i.corsia]
-            if not base.caduta:
-                base.vita += pas.n
-                ev.append({"t": "ripara", "lato": i.lato, "corsia": i.corsia, "n": pas.n})
+            ripara = min(pas.n, base.massimo - base.vita)
+            if not base.caduta and ripara > 0:
+                base.vita += ripara
+                ev.append({"t": "ripara", "lato": i.lato, "corsia": i.corsia, "n": ripara})
         elif pas.tipo == "maledetto":
             _ferisci(s, i, 1, ev, "maledetto")
     for c in range(CORSIE):
@@ -758,6 +818,20 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
     return ev
 
 
+def _assedio(s: Stato) -> int:
+    """Per quanto si moltiplicano i danni alle basi in questo turno."""
+    return 2 if s.turno >= ASSEDIO_DAL else 1
+
+
+def anteprima(s: Stato, lato: int, piano: Piano) -> list[dict[str, Any]]:
+    """Gli eventi del turno se `lato` gioca `piano` e l'altro non fa nulla. Lo stato non cambia."""
+    valida(s, lato, piano)
+    copia = clona(s)
+    piani = [Piano(), Piano()]
+    piani[lato] = piano
+    return gioca_turno(copia, piani[0], piani[1])
+
+
 def _demolitore(i: Istanza) -> int:
     p = i.carta.passiva
     return p.n if p.tipo == "demolitore" else 0
@@ -783,20 +857,20 @@ def _danni(n: int) -> str:
 def testo_passiva(p: Abilita) -> str:
     n = p.n
     return {
-        "furia": f"+{n} Attacco se la tua base della corsia ha meno vita di quella nemica.",
-        "solitario": f"+{n} Attacco se è la sola tua carta della corsia.",
-        "orgoglio": f"+{n} Attacco se nella corsia c'è un nemico con più Vita.",
+        "furia": f"+{n} Attacco se la tua base della pista ha meno vita di quella nemica.",
+        "solitario": f"+{n} Attacco se è la sola tua carta della pista.",
+        "orgoglio": f"+{n} Attacco se nella pista c'è un nemico con più Vita.",
         "crescita": f"+1 Attacco per ogni turno passato in campo (al massimo +{n}).",
         "assalto": f"+{n} Attacco nel turno in cui entra.",
         "maledetto": f"+{n} Attacco, ma a fine turno perde 1 Vita.",
         "ego": "+1 Attacco ogni 3 Vita persa.",
-        "aura_att": f"Le tue altre carte della corsia hanno +{n} Attacco.",
-        "aura_dif": f"Le tue altre carte della corsia hanno +{n} Difesa.",
-        "intimorisce": f"I nemici della corsia hanno {n} Attacco in meno.",
+        "aura_att": f"Le tue altre carte della pista hanno +{n} Attacco.",
+        "aura_dif": f"Le tue altre carte della pista hanno +{n} Difesa.",
+        "intimorisce": f"I nemici della pista hanno {n} Attacco in meno.",
         "rigenera": f"Fine turno: +{n} Vita.",
-        "medico": f"Fine turno: +{n} Vita alla tua carta più ferita della corsia.",
-        "guardiano": f"Fine turno: +{n} Vita alle tue altre carte della corsia.",
-        "riparatore": f"Fine turno: +{n} vita alla tua base della corsia.",
+        "medico": f"Fine turno: +{n} Vita alla tua carta più ferita della pista.",
+        "guardiano": f"Fine turno: +{n} Vita alle tue altre carte della pista.",
+        "riparatore": f"Fine turno: +{n} vita alla tua base della pista (non oltre il massimo).",
         "spine": f"Chi la colpisce perde {n} Vita.",
         "perfora": "I suoi colpi non guardano la Difesa.",
         "vampiro": "Recupera metà dei danni che fa con i colpi.",
@@ -804,7 +878,7 @@ def testo_passiva(p: Abilita) -> str:
         "riflessi": f"Il primo colpo che riceve in ogni turno fa {_danni(n)} in meno.",
         "energia": "Quando entra: +1 energia al prossimo turno.",
         "pesca": "Quando entra: peschi una carta.",
-        "spazza": f"Il suo colpo fa anche {_danni(n)} agli altri nemici della corsia.",
+        "spazza": f"Il suo colpo fa anche {_danni(n)} agli altri nemici della pista.",
         "fuga": "Se cade, torna in mano invece che nel mazzo.",
         "demolitore": f"I suoi colpi alla base fanno +{n}.",
         "fulmineo": "Può spostarsi e colpire nello stesso turno.",
@@ -814,23 +888,23 @@ def testo_passiva(p: Abilita) -> str:
 def testo_attiva(a: Abilita) -> str:
     n = a.n
     t = {
-        "colpo": f"{_danni(n)} a un nemico della corsia.",
-        "cecchino": f"{_danni(n)} a un nemico di qualsiasi corsia.",
-        "raffica": f"{_danni(n)} a ogni nemico della corsia.",
-        "stordisci": f"{_danni(n)} a un nemico della corsia, che in questo turno non colpisce.",
-        "assorbi": f"{_danni(n)} a un nemico della corsia; recupera la Vita tolta.",
-        "esegui": f"Un nemico della corsia con {n} Vita o meno cade.",
-        "sacrificio": f"{_danni(n)} a un nemico della corsia, poi questa carta cade.",
-        "cura": f"+{n} Vita a una tua carta della corsia.",
+        "colpo": f"{_danni(n)} a un nemico della pista.",
+        "cecchino": f"{_danni(n)} a un nemico di qualsiasi pista.",
+        "raffica": f"{_danni(n)} a ogni nemico della pista.",
+        "stordisci": f"{_danni(n)} a un nemico della pista, che in questo turno non colpisce.",
+        "assorbi": f"{_danni(n)} a un nemico della pista; recupera la Vita tolta.",
+        "esegui": f"Un nemico della pista con {n} Vita o meno cade.",
+        "sacrificio": f"{_danni(n)} a un nemico della pista, poi questa carta cade.",
+        "cura": f"+{n} Vita a una tua carta della pista.",
         "cura_tutti": f"+{n} Vita a tutte le tue carte.",
-        "ripristina": "Una tua carta della corsia torna a Vita piena.",
-        "scudo": f"Una tua carta della corsia ha +{n} Difesa in questo turno.",
+        "ripristina": "Una tua carta della pista torna a Vita piena.",
+        "scudo": f"Una tua carta della pista ha +{n} Difesa in questo turno.",
         "carica": f"+{n} Attacco in questo turno.",
-        "provoca": f"In questo turno i nemici della corsia colpiscono lei; +{n} Difesa.",
+        "provoca": f"In questo turno i nemici della pista colpiscono lei; +{n} Difesa.",
         "calma": "In questo turno ogni colpo le fa al massimo 1 danno.",
         "contrattacco": "In questo turno chi la colpisce subisce gli stessi danni.",
         "schiva": "In questo turno non viene colpita e non colpisce.",
-        "balzo": "Va in un posto libero di qualsiasi corsia e colpisce lo stesso.",
+        "balzo": "Va in un posto libero di qualsiasi pista e colpisce lo stesso.",
         "pesca": "Peschi una carta.",
         "energia": f"+{n} energia al prossimo turno.",
     }.get(a.tipo, "")

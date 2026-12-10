@@ -25,6 +25,22 @@ export interface CartaBasi {
   immagine_url: string | null;
   rating: number;
   forma: string | null;
+  /** la passiva cambia i colpi che dà ("att") o che riceve ("dif") oltre i numeri scritti */
+  segno_passiva?: "att" | "dif" | null;
+}
+
+/** Cosa succede in questo turno se il rivale non fa nulla (milestone 87). */
+export interface AnteprimaBasi {
+  turno: number;
+  /** uid → Vita persa, al netto delle cure */
+  danni: Record<string, number>;
+  cadono: number[];
+  /** uid delle mie carte schierate nel piano → [pista, posto] */
+  nuove: Record<string, number[]>;
+  colpi: { uid: number; bersaglio: number | null; corsia: number; n: number }[];
+  /** danni alle basi: [pista][mia, sua] */
+  basi: number[][];
+  basi_cadute: boolean[][];
 }
 
 /** Una forma di un campione (milestone 67, numeri della 70). */
@@ -297,7 +313,8 @@ export type MotivoOrdine =
   | "nessunAlleato"
   | "nessunPosto"
   | "presto"
-  | "energia";
+  | "energia"
+  | "inutile";
 
 export function motivoOrdine(
   stato: StatoBasi,
@@ -310,8 +327,11 @@ export function motivoOrdine(
   if (piano.ordini.length >= stato.ordini_max) return "finiti";
   const ist = trovaIstanza(stato, uid);
   switch (tipo) {
-    case "attacca":
-      return "nessunNemico";
+    case "attacca": {
+      const d = dove(stato, uid);
+      const nemici = d ? stato.corsie[d.corsia].posti[1].filter(Boolean).length : 0;
+      return nemici === 1 ? "inutile" : "nessunNemico";
+    }
     case "difendi":
       return "nessunAlleato";
     case "trasforma":
@@ -358,7 +378,8 @@ export function ordinePossibile(
   const alleati = posti[0].filter((x) => x && x.uid !== uid).length;
   switch (tipo) {
     case "attacca":
-      return posti[1].some(Boolean);
+      // con un solo nemico nella pista lo colpisce già: l'ordine andrebbe sprecato
+      return posti[1].filter(Boolean).length > 1;
     case "difendi":
       return alleati > 0;
     case "sposta":
@@ -487,13 +508,36 @@ export function raccontoRicco(
         break;
       case "colpo":
         if (e.base)
-          r("colpoBase", fmt(E.colpoBase, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
-        else
           r(
-            "colpo",
-            fmt(E.colpo, { carta: nome(e.uid), bersaglio: nome(e.bersaglio), n: Number(e.n) }),
+            "colpoBase",
+            unDanno(fmt(E.colpoBase, { carta: nome(e.uid), n: Number(e.n) })),
             latoDi(e.uid),
           );
+        else {
+          // il colpo porta i danni veri; se sono meno di Attacco − Difesa dice anche il perché
+          const motivi = (Array.isArray(e.motivi) ? (e.motivi as string[]) : [])
+            .map((m) => (E.motivi as Record<string, string>)[m] ?? m)
+            .join(", ");
+          const v = {
+            carta: nome(e.uid),
+            bersaglio: nome(e.bersaglio),
+            n: Number(e.n),
+            pieno: Number(e.pieno ?? e.n),
+            motivi,
+          };
+          const testo = !motivi ? E.colpo : v.n > 0 ? E.colpoRidotto : E.colpoNullo;
+          r("colpo", unDanno(fmt(testo, v)), latoDi(e.uid));
+        }
+        break;
+      case "abilita_persa":
+        r(
+          "abilita",
+          fmt(e.motivo === "stordita" ? E.abilitaPersa.stordita : E.abilitaPersa.caduta, {
+            carta: nome(e.uid),
+            n: Number(e.n),
+          }),
+          Number(e.lato),
+        );
         break;
       case "danno":
         if (e.fonte && e.fonte !== "colpo")
@@ -590,7 +634,11 @@ export function raccontoRicco(
       case "trasforma":
         r(
           "forma",
-          fmt(E.trasforma, { carta: nome(e.uid), forma: String(e.nome ?? ""), n: Number(e.n) }),
+          fmt(Number(e.n) > 0 ? E.trasforma : E.trasformaSenza, {
+            carta: nome(e.uid),
+            forma: String(e.nome ?? ""),
+            n: Number(e.n),
+          }),
           Number(e.lato),
         );
         break;
@@ -744,4 +792,43 @@ export function passiTurno(
     ),
     cadute,
   };
+}
+
+// ---------------------------------------------------------------- anteprima (milestone 87)
+
+/** Cosa aspetta una carta in questo turno secondo l'anteprima. */
+/** «1 danni» non si dice: al singolare è «1 danno». */
+export function unDanno(testo: string): string {
+  return testo.replace(/(^|\D)1 danni/g, "$11 danno");
+}
+
+export interface PrevistoBasi {
+  /** Vita che perderebbe (0 = nessun danno) */
+  danni: number;
+  cade: boolean;
+}
+
+/** Il destino previsto della carta `uid`, o null se l'anteprima non dice niente su di lei. */
+export function previstoDi(a: AnteprimaBasi | null, uid: number | undefined): PrevistoBasi | null {
+  if (!a || uid === undefined) return null;
+  const danni = Math.max(0, a.danni[String(uid)] ?? 0);
+  const cade = a.cadono.includes(uid);
+  return danni > 0 || cade ? { danni, cade } : null;
+}
+
+/** L'uid che l'anteprima ha dato alla carta che sto schierando in (pista, posto). */
+export function uidNuova(
+  a: AnteprimaBasi | null,
+  corsia: number,
+  posto: number,
+): number | undefined {
+  if (!a) return undefined;
+  const k = Object.keys(a.nuove).find((u) => a.nuove[u][0] === corsia && a.nuove[u][1] === posto);
+  return k === undefined ? undefined : Number(k);
+}
+
+/** Il colpo che la carta darebbe: su chi (null = la base) e quanti danni; undefined = non colpisce. */
+export function colpoPrevisto(a: AnteprimaBasi | null, uid: number | undefined) {
+  if (!a || uid === undefined) return undefined;
+  return a.colpi.find((c) => c.uid === uid);
 }
