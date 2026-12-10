@@ -28,6 +28,7 @@ export type Client =
   | BasiProva
   | MazzoBasi
   | BasiPiano
+  | BasiAnteprima
   | CambioMercato
   | UpdateSettings;
 export type Type = "join";
@@ -144,10 +145,29 @@ export type Uid = number;
 export type Bersaglio = number | null;
 export type Corsia2 = number | null;
 export type Posto1 = number | null;
-export type Type22 = "cambio_mercato";
+export type Turno = number | null;
+export type Type22 = "basi_anteprima";
+/**
+ * @maxItems 7
+ */
+export type Schiera1 =
+  | []
+  | [SchieraIn]
+  | [SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn]
+  | [SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn, SchieraIn];
+/**
+ * @maxItems 2
+ */
+export type Ordini1 = [] | [OrdineIn] | [OrdineIn, OrdineIn];
+export type Rid = number;
+export type Type23 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type23 = "update_settings";
+export type Type24 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -317,6 +337,7 @@ export interface BasiPiano {
   type: Type21;
   schiera: Schiera;
   ordini: Ordini;
+  turno: Turno;
 }
 export interface SchieraIn {
   carta: Carta2;
@@ -331,16 +352,25 @@ export interface OrdineIn {
   posto: Posto1;
 }
 /**
+ * Duello a basi: cosa succederebbe con questo piano se il rivale non facesse nulla.
+ */
+export interface BasiAnteprima {
+  type: Type22;
+  schiera: Schiera1;
+  ordini: Ordini1;
+  rid: Rid;
+}
+/**
  * Serie con mercato, nella pausa: il mio cambio segreto (tolta e presa) oppure nessuno
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type22;
+  type: Type23;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type23;
+  type: Type24;
   settings: RoomSettings;
 }
 export interface RoomSettings {

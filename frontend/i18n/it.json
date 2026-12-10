@@ -1584,14 +1584,15 @@
     "sottotitolo": "Tre piste, una base per pista, il tuo mazzo da 14 carte. Vince chi distrugge due basi del rivale.",
     "regoleTitolo": "Come si gioca",
     "regole": [
-      "Ogni corsia ha tre posti per parte, uno di fronte all'altro, e una base per parte. Distruggi due basi del rivale per vincere.",
-      "Ogni carta ha Attacco, Difesa e Vita. Il colpo fa Attacco meno Difesa (almeno 1); i danni restano e a 0 Vita la carta cade e torna in fondo al tuo mazzo.",
-      "Ogni carta colpisce quella che ha davanti; se davanti non c'è nessuno, il nemico più vicino della corsia. Finché nella corsia c'è un nemico in piedi la base non si tocca. I colpi arrivano uno alla volta, prima chi ha una carta davanti: in ogni coppia colpisce prima chi ha l'iniziativa. Una carta che cade prima del suo colpo non colpisce più. Se il difensore cade, l'avanzo passa alla base e chi colpisce dopo trova la corsia libera.",
-      "Ogni personaggio ha una passiva, sempre attiva, e un'abilità che si usa con un ordine pagando energia. Le abilità non guardano la Difesa.",
-      "Il turno si scopre sempre nello stesso ordine: trasformazioni, movimenti, carte nuove, abilità e colpi (prima chi ha l'iniziativa, che passa di mano a ogni turno), fine turno.",
-      "Energia: 3 al primo turno, poi +2 a ogni turno. Quella che non spendi resta tutta da parte: per giocare una carta grossa devi risparmiare. Ogni turno puoi dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, abilità, trasforma.",
-      "Quando perdi una base ricevi +2 energia e una carta. Dal turno 10 c'è l'assedio: i danni alle basi raddoppiano. Al turno 12 vince chi ha più vita nelle basi.",
-      "Ogni corsia ha un potere, uguale per le due basi, che vale finché la base resta in piedi. I due giocatori scelgono di nascosto, poi il turno si scopre fase per fase."
+      "Tre piste. In ogni pista hai tre posti e una base, e il rivale ha gli stessi di fronte. Vinci se distruggi due basi del rivale.",
+      "Ogni carta ha Attacco, Difesa e Vita. Un colpo toglie Attacco meno Difesa (almeno 1). I danni restano: a 0 Vita la carta cade e torna in fondo al tuo mazzo.",
+      "A ogni turno ogni carta colpisce da sola: la carta che ha davanti, oppure il nemico più vicino della pista. Se nella pista non c'è nessun nemico in piedi, colpisce la base con tutto l'Attacco.",
+      "Sfondamento: se un colpo abbatte una carta e avanza del danno, l'avanzo va alla base dietro.",
+      "I colpi arrivano uno alla volta. Prima le carte che ne hanno una davanti (in ogni coppia comincia chi ha l'iniziativa, che passa di mano a ogni turno), poi le altre, da sinistra a destra. Chi cade prima del suo colpo non colpisce.",
+      "Ogni carta ha una passiva, sempre attiva, e un'abilità che si usa con un ordine pagando energia. Le abilità partono prima dei colpi e non guardano la Difesa. Se la carta viene stordita o cade prima di usarla, l'energia torna.",
+      "Energia: 3 al primo turno, poi +2 a ogni turno; quella che non spendi resta. A ogni turno puoi schierare carte e dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, abilità, trasforma.",
+      "Chi perde una base riceve +2 energia e una carta. Dal turno 10 i danni alle basi raddoppiano (assedio). Se al turno 12 nessuno ha distrutto due basi, vince chi ha più vita in totale nelle sue basi.",
+      "Ogni pista ha un potere, scritto sulla pista, che vale per ciascuna base finché resta in piedi. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
     ],
     "scegliMazzo": "Scegli il mazzo",
     "livello": "CPU",
@@ -1606,7 +1607,6 @@
     "assedioDal": "Assedio dal turno {n}",
     "energia": "Energia {n}",
     "energiaRivale": "Rivale: {n} energia",
-    "riserva": "Fino a {n} si conserva",
     "manoRivale": "{n} carte in mano",
     "mazzo": "Mazzo {n}",
     "tu": "Tu",
@@ -1623,7 +1623,7 @@
     "annulla": "Annulla",
     "costa": "Costa {n}",
     "selezionaPosto": "Tocca un tuo posto libero per schierare {nome}.",
-    "selezionaCarta": "Tocca una carta della mano per schierarla, o una tua carta in campo per darle un ordine.",
+    "selezionaCarta": "Tocca una carta: della mano per schierarla, in campo per ordini e dettagli.",
     "ordiniRimasti": "Ordini: {n} di {max}",
     "turnoBreve": "Turno",
     "confermaBreve": "Conferma",
@@ -1641,35 +1641,35 @@
       "abilita": "Abilità"
     },
     "spiegaOrdini": {
-      "attacca": "Colpisce un altro nemico della corsia invece di quello davanti.",
-      "difendi": "Prende lei i colpi diretti a un alleato della corsia; in questo turno non colpisce.",
-      "sposta": "Va in un posto libero di una corsia vicina; in questo turno non colpisce.",
-      "ritirata": "Torna in mano intera; +1 energia al prossimo turno.",
+      "attacca": "Colpisce il nemico che scegli nella pista, invece di quello che colpirebbe da sola.",
+      "difendi": "Prende lei i colpi diretti a un alleato della pista; in questo turno non colpisce.",
+      "sposta": "Va in un posto libero di una pista vicina; in questo turno non colpisce.",
+      "ritirata": "Torna in mano e guarisce; +1 energia al prossimo turno. Se era trasformata, la forma è persa. Con 7 carte in mano va nel mazzo.",
       "trasforma": "Paga il supplemento: la carta prende la forma (numeri, passiva e attiva nuovi) prima di tutto il resto. I danni restano. Una volta sola a partita.",
       "abilita": "Usa l'attiva della carta, pagando la sua energia. Le abilità non guardano la Difesa."
     },
     "scegliBersaglio": {
-      "attacca": "Tocca il nemico da attaccare (stessa corsia).",
-      "difendi": "Tocca l'alleato da difendere (stessa corsia).",
-      "sposta": "Tocca un posto libero in una corsia vicina.",
-      "nemico": "Tocca il nemico su cui usare {abilita} (stessa corsia).",
-      "nemico_ovunque": "Tocca un nemico in qualsiasi corsia per {abilita}.",
-      "alleato": "Tocca l'alleato su cui usare {abilita} (stessa corsia, anche lei stessa).",
-      "posto": "Tocca un posto libero in un'altra corsia: {abilita} la porta lì."
+      "attacca": "Tocca il nemico da attaccare (stessa pista).",
+      "difendi": "Tocca l'alleato da difendere (stessa pista).",
+      "sposta": "Tocca un posto libero in una pista vicina.",
+      "nemico": "Tocca il nemico su cui usare {abilita} (stessa pista).",
+      "nemico_ovunque": "Tocca un nemico in qualsiasi pista per {abilita}.",
+      "alleato": "Tocca l'alleato su cui usare {abilita} (stessa pista, anche lei stessa).",
+      "posto": "Tocca un posto libero in un'altra pista: {abilita} la porta lì."
     },
     "racconto": "Ultimo turno",
     "ev": {
       "schiera": "{chi} schiera {carta}.",
       "colpo": "{carta} colpisce {bersaglio}: {n} danni.",
       "colpoBase": "{carta} colpisce la base: {n} danni.",
-      "base": "Base {di} nella corsia {corsia}: −{n} ({vita} rimasta).",
+      "base": "Base {di} nella pista {corsia}: −{n} ({vita} rimasta).",
       "cade": "{carta} cade.",
       "schivata": "{carta} schiva.",
       "difende": "{carta} si mette in mezzo.",
       "cura": "{carta} recupera {n}.",
-      "sposta": "{carta} si sposta nella corsia {corsia}.",
+      "sposta": "{carta} si sposta nella pista {corsia}.",
       "ritirata": "{carta} si ritira.",
-      "caduta_base": "Cade la base {di} nella corsia {corsia}! Rimonta: +2 energia e una carta.",
+      "caduta_base": "Cade la base {di} nella pista {corsia}! Rimonta: +2 energia e una carta.",
       "esegue": "{carta} viene eliminata.",
       "potere": "Potere {potere}.",
       "fine": "Partita finita.",
@@ -1688,8 +1688,20 @@
       "su": " su {carta}",
       "resiste": "{carta} resiste con 1 di Vita!",
       "sfonda": "{carta} sfonda: {n} di avanzo alla base.",
-      "ripara": "Base {di} nella corsia {corsia}: +{n}.",
-      "turno": "Turno {n}: iniziativa a {chi}."
+      "ripara": "Base {di} nella pista {corsia}: +{n}.",
+      "turno": "Turno {n}: iniziativa a {chi}.",
+      "colpoRidotto": "{carta} colpisce {bersaglio}: {n} danni invece di {pieno} ({motivi}).",
+      "colpoNullo": "{carta} colpisce {bersaglio}: nessun danno ({motivi}).",
+      "motivi": {
+        "riflessi": "riflessi",
+        "calma": "calma",
+        "resiste": "resiste"
+      },
+      "trasformaSenza": "{carta} si trasforma: {forma}!",
+      "abilitaPersa": {
+        "stordita": "{carta} è stordita: l'abilità non parte e {n} energia tornano.",
+        "caduta": "{carta} è caduta prima di usare l'abilità: {n} energia tornano."
+      }
     },
     "di": {
       "tu": "tua",
@@ -1726,7 +1738,7 @@
     "vista3d": "Plancia 3D",
     "vistaPiatta": "Plancia piatta",
     "arena": {
-      "descrizione": "Arena con tre corsie: Vulcano, Ghiaccio e Nebbia. Il rivale sta in alto, tu in basso.",
+      "descrizione": "Arena con tre piste: la lava, il ghiaccio e il guado nella nebbia. Il rivale sta in alto, tu in basso.",
       "sospendi": "Ferma le onde",
       "attiva": "Muovi le onde"
     },
@@ -1749,9 +1761,9 @@
       "energiaRivale": "{n} energia",
       "mazzo": "Mazzo {n}",
       "breve": {
-        "attacca": "Colpisce un altro nemico della corsia.",
+        "attacca": "Scegli chi colpire nella pista.",
         "difendi": "Prende i colpi diretti a un alleato.",
-        "sposta": "Va in una corsia vicina.",
+        "sposta": "Va in una pista vicina.",
         "ritirata": "Torna in mano; +1 energia dopo.",
         "trasforma": "Diventa la sua forma, prima di tutto",
         "abilita": "Usa l'abilità della carta."
@@ -1760,19 +1772,18 @@
         "giaOrdinata": "Ha già un ordine in questo turno.",
         "finiti": "Hai già dato i {max} ordini del turno.",
         "nessunNemico": "Nessun nemico da colpire.",
-        "nessunAlleato": "Nessun alleato in questa corsia.",
+        "nessunAlleato": "Nessun alleato in questa pista.",
         "nessunPosto": "Nessun posto libero dove andare.",
         "presto": "Deve stare in campo da più turni",
-        "energia": "Energia insufficiente."
+        "energia": "Energia insufficiente.",
+        "inutile": "C'è un solo nemico nella pista: lo colpisce già."
       },
       "vitaPiu": "Vita {n} (piena {base})",
       "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta.",
-      "avvisoTitolo": "Sicuro di voler passare il turno senza effettuare azioni?",
-      "avvisoNiente": "Non hai schierato carte e non hai dato ordini: le tue carte in campo combatteranno da sole.",
-      "avvisoSchierate": "Hai schierato {n} carte ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro.",
+      "avvisoTitolo": "Passi il turno senza fare nulla?",
+      "avvisoNiente": "Non hai schierato carte né dato ordini. Va bene se stai risparmiando energia: le tue carte in campo combattono da sole. Questo avviso non tornerà.",
       "avvisoIndietro": "Indietro",
       "avvisoConferma": "Conferma",
-      "avvisoSchierata": "Hai schierato una carta ma non hai dato ordini a quelle già in campo: attacca, difendi o schiva possono cambiare lo scontro.",
       "forma": {
         "titolo": "Forma: {nome}",
         "supplemento": "+{n} energia",
@@ -1784,7 +1795,8 @@
         "scegli": "Forme dei campioni",
         "scegliSpiega": "Ogni campione può trasformarsi una volta a partita. Scegli quale forma: il rivale non la vede finché non la usi.",
         "unica": "Unica forma",
-        "numeri": "Att {att} · Dif {dif} · Vita {vita}"
+        "numeri": "Att {att} · Dif {dif} · Vita {vita}",
+        "vitaUguale": "Vita invariata"
       },
       "schermo": {
         "intero": "Schermo intero",
@@ -1800,8 +1812,8 @@
         "carteRivaleBreve": "Mano {n}",
         "annulla": "Annulla",
         "trasformati": "Trasformati",
-        "annuncia": "Annuncia",
-        "balza": "Balza"
+        "rivale": "Carta del rivale",
+        "guida": "Rivedi la guida"
       },
       "ruoli": {
         "capitano": "Capitano",
@@ -1828,12 +1840,47 @@
         "luiBreve": "1° lui"
       },
       "abilitaCosto": "{n} energia",
-      "numeriCarta": "Attacco {att}, Difesa {dif}, Vita {vita}"
+      "numeriCarta": "Attacco {att}, Difesa {dif}, Vita {vita}",
+      "poteriBreve": {
+        "vulcano": "Chi colpisce la base perde 1 Vita",
+        "tempio": "+1 energia a ogni turno",
+        "torre": "Fine turno: 2 danni al nemico con più Vita",
+        "sorgente": "Fine turno: +1 Vita alle tue carte",
+        "fortezza": "Basi con 20 di vita",
+        "accademia": "Peschi se hai meno di 3 carte",
+        "dojo": "Chi entra ha +2 Vita",
+        "santuario": "Se cade: rimonta doppia",
+        "-": ""
+      },
+      "anteprima": {
+        "danno": "prevista −{n} Vita",
+        "cadeDi": "{nome} cadrebbe",
+        "colpira": "Se il rivale non cambia nulla, {nome} colpisce {bersaglio}: {n} danni.",
+        "colpiraBase": "Se il rivale non cambia nulla, {nome} colpisce la base: {n} danni.",
+        "nonColpisce": "{nome} in questo turno non colpisce.",
+        "base": "prevista −{n}"
+      },
+      "guida": {
+        "titolo": "Guida · {n} di {tot}",
+        "passi": [
+          "Tocca una carta della mano, poi un posto libero su una pista. Le gemme sono l'energia: 3 ora, +2 a ogni turno, e quella che non spendi resta. La carta colpisce da sola a ogni turno.",
+          "I numeri rossi sulle carte dicono cosa succederà in questo turno se il rivale non cambia nulla. Tocca una carta del rivale per leggere cosa sa fare.",
+          "Tocca una tua carta in campo per darle un ordine (2 a turno): abilità, attacca, difendi, sposta, ritirata. Finché sulla pista c'è un nemico in piedi la base dietro non si tocca: vinci abbattendo due basi."
+        ],
+        "avanti": "Ho capito",
+        "salta": "Salta la guida"
+      },
+      "errori": {
+        "riprova": "Riprova",
+        "carico": "Non riesco a caricare. Il server potrebbe essersi addormentato: riprova fra qualche secondo.",
+        "ripresa": "Partita ripresa da dove eri rimasto.",
+        "persa": "La partita non c'è più sul server."
+      }
     },
     "segnala": {
       "tasto": "Segnala un problema",
       "domanda": "Cosa ti è sembrato sbagliato?",
-      "esempio": "Es.: al turno 5 Goku non ha colpito la base anche se la corsia era vuota.",
+      "esempio": "Es.: al turno 5 Goku non ha colpito la base anche se la pista era vuota.",
       "invia": "Invia",
       "grazie": "Grazie! Codice della partita:",
       "spiega": "Comunica questo codice: con il registro della partita si rivede ogni turno, colpo per colpo.",
@@ -1897,6 +1944,11 @@
       "formaRiga": "{nome}: +{supplemento} energia, Attacco {att}, Difesa {dif}, Vita {vita}",
       "perAnime": "Anime nel mazzo",
       "salvaBreve": "Salva"
+    },
+    "regoleBreve": "Le regole complete",
+    "segnoPassiva": {
+      "att": "I suoi colpi hanno un effetto in più: leggi la passiva.",
+      "dif": "Subisce i colpi in modo diverso: leggi la passiva."
     }
   },
   "quizAnime": {

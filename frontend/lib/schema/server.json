@@ -1,5 +1,68 @@
 {
   "$defs": {
+    "AnteprimaView": {
+      "description": "Cosa succede in questo turno se il rivale non fa nulla: danni, cadute, colpi alle basi.",
+      "properties": {
+        "turno": {
+          "title": "Turno",
+          "type": "integer"
+        },
+        "danni": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Danni",
+          "type": "object"
+        },
+        "cadono": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Cadono",
+          "type": "array"
+        },
+        "nuove": {
+          "additionalProperties": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Nuove",
+          "type": "object"
+        },
+        "colpi": {
+          "items": {
+            "$ref": "#/$defs/ColpoPrevisto"
+          },
+          "title": "Colpi",
+          "type": "array"
+        },
+        "basi": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Basi",
+          "type": "array"
+        },
+        "basi_cadute": {
+          "items": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          "title": "Basi Cadute",
+          "type": "array"
+        }
+      },
+      "required": ["turno", "danni", "cadono", "nuove", "colpi", "basi", "basi_cadute"],
+      "title": "AnteprimaView",
+      "type": "object"
+    },
     "ArenaView": {
       "description": "Upgrade C: chi sceglie la forma dell'arena centrale e cosa puoi fare ora.",
       "properties": {
@@ -267,6 +330,34 @@
       "title": "BasiAggiornamento",
       "type": "object"
     },
+    "BasiAnteprimaEsito": {
+      "description": "Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).",
+      "properties": {
+        "type": {
+          "const": "basi_anteprima",
+          "default": "basi_anteprima",
+          "title": "Type",
+          "type": "string"
+        },
+        "rid": {
+          "title": "Rid",
+          "type": "integer"
+        },
+        "anteprima": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnteprimaView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["type", "rid", "anteprima"],
+      "title": "BasiAnteprimaEsito",
+      "type": "object"
+    },
     "BidPlaced": {
       "properties": {
         "type": {
@@ -397,6 +488,19 @@
             }
           ],
           "title": "Forma"
+        },
+        "segno_passiva": {
+          "anyOf": [
+            {
+              "enum": ["att", "dif"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Segno Passiva"
         }
       },
       "required": [
@@ -416,7 +520,8 @@
         "bersaglio_attiva",
         "immagine_url",
         "rating",
-        "forma"
+        "forma",
+        "segno_passiva"
       ],
       "title": "CartaBasiView",
       "type": "object"
@@ -717,6 +822,36 @@
       },
       "required": ["turno", "avversario", "opzioni", "scadenza"],
       "title": "ChatDuelloView",
+      "type": "object"
+    },
+    "ColpoPrevisto": {
+      "properties": {
+        "uid": {
+          "title": "Uid",
+          "type": "integer"
+        },
+        "bersaglio": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bersaglio"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        },
+        "n": {
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": ["uid", "bersaglio", "corsia", "n"],
+      "title": "ColpoPrevisto",
       "type": "object"
     },
     "CorsiaView": {
@@ -3245,6 +3380,7 @@
     "mapping": {
       "auction_finished": "#/$defs/AuctionFinished",
       "basi": "#/$defs/BasiAggiornamento",
+      "basi_anteprima": "#/$defs/BasiAnteprimaEsito",
       "bid_placed": "#/$defs/BidPlaced",
       "duello": "#/$defs/DuelloAggiornamento",
       "error": "#/$defs/ErrorMsg",
@@ -3300,6 +3436,9 @@
     },
     {
       "$ref": "#/$defs/BasiAggiornamento"
+    },
+    {
+      "$ref": "#/$defs/BasiAnteprimaEsito"
     },
     {
       "$ref": "#/$defs/QuizEsito"

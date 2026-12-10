@@ -174,6 +174,7 @@ export function StemmaBase({
   caduta,
   mia,
   danno,
+  previsto = 0,
   testId,
   soloBarra = false,
 }: {
@@ -182,6 +183,8 @@ export function StemmaBase({
   caduta: boolean;
   mia: boolean;
   danno: number;
+  /** danni previsti in questo turno se il rivale non cambia nulla (0 = niente da mostrare) */
+  previsto?: number;
   testId: string;
   /** sull'arena 3D la base è già disegnata: qui solo la barra */
   soloBarra?: boolean;
@@ -235,6 +238,19 @@ export function StemmaBase({
           −{danno}
         </span>
       )}
+      {previsto > 0 && danno <= 0 && !caduta && (
+        <span
+          className={`num pointer-events-none absolute -left-2 ${soloBarra ? "-top-4" : "top-[22%]"} rounded-[4px] border border-dashed px-1 py-px text-[0.7rem] leading-none shadow-[0_2px_4px_#000c] md:text-sm ${
+            previsto >= vita
+              ? "border-[#ffd0c8] bg-[#b3180a] text-white"
+              : "border-[#ff8a7a] bg-[#2a0d0aee] text-[#ffb3a6]"
+          }`}
+          data-testid="basi-base-prevista"
+          aria-label={fmt(U.anteprima.base, { n: previsto })}
+        >
+          −{previsto}
+        </span>
+      )}
       <span className="sr-only">
         {vita}/{max}
       </span>
@@ -243,16 +259,35 @@ export function StemmaBase({
 }
 
 /** La targa con il nome della pista, al centro della corsia sull'arena. */
-export function TargaPista({ nome, corsia }: { nome: string; corsia: number }) {
+export function TargaPista({
+  nome,
+  effetto,
+  corsia,
+}: {
+  nome: string;
+  /** cosa fa il potere, in poche parole: sempre scritto, non dietro un tasto */
+  effetto?: string;
+  corsia: number;
+}) {
   const t = TERRENI[corsia] ?? TERRENI[0];
   return (
-    <span className="flex items-center gap-1 whitespace-nowrap rounded-[4px] border border-[#e6d6a966] bg-[#101d26e6] px-1.5 py-0.5 shadow-[0_2px_5px_#000b]">
-      <span style={{ color: t.colore }}>
-        <Icona nome={t.icona} className="size-3 md:size-4" />
+    <span
+      className="flex max-w-[max(6.2rem,calc(var(--u,30px)*4.4))] flex-col items-center rounded-[5px] border border-[#e6d6a966] bg-[#101d26e6] px-1.5 py-0.5 text-center shadow-[0_2px_5px_#000b]"
+      data-testid={`basi-targa-${corsia}`}
+    >
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <span style={{ color: t.colore }}>
+          <Icona nome={t.icona} className="size-3 md:size-4" />
+        </span>
+        <span className="font-serif text-[0.72rem] font-bold tracking-wide text-[#fff3d4] md:text-sm">
+          {nome}
+        </span>
       </span>
-      <span className="font-serif text-[0.62rem] font-bold tracking-wide text-[#fff3d4] md:text-sm">
-        {nome}
-      </span>
+      {effetto && (
+        <span className="text-[0.66rem] font-semibold leading-[1.15] text-[#d5dccf] md:text-xs">
+          {effetto}
+        </span>
+      )}
     </span>
   );
 }
@@ -732,13 +767,11 @@ export function Racconto({ righe, nudo }: { righe: RigaRacconto[]; nudo?: boolea
   );
 }
 
-/** «Sicuro di voler passare il turno senza effettuare azioni?»: confermi senza aver dato ordini. */
+/** «Passi il turno senza fare nulla?»: una volta sola, la prima che confermi un turno vuoto. */
 export function AvvisoSenzaOrdini({
-  schierate,
   onIndietro,
   onConferma,
 }: {
-  schierate: number;
   onIndietro: () => void;
   onConferma: () => void;
 }) {
@@ -773,11 +806,7 @@ export function AvvisoSenzaOrdini({
           </strong>
         </p>
         <p id="basi-avviso-testo" className="text-sm leading-snug text-[#d5dccf]">
-          {schierate > 1
-            ? fmt(U.avvisoSchierate, { n: schierate })
-            : schierate === 1
-              ? U.avvisoSchierata
-              : U.avvisoNiente}
+          {U.avvisoNiente}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
