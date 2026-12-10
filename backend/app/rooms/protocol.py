@@ -2,7 +2,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from app.basi_api import OrdineIn, SchieraIn, StatoBasiView
+from app.basi_api import AnteprimaView, OrdineIn, SchieraIn, StatoBasiView
 from app.duello_api import MossaIn, StatoView
 from app.engine.models import Character, Model
 from app.rooms.models import RoomSettings, RoomView, TournamentView
@@ -136,6 +136,17 @@ class BasiPiano(Model):
     type: Literal["basi_piano"] = "basi_piano"
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=2)
+    # il turno per cui vale: un piano arrivato dopo la scadenza non passa al turno seguente
+    turno: int | None = None
+
+
+class BasiAnteprima(Model):
+    """Duello a basi: cosa succederebbe con questo piano se il rivale non facesse nulla."""
+
+    type: Literal["basi_anteprima"] = "basi_anteprima"
+    schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
+    ordini: list[OrdineIn] = Field(default_factory=list, max_length=2)
+    rid: int = 0  # numero della richiesta, rimandato nella risposta
 
 
 class CambioMercato(Model):
@@ -204,6 +215,7 @@ ClientMessage = Annotated[
     | BasiProva
     | MazzoBasi
     | BasiPiano
+    | BasiAnteprima
     | CambioMercato
     | UpdateSettings,
     Field(discriminator="type"),
@@ -316,6 +328,14 @@ class BasiAggiornamento(Model):
     codice: str = ""  # codice del registro, per «Segnala un problema» (milestone 71)
 
 
+class BasiAnteprimaEsito(Model):
+    """Risposta privata a `basi_anteprima` (None: piano non valido o partita finita)."""
+
+    type: Literal["basi_anteprima"] = "basi_anteprima"
+    rid: int
+    anteprima: AnteprimaView | None
+
+
 class ErrorMsg(Model):
     type: Literal["error"] = "error"
     code: str
@@ -325,6 +345,7 @@ class ErrorMsg(Model):
 ServerMessage = Annotated[
     Joined | RoomState | Mission | LotStarted | BidPlaced | PlayerPassed | LotWon | LotAssigned
     | LotSkipped | AuctionFinished | TournamentResult | DuelloAggiornamento | BasiAggiornamento
+    | BasiAnteprimaEsito
     | QuizEsito | ErrorMsg,
     Field(discriminator="type"),
 ]  # fmt: skip

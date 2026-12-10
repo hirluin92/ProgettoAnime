@@ -11,7 +11,7 @@ from typing import Any
 
 from app.duello import basi2 as B
 
-VERSIONE = 1
+VERSIONE = 2  # dalla 2 i poteri seguono il disegno dell'arena (vulcano sulla lava…)
 
 
 def carta_a_dict(c: B.Carta2) -> dict[str, Any]:
@@ -85,7 +85,8 @@ def stato_iniziale(reg: dict[str, Any]) -> B.Stato:
     ]
     # i poteri delle corsie vengono dal seme (passarli cambierebbe il mescolamento dei mazzi):
     # quelli salvati servono solo da controllo
-    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme)
+    disegno = int(reg.get("versione", 1)) >= 2
+    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno)
     if s.poteri != reg["poteri"]:
         raise ValueError("il registro non corrisponde al seme")
     return s

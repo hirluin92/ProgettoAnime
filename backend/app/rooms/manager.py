@@ -7,7 +7,7 @@ import secrets
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from app.basi_api import PianoIn, piano_da
+from app.basi_api import PianoIn, anteprima_basi, piano_da
 from app.data_loader import load_characters, load_forms, load_ruleset
 from app.db import repo
 from app.duello import prova as P
@@ -56,6 +56,8 @@ from app.rooms.protocol import (
     AssignRole,
     Ban,
     BasiAggiornamento,
+    BasiAnteprima,
+    BasiAnteprimaEsito,
     BasiPiano,
     BasiProva,
     Bid,
@@ -556,6 +558,8 @@ class RoomManager:
                 return [RoomState(room=room.view())]
             case BasiPiano():
                 return self._basi_piano(room, pid, msg)
+            case BasiAnteprima():
+                return self._basi_anteprima(room, pid, msg)
             case CambioMercato():
                 s = room.serie
                 if s is None or room.phase != "tournament":
@@ -697,11 +701,26 @@ class RoomManager:
         sb: StanzaBasi | None = room.extras.get("basi")
         if room.phase != "basi" or sb is None or pid not in sb.giocatori:
             raise RoomError("not_basi", "Non è il momento del Duello a basi")
+        if msg.turno is not None and msg.turno != sb.stato.turno:
+            raise RoomError("turno_passato", "Il turno era già finito: il piano non è stato usato")
         try:
             sb.invia(pid, piano_da(PianoIn(schiera=msg.schiera, ordini=msg.ordini)), now())
         except BasiNonValida as e:
             raise RoomError("bad_moves", str(e)) from e
         self._accoda_basi(room)
+        return []
+
+    def _basi_anteprima(self, room: Room, pid: str, msg: BasiAnteprima) -> list[ServerMessage]:
+        """Solo a chi chiede: il turno simulato con il suo piano e il rivale fermo."""
+        sb: StanzaBasi | None = room.extras.get("basi")
+        esito = None
+        if room.phase == "basi" and sb is not None and pid in sb.giocatori:
+            piano = piano_da(PianoIn(schiera=msg.schiera, ordini=msg.ordini))
+            try:
+                esito = anteprima_basi(sb.stato, sb.lato(pid), piano)
+            except BasiNonValida:
+                esito = None
+        room.invii.append((pid, BasiAnteprimaEsito(rid=msg.rid, anteprima=esito)))
         return []
 
     def _basi_rivincita(self, room: Room, pid: str) -> list[ServerMessage]:

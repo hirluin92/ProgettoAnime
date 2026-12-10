@@ -81,6 +81,7 @@ class StanzaBasi:
         if len(self.rivincita) < 2:
             return False
         self.mazzi = self.mazzi[::-1]
+        self.forme = self.forme[::-1]  # le forme scelte seguono il mazzo
         self.seed = random.Random(self.seed).randrange(2**31)
         self.partita += 1
         self.avvia(adesso)

@@ -4,7 +4,14 @@ import asyncio
 import json
 
 from app.rooms.manager import RoomManager
-from app.rooms.protocol import BasiPiano, BasiProva, MazzoBasi, Rivincita, Start
+from app.rooms.protocol import (
+    BasiAnteprima,
+    BasiPiano,
+    BasiProva,
+    MazzoBasi,
+    Rivincita,
+    Start,
+)
 
 
 class _Sock:
@@ -44,7 +51,23 @@ def test_partita_a_basi_in_stanza_con_timer_e_rivincita() -> None:
         carta = min(vista["mano"], key=lambda c: c["costo"])
         schiera = carta["costo"] <= vista["energia"]
         piano = [{"carta": carta["id"], "corsia": 0, "posto": 0}] if schiera else []
-        await mgr.handle(room, host.id, BasiPiano(schiera=piano))
+        # anteprima: risposta privata, la partita non cambia e il rivale non riceve nulla
+        prima = len(socks[ospite.id].sent)
+        await mgr.handle(room, host.id, BasiAnteprima(schiera=piano, rid=7))
+        esito = json.loads(socks[host.id].sent[-1])
+        assert esito["type"] == "basi_anteprima" and esito["rid"] == 7
+        assert esito["anteprima"]["turno"] == 1 and len(esito["anteprima"]["nuove"]) == len(piano)
+        assert (
+            len(socks[ospite.id].sent) == prima and sb.stato.turno == 1 and sb.piani == [None, None]
+        )
+        await mgr.handle(room, host.id, BasiAnteprima(schiera=[{"carta": "x", "corsia": 0,
+                                                                "posto": 0}], rid=8))  # fmt: skip
+        assert json.loads(socks[host.id].sent[-1])["anteprima"] is None
+        # un piano arrivato per un turno già passato non vale per quello nuovo
+        await mgr.handle(room, host.id, BasiPiano(schiera=piano, turno=0))
+        assert json.loads(socks[host.id].sent[-1])["code"] == "turno_passato"
+        assert sb.piani == [None, None]
+        await mgr.handle(room, host.id, BasiPiano(schiera=piano, turno=1))
         assert socks[ospite.id].basi()[-1]["avversario_pronto"] is True
         await mgr.handle(room, ospite.id, BasiPiano())
         dopo = socks[ospite.id].basi()[-1]
@@ -61,9 +84,11 @@ def test_partita_a_basi_in_stanza_con_timer_e_rivincita() -> None:
         while not sb.stato.finita:
             sb.scadenza = 0
             sb.tick(1.0)
+        sb.forme = [{"monkey-d-luffy": "x"}, {"son-goku": "y"}]
         await mgr.handle(room, host.id, Rivincita())
         assert sb.partita == 1
         await mgr.handle(room, ospite.id, Rivincita())
         assert sb.partita == 2 and sb.mazzi == ["saiyan", "ciurma"] and sb.stato.turno == 1
+        assert sb.forme == [{"son-goku": "y"}, {"monkey-d-luffy": "x"}]  # le forme seguono il mazzo
 
     asyncio.run(go())
