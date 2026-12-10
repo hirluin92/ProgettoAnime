@@ -246,9 +246,19 @@ def entrata_energia(turno: int, regole: Regole = CLASSICHE) -> int:
 FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
     "attaccante": ((2, 0, 1), (3, 0, 3), (5, 0, 4), (6, 0, 7), (7, 0, 8), (8, 0, 11)),
     "lottatore": ((1, 0, 2), (2, 0, 5), (3, 1, 6), (4, 1, 9), (5, 1, 11), (6, 1, 14)),
-    "tank": ((1, 1, 2), (1, 1, 5), (2, 2, 6), (3, 2, 9), (4, 3, 9), (5, 3, 12)),
+    "tank": ((1, 1, 1), (2, 1, 3), (3, 2, 4), (4, 2, 6), (5, 2, 8), (6, 3, 9)),
     "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
-    "supporto": ((1, 0, 2), (1, 0, 6), (2, 1, 6), (3, 1, 8), (4, 1, 10), (5, 1, 13)),
+    "supporto": ((1, 0, 3), (1, 0, 7), (2, 1, 8), (3, 1, 11), (4, 1, 13), (5, 1, 16)),
+}
+# Il campione risvegliato: i numeri del suo ruolo «a costo 7», uguali per tutti i campioni
+# qualunque sia il loro costo. Con i numeri scritti sulle forme i campioni cari valevano troppo
+# (il Risveglio non si paga): Saiyan 62%, Cacciatori 34%; così i mazzi pronti stanno fra 46 e 52.
+RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
+    "attaccante": (9, 0, 12),
+    "lottatore": (7, 1, 16),
+    "tank": (7, 3, 11),
+    "veloce": (8, 0, 13),
+    "supporto": (6, 1, 18),
 }
 # l'unica regola di ruolo: il veloce si sposta e colpisce nello stesso turno
 PASSIVA_RUOLO: dict[str, Abilita] = {"veloce": Abilita("fulmineo")}
@@ -268,7 +278,7 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
     gratis se si usa una volta sola. Con le regole classiche è la carta com'è. Con la base
     semplice la carta prende i numeri del suo ruolo e perde la passiva; un campione
     (`campione`) prende i numeri del ruolo ma tiene la sua passiva; una forma tiene i suoi
-    numeri (la sua Vita la calcola `adatta_forma`)."""
+    numeri (con la base semplice glieli dà `adatta_forma`)."""
     if regole.base_semplice and c.forma is None:
         c = replace(semplice(c), passiva=c.passiva) if campione else semplice(c)
     elif regole.vita_pct != 100:
@@ -288,12 +298,13 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
 
 def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma2:
     """La forma con queste regole; col risveglio non costa energia e non aspetta i turni.
-    `base`: la carta del campione com'è scritta. Con la base semplice la Vita della forma è
-    quella del campione più la Vita in più che la forma dava, ridotta come le altre."""
+    `base`: la carta del campione com'è scritta. Con la base semplice la forma ha i numeri del
+    Risveglio per il ruolo del campione (`RISVEGLIO_RUOLO`), con la sua passiva e la sua mossa."""
     carta = adatta(f.carta, regole)
     if regole.base_semplice and base is not None:
-        in_piu = max(0, round((f.carta.pv - base.pv) * regole.vita_pct / 100))
-        carta = replace(carta, pv=semplice(base).pv + in_piu, ruolo=ruolo_di(base.id, base.ruolo))
+        ruolo = ruolo_di(base.id, base.ruolo)
+        att, dif, pv = RISVEGLIO_RUOLO[ruolo]
+        carta = replace(carta, ruolo=ruolo, att=att, dif=dif, pv=pv)
     f = replace(f, carta=carta)
     return replace(f, supplemento=0, attesa=0) if regole.risveglio else f
 

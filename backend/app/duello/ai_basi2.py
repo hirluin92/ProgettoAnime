@@ -39,6 +39,7 @@ from app.duello.basi2 import (
 
 PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
 PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
+PESO_CAMPIONE = 3  # col Risveglio: di quanti costi il campione passa avanti quando si schiera
 
 
 def _danno_stima(att: int, dif: int, perfora: bool) -> int:
@@ -93,8 +94,15 @@ def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[S
             return 0.0
         return max(_valore_posto(s, lato, carta, c, p) for c, p in liberi) + rng.random() * 2
 
+    # col Risveglio il campione vale più del suo costo: prima entra, prima si risveglia. Senza
+    # questo i campioni che costano poco restavano in mano, scavalcati dalle carte care
+    def peso(carta: Carta2) -> int:
+        return carta.costo + (
+            PESO_CAMPIONE if s.regole.risveglio and carta.id in s.forme[lato] else 0
+        )
+
     rese = {c.id: resa(c) for c in sorted(L.mano, key=lambda c: c.id)}
-    for carta in sorted(L.mano, key=lambda c: (-c.costo, -rese[c.id], c.id)):
+    for carta in sorted(L.mano, key=lambda c: (-peso(c), -rese[c.id], c.id)):
         if carta.costo > budget or not liberi:
             continue
         val, c, p = max(

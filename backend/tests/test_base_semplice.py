@@ -43,10 +43,14 @@ def test_ogni_ruolo_ha_una_forma_di_numeri_che_si_riconosce() -> None:
     assert set(F) == set(CINQUE) and all(len(v) == 6 for v in F.values())
     for costo in range(3, 7):
         a, t, lo, v, s = (F[r][costo - 1] for r in CINQUE)
-        assert a[0] > lo[0] > t[0]  # Attacco: attaccante > lottatore > tank
-        assert t[1] > lo[1] > a[1] == v[1] == 0  # Difesa: tank > lottatore > attaccante e veloce
-        assert a[2] < lo[2]  # l'attaccante è fragile
-        assert s[0] < lo[0]  # il supporto colpisce meno: la sua forza è la mossa
+        assert a[0] > v[0] > lo[0] == t[0] > s[0]  # Attacco: attaccante, veloce, gli altri
+        assert t[1] > lo[1] == s[1] > a[1] == v[1] == 0  # Difesa: tank > lottatore > attaccante
+        assert a[2] < lo[2] and t[2] < lo[2] < s[2]  # Vita: la più alta è del supporto
+    # nessun muro senza fine: fra due carte di pari costo un tank cade in 6 colpi al più
+    for costo in range(1, 7):
+        _, dif, pv = F["tank"][costo - 1]
+        for r in CINQUE:
+            assert -(-pv // max(1, F[r][costo - 1][0] - dif)) <= 6, (r, costo)
     # i numeri crescono col costo, e la Difesa va davvero da 0 a 3
     for r in CINQUE:
         assert [x[0] for x in F[r]] == sorted(x[0] for x in F[r])
@@ -78,13 +82,47 @@ def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
     assert (goku.att, goku.dif, goku.pv) == (att, dif, pv)
     assert goku.passiva == scritto.passiva != B.NESSUNA
     f, f0 = s.forme[0]["son-goku"].carta, forme["son-goku"].carta
-    assert (f.att, f.dif) == (f0.att, f0.dif) and f.att > goku.att  # la forma è più forte
-    assert f.pv == pv + round((f0.pv - scritto.pv) * N.vita_pct / 100)
+    # risvegliato ha i numeri del Risveglio per il suo ruolo, non quelli scritti sulla forma
+    assert (f.att, f.dif, f.pv) == B.RISVEGLIO_RUOLO["lottatore"] != (f0.att, f0.dif, f0.pv)
+    assert f.att > goku.att and f.pv > goku.pv and f.ruolo == "lottatore"
     assert f.passiva == f0.passiva
     # le altre carte del mazzo non hanno passive (salvo la regola del veloce)
     normali = [c for c in tutte.values() if c.id not in forme]
     assert all(c.passiva.tipo in ("-", "fulmineo") for c in normali)
     assert all(c.ruolo in CINQUE for c in tutte.values())
+
+
+def test_il_risveglio_ha_gli_stessi_numeri_per_ogni_campione_dello_stesso_ruolo() -> None:
+    # un campione che costa 3 e uno che costa 6: risvegliati hanno gli stessi numeri
+    forme = {}
+    for k in ("saiyan", "cacciatori", "ciurma", "shinobi"):
+        m = _mazzo(k)
+        s = B.nuovo(1, m, m, forme=[forme_per(m), forme_per(m)], regole=N)
+        forme |= s.forme[0]
+    assert len(forme) == 8
+    for cid, f in forme.items():
+        c = f.carta
+        assert (c.att, c.dif, c.pv) == B.RISVEGLIO_RUOLO[ruolo_di(cid)]
+        assert f.supplemento == 0 and f.attesa == 0
+    costi = {c.id: c.costo for k in ("saiyan", "cacciatori") for c in _mazzo(k)}
+    assert costi["tanjiro-kamado"] < costi["son-goku"]
+    assert forme["tanjiro-kamado"].carta.pv == forme["son-goku"].carta.pv
+    # con le regole classiche le forme restano quelle scritte
+    m = _mazzo("saiyan")
+    s = B.nuovo(1, m, m, forme=[forme_per(m), forme_per(m)])
+    assert s.forme[0]["son-goku"] == forme_per(m)["son-goku"]
+
+
+def test_la_cpu_schiera_prima_il_campione_solo_col_risveglio() -> None:
+    m = _mazzo("cacciatori")
+    for regole, attesa in ((N, "tanjiro-kamado"), (B.CLASSICHE, "kyojuro-rengoku")):
+        s = B.nuovo(2, m, m, forme=[forme_per(m), forme_per(m)], regole=regole)
+        L = s.lati[0]
+        tutte = {c.id: c for c in [*L.mano, *L.mazzo]}
+        L.mano = [tutte["tanjiro-kamado"], tutte["kyojuro-rengoku"]]  # costo 3 e costo 4
+        L.energia = 4
+        scelte = AI.schiera(s, 0, random.Random(1))
+        assert [x.carta for x in scelte] == [attesa]
 
 
 def test_il_colpo_porta_il_conto_attacco_meno_difesa() -> None:

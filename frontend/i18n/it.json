@@ -1803,7 +1803,7 @@
         "vitaUguale": "Vita invariata",
         "risveglio": "A metà Vita",
         "risveglioPronto": "Gratis",
-        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: il rivale non la vede finché non la usi. I numeri qui sotto sono quelli classici: in partita ogni carta ha i numeri del suo ruolo."
+        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: il rivale non la vede finché non la usi. Della forma contano la passiva e la mossa: i numeri qui sotto sono quelli classici, in partita il campione risvegliato ha i numeri del suo ruolo (sono scritti nelle regole)."
       },
       "schermo": {
         "intero": "Schermo intero",
@@ -1982,14 +1982,14 @@
     "regoleNuove": [
       "Tre piste. In ogni pista hai tre posti e una base, e il rivale ha gli stessi di fronte. Vinci se distruggi due basi del rivale.",
       "Ogni carta ha Attacco, Difesa e Vita. Un colpo toglie Attacco meno Difesa (almeno 1), e quando arriva il conto si vede: «5 − 2 = 3». I danni restano: a 0 Vita la carta cade e torna in fondo al tuo mazzo.",
-      "Cinque ruoli, presi dagli anime, ognuno con i suoi numeri. Attaccante: tanto Attacco, Difesa 0, poca Vita. Difensore: Difesa alta e Vita, poco Attacco. Equilibrato: un po' di tutto. Veloce: Difesa 0, ma si sposta e colpisce nello stesso turno. Sostegno: poco Attacco, la sua forza è la mossa. A pari costo e pari ruolo i numeri sono uguali.",
+      "Cinque ruoli, presi dagli anime, ognuno con i suoi numeri. Attaccante: tanto Attacco, Difesa 0, poca Vita. Difensore: la Difesa più alta, ma meno Vita. Equilibrato: un po' di tutto. Veloce: Difesa 0, ma si sposta e colpisce nello stesso turno. Sostegno: poco Attacco e tanta Vita, la sua forza è la mossa. A pari costo e pari ruolo i numeri sono uguali.",
       "A ogni turno ogni carta colpisce da sola: la carta che ha davanti, oppure il nemico più vicino della pista. Se nella pista non c'è nessun nemico in piedi, colpisce la base con tutto l'Attacco.",
       "Sfondamento: se un colpo abbatte una carta e avanza del danno, l'avanzo va alla base dietro.",
       "I colpi arrivano uno alla volta. Prima le carte che ne hanno una davanti (in ogni coppia comincia chi ha l'iniziativa: al primo turno la decide la sorte, poi passa di mano a ogni turno), poi le altre, da sinistra a destra. Chi cade prima del suo colpo non colpisce.",
       "Le carte normali non hanno passive: contano i numeri e la mossa speciale. Solo i campioni e le loro forme hanno anche una passiva. La mossa si usa con un ordine: è gratis, ma ogni carta la usa una volta sola da quando entra in campo. Le mosse partono prima dei colpi e non guardano la Difesa.",
       "Energia a crescendo: 2 al primo turno, 3 al secondo, 4 al terzo e così via, fino a 9. Di quella che non spendi ne restano al massimo 2. A ogni turno puoi schierare carte e dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, mossa, risveglio.",
       "Pista conquistata: dove hai abbattuto la base del rivale, le tue carte possono spostarsi in una pista vicina e colpire nello stesso turno.",
-      "Risveglio: il campione non paga energia per la sua forma. La prende con un ordine quando ha perso almeno metà della Vita: guadagna la Vita in più della forma e può usare di nuovo la mossa. Una volta sola a partita.",
+      "Risveglio: il campione non paga energia per la sua forma. La prende con un ordine quando ha perso almeno metà della Vita, e può usare di nuovo la mossa. Una volta sola a partita. Risvegliato ha i numeri del suo ruolo, uguali per ogni campione qualunque sia il suo costo (Attacco, Difesa, Vita): Attaccante 9, 0, 12. Equilibrato 7, 1, 16. Difensore 7, 3, 11. Veloce 8, 0, 13. Sostegno 6, 1, 18. In più ha la passiva e la mossa della forma che hai scelto.",
       "Chi perde una base riceve +2 energia e una carta. Dal turno 7 i danni alle basi raddoppiano (assedio). Se al turno 9 nessuno ha distrutto due basi, vince chi ha più vita in totale nelle sue basi.",
       "Ogni pista ha un potere, scritto sulla pista, che vale per ciascuna base finché resta in piedi. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
     ],
