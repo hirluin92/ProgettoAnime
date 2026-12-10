@@ -2,6 +2,7 @@
 
 import it from "@/i18n/it.json";
 import type { CampioneBasi } from "@/lib/basi";
+import { useRegoleNuove } from "./regole";
 
 const fmt = (t: string, v: Record<string, string | number>) =>
   t.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -18,11 +19,12 @@ export default function SceltaForme({
   scelte: Record<string, string>;
   onScegli: (campione: string, forma: string) => void;
 }) {
+  const nuove = useRegoleNuove();
   if (!campioni.length) return null;
   return (
     <div className="space-y-2" data-testid="basi-scelta-forme">
       <p className="font-bold">{F.scegli}</p>
-      <p className="text-xs muted">{F.scegliSpiega}</p>
+      <p className="text-xs muted">{nuove ? F.scegliSpiegaNuove : F.scegliSpiega}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {campioni.map((c) => {
           const attiva = scelte[c.id] ?? c.forme[0]?.id;
@@ -55,7 +57,8 @@ export default function SceltaForme({
                   />
                   <b>{f.nome}</b>{" "}
                   <span className="muted">
-                    +{f.supplemento}⚡ · {fmt(F.numeri, { att: f.att, dif: f.dif, vita: f.vita })}
+                    {!nuove && `+${f.supplemento}⚡ · `}
+                    {fmt(F.numeri, { att: f.att, dif: f.dif, vita: f.vita })}
                   </span>
                   <span className="block muted">
                     {f.attiva}: {f.testo_attiva} {f.passiva}: {f.testo_passiva}

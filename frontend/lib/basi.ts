@@ -80,6 +80,10 @@ export interface IstanzaBasi {
   /** solo per le mie carte: la forma che può ancora prendere */
   forma?: FormaBasi | null;
   trasformata?: boolean;
+  /** regole nuove: perché adesso non può prendere la forma (null = può) */
+  forma_motivo?: string | null;
+  /** regole nuove: ha già usato la sua mossa */
+  mossa_usata?: boolean;
 }
 
 export interface BaseBasi {
@@ -96,6 +100,16 @@ export interface CorsiaBasi {
 }
 
 export interface StatoBasi {
+  /** "classiche" o "nuove" (regole di prova, milestone 90) */
+  regole?: string;
+  /** la mossa è gratis, ma ogni carta la usa una volta sola */
+  mossa_una?: boolean;
+  /** la forma non si paga: si prende quando la carta ha perso metà della Vita */
+  risveglio?: boolean;
+  /** energia che arriva al prossimo turno */
+  energia_prossima?: number;
+  /** quanta energia non spesa resta al turno dopo (null = tutta) */
+  riserva?: number | null;
   turno: number;
   turni_max: number;
   assedio_dal: number;
@@ -313,6 +327,8 @@ export type MotivoOrdine =
   | "nessunAlleato"
   | "nessunPosto"
   | "presto"
+  | "mossaUsata"
+  | "risveglio"
   | "energia"
   | "inutile";
 
@@ -335,9 +351,11 @@ export function motivoOrdine(
     case "difendi":
       return "nessunAlleato";
     case "trasforma":
+      if (stato.risveglio) return "risveglio";
       if (ist?.forma && stato.turno - ist.entrata < ist.forma.attesa) return "presto";
       return "energia";
     case "abilita":
+      if (stato.mossa_una && ist?.mossa_usata) return "mossaUsata";
       if (ist && ist.carta.costo_attiva > energiaRimasta(stato, piano)) return "energia";
       return ist?.carta.bersaglio_attiva === "posto" ? "nessunPosto" : "nessunNemico";
     default:
@@ -349,6 +367,7 @@ export function motivoOrdine(
 export function formaPossibile(stato: StatoBasi, piano: PianoBasi, ist: IstanzaBasi): boolean {
   const f = ist.forma;
   if (!f) return false;
+  if (stato.risveglio) return !ist.forma_motivo; // lo dice il server: metà della Vita persa
   if (stato.turno - ist.entrata < f.attesa) return false;
   return f.supplemento <= energiaRimasta(stato, piano);
 }
@@ -391,6 +410,7 @@ export function ordinePossibile(
     case "abilita": {
       const c = ist.carta;
       if (!c.attiva || c.costo_attiva > energiaRimasta(stato, piano)) return false;
+      if (stato.mossa_una && ist.mossa_usata) return false;
       switch (c.bersaglio_attiva) {
         case "nemico":
           return posti[1].some(Boolean);

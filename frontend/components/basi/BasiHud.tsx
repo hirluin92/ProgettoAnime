@@ -8,6 +8,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import it from "@/i18n/it.json";
 import type { CartaBasi, FormaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
+import { useRegoleNuove } from "./regole";
 
 const B = it.basi;
 const U = it.basi.ui;
@@ -475,6 +476,7 @@ export function SchedaCarta({
   rivale?: boolean;
   children?: ReactNode;
 }) {
+  const nuove = useRegoleNuove();
   const colore = rivale ? RIVALE : TU;
   return (
     <div className="flex gap-2.5 md:gap-3.5">
@@ -536,7 +538,8 @@ export function SchedaCarta({
         {carta.testo_attiva && (
           <p className="text-[0.78rem] leading-snug text-[#e1e6d9] md:text-sm">
             <span className="font-black text-[#ffd21f]">
-              {carta.attiva} · {fmt(U.abilitaCosto, { n: carta.costo_attiva })} ·{" "}
+              {carta.attiva} ·{" "}
+              {nuove ? U.abilitaGratis : fmt(U.abilitaCosto, { n: carta.costo_attiva })} ·{" "}
             </span>
             {carta.testo_attiva}
           </p>
@@ -567,6 +570,9 @@ export function PulsanteOrdine({
   max: number;
   onClick: () => void;
 }) {
+  const nuove = useRegoleNuove();
+  const di = (classici: Record<string, string>, nuovi: Record<string, string>) =>
+    (nuove ? { ...classici, ...nuovi } : classici)[tipo];
   const spenta = motivo !== null;
   return (
     <button
@@ -577,8 +583,8 @@ export function PulsanteOrdine({
           : "border-[#e6d6a955] bg-[#101d26] hover:border-[#fff3d4] hover:bg-[#16303a] active:translate-y-px"
       }`}
       disabled={spenta}
-      title={(B.spiegaOrdini as Record<string, string>)[tipo]}
-      aria-label={B.ordini[tipo]}
+      title={di(B.spiegaOrdini, B.spiegaOrdiniNuove)}
+      aria-label={di(B.ordini, B.ordiniNuove)}
       data-testid={`basi-ordine-${tipo}`}
       onClick={onClick}
     >
@@ -589,14 +595,14 @@ export function PulsanteOrdine({
         <span
           className={`block text-sm font-black leading-tight ${spenta ? "text-[#9aa5a0]" : "text-[#fff3d4]"}`}
         >
-          {B.ordini[tipo]}
+          {di(B.ordini, B.ordiniNuove)}
         </span>
         <span
           className={`block text-[0.68rem] leading-snug ${spenta ? "text-[#ff9a8a]" : "text-[#c7cfc4]"}`}
         >
           {spenta
             ? fmt((U.motivi as Record<string, string>)[motivo], { max })
-            : (U.breve as Record<string, string>)[tipo]}
+            : di(U.breve, U.breveNuove)}
         </span>
       </span>
     </button>
@@ -620,6 +626,9 @@ export function PulsanteForma({
   onClick: () => void;
 }) {
   const F = U.forma;
+  const nuove = useRegoleNuove();
+  const nomeOrdine = nuove ? B.ordiniNuove.trasforma : B.ordini[tipo];
+  const spiega = nuove ? B.spiegaOrdiniNuove.trasforma : B.spiegaOrdini.trasforma;
   const spenta = motivo !== null;
   return (
     <button
@@ -630,8 +639,8 @@ export function PulsanteForma({
           : "border-[#ffd21f] bg-[linear-gradient(135deg,#3a2c08,#1a1606)] shadow-[0_0_14px_#ffd21f55] hover:brightness-110 active:translate-y-px"
       }`}
       disabled={spenta}
-      title={(B.spiegaOrdini as Record<string, string>)[tipo]}
-      aria-label={`${B.ordini[tipo]}: ${forma.nome}`}
+      title={spiega}
+      aria-label={`${nomeOrdine}: ${forma.nome}`}
       data-testid={`basi-ordine-${tipo}`}
       onClick={onClick}
     >
@@ -640,11 +649,15 @@ export function PulsanteForma({
       </span>
       <span className="min-w-0 space-y-0.5">
         <span className="block text-sm font-black leading-tight text-[#fff3d4]">
-          {B.ordini[tipo]} · <span style={{ color: ORO }}>{forma.nome}</span>
+          {nomeOrdine} · <span style={{ color: ORO }}>{forma.nome}</span>
         </span>
         <span className="flex flex-wrap gap-1.5 text-[0.7rem] font-black">
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]">
-            {fmt(F.supplemento, { n: forma.supplemento })}
+            {!nuove
+              ? fmt(F.supplemento, { n: forma.supplemento })
+              : spenta
+                ? F.risveglio
+                : F.risveglioPronto}
           </span>
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#a3f4db]">
             {fmt(F.vita, { n: forma.aumento, max: vita + forma.aumento })}
@@ -775,6 +788,7 @@ export function AvvisoSenzaOrdini({
   onIndietro: () => void;
   onConferma: () => void;
 }) {
+  const nuove = useRegoleNuove();
   const indietro = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     indietro.current?.focus();
@@ -806,7 +820,7 @@ export function AvvisoSenzaOrdini({
           </strong>
         </p>
         <p id="basi-avviso-testo" className="text-sm leading-snug text-[#d5dccf]">
-          {U.avvisoNiente}
+          {nuove ? U.avvisoNienteNuove : U.avvisoNiente}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button

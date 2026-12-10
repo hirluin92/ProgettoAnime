@@ -583,7 +583,11 @@ export default function BasiBoard({
     if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
     const nomeOrdine =
-      o.tipo === "abilita" ? (trovaIstanza(stato, uid)?.carta.attiva ?? "") : B.ordini[o.tipo];
+      o.tipo === "abilita"
+        ? (trovaIstanza(stato, uid)?.carta.attiva ?? "")
+        : o.tipo === "trasforma" && stato.risveglio
+          ? B.ordiniNuove.trasforma
+          : B.ordini[o.tipo];
     const dove =
       (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia != null
         ? ` → ${Number(o.corsia) + 1}`
@@ -874,7 +878,7 @@ export default function BasiBoard({
                       ? `${TU}66`
                       : `${RIVALE}66`,
                 }}
-                title={U.iniziativa.spiega}
+                title={stato.regole === "nuove" ? U.iniziativa.spiegaNuove : U.iniziativa.spiega}
                 data-testid="basi-iniziativa"
               >
                 {assedio ? (

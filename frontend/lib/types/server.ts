@@ -226,6 +226,7 @@ export type Squadre = string[][];
 export type RisveglioSoglia = number;
 export type Basi = boolean;
 export type MazziBasiNomi = string[][];
+export type RegoleBasi = string;
 export type StreamerChannel = string | null;
 export type ServerTime = number;
 export type Type2 = "mission";
@@ -340,6 +341,11 @@ export type AvversarioPronto = boolean;
 export type Nuovo = boolean;
 export type Giornata1 = number;
 export type Type12 = "basi";
+export type Regole1 = string;
+export type MossaUna = boolean;
+export type Risveglio1 = boolean;
+export type EnergiaProssima = number;
+export type Riserva1 = number | null;
 export type Turno5 = number;
 export type TurniMax = number;
 export type AssedioDal = number;
@@ -394,6 +400,8 @@ export type Attiva1 = string;
 export type TestoAttiva1 = string;
 export type ImmagineUrl3 = string | null;
 export type Trasformata = boolean;
+export type FormaMotivo = string | null;
+export type MossaUsata = boolean;
 export type Posti = (IstanzaView1 | null)[][];
 export type Corsie3 = CorsiaView[];
 export type Finita2 = boolean;
@@ -473,6 +481,7 @@ export interface RoomView {
   basi: Basi;
   mazzi_basi: MazziBasi;
   mazzi_basi_nomi: MazziBasiNomi;
+  regole_basi: RegoleBasi;
   streamer_channel: StreamerChannel;
   server_time: ServerTime;
 }
@@ -986,6 +995,11 @@ export interface BasiAggiornamento {
   codice: Codice;
 }
 export interface StatoBasiView {
+  regole: Regole1;
+  mossa_una: MossaUna;
+  risveglio: Risveglio1;
+  energia_prossima: EnergiaProssima;
+  riserva: Riserva1;
   turno: Turno5;
   turni_max: TurniMax;
   assedio_dal: AssedioDal;
@@ -1041,6 +1055,8 @@ export interface IstanzaView1 {
   entrata: Entrata;
   forma: FormaView | null;
   trasformata: Trasformata;
+  forma_motivo: FormaMotivo;
+  mossa_usata: MossaUsata;
 }
 /**
  * Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati».

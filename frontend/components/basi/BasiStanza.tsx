@@ -12,6 +12,7 @@ import BasiBoard, { fmt } from "./BasiBoard";
 import SegnalaProblema from "./SegnalaProblema";
 import { RegoleBasi } from "./BasiGame";
 import SceltaForme from "./SceltaForme";
+import { EtichettaRegoleNuove, RegoleNuove } from "./regole";
 
 const B = it.basi;
 
@@ -46,6 +47,8 @@ export function SceltaBasi({
     umani.findIndex((p) => p.id === me),
   );
   const campioni = pronti.find((m) => m.id === mio)?.campioni ?? [];
+  const nuove = room.regole_basi === "nuove";
+  const R = B.sceltaRegole;
   return (
     <div className="space-y-1" data-testid="basi-lobby">
       <Interruttore
@@ -76,15 +79,30 @@ export function SceltaBasi({
               ))}
             </select>
           </label>
-          <SceltaForme
-            campioni={campioni}
-            scelte={forme}
-            onScegli={(c, f) => {
-              const nuove = { ...forme, [c]: f };
-              setForme(nuove);
-              socket.send({ type: "mazzo_basi", mazzo: mio, forme: nuove });
-            }}
+          <Interruttore
+            nome="regole-basi"
+            titolo={R.titolo}
+            spiega={R.spiega}
+            si={R.nuove}
+            no={R.classiche}
+            stato={R.stato}
+            attivo={nuove}
+            isHost={isHost}
+            onCambia={(v) =>
+              socket.send({ type: "basi_regole", regole: v ? "nuove" : "classiche" })
+            }
           />
+          <RegoleNuove.Provider value={nuove}>
+            <SceltaForme
+              campioni={campioni}
+              scelte={forme}
+              onScegli={(c, f) => {
+                const scelte = { ...forme, [c]: f };
+                setForme(scelte);
+                socket.send({ type: "mazzo_basi", mazzo: mio, forme: scelte });
+              }}
+            />
+          </RegoleNuove.Provider>
           <ul className="text-xs muted">
             {umani.map((p, k) => (
               <li key={p.id} data-testid={`basi-mazzo-di-${k}`}>
@@ -92,7 +110,7 @@ export function SceltaBasi({
               </li>
             ))}
           </ul>
-          <RegoleBasi />
+          <RegoleBasi nuove={nuove} />
         </div>
       )}
     </div>
@@ -131,11 +149,13 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
   if (!basi) return <p>{it.stanza.inAttesa}</p>;
   const stato = basi.vista as unknown as StatoBasi;
   const vinto = stato.vincitore;
+  const nuove = stato.regole === "nuove";
   return (
     <div className="mx-auto max-w-5xl space-y-3">
       <p className="text-sm font-bold" data-testid="basi-mazzi">
         {fmt(B.mazzoDi, { nome: B.tu, mazzo: basi.mazzi[0] })} ·{" "}
         {fmt(B.mazzoDi, { nome: basi.avversario, mazzo: basi.mazzi[1] })}
+        {nuove && <EtichettaRegoleNuove />}
       </p>
       {stato.finita && (
         <div className="panel space-y-3 p-5 text-center" data-testid="basi-esito">
@@ -157,22 +177,24 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
           <SegnalaProblema codice={basi.codice} />
         </div>
       )}
-      <BasiBoard
-        key={basi.partita}
-        stato={stato}
-        eventi={basi.eventi as EventoBasi[]}
-        inviato={basi.inviato}
-        rivalePronto={basi.avversario_pronto}
-        nomeRivale={basi.avversario}
-        codice={basi.codice}
-        secondi={basi.scadenza - (adesso + offset)}
-        anteprima={anteprima}
-        errore={errore}
-        onConferma={(piano) => {
-          useRoom.getState().clearError(); // un errore vecchio non resta sopra la plancia
-          socket.send({ type: "basi_piano", ...piano, turno: stato.turno });
-        }}
-      />
+      <RegoleNuove.Provider value={nuove}>
+        <BasiBoard
+          key={basi.partita}
+          stato={stato}
+          eventi={basi.eventi as EventoBasi[]}
+          inviato={basi.inviato}
+          rivalePronto={basi.avversario_pronto}
+          nomeRivale={basi.avversario}
+          codice={basi.codice}
+          secondi={basi.scadenza - (adesso + offset)}
+          anteprima={anteprima}
+          errore={errore}
+          onConferma={(piano) => {
+            useRoom.getState().clearError(); // un errore vecchio non resta sopra la plancia
+            socket.send({ type: "basi_piano", ...piano, turno: stato.turno });
+          }}
+        />
+      </RegoleNuove.Provider>
     </div>
   );
 }

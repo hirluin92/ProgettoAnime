@@ -8,6 +8,7 @@ import { useEffect, useState, type RefObject } from "react";
 import it from "@/i18n/it.json";
 import { Icona, PANNELLO } from "@/components/basi/BasiHud";
 import type { PrevistoBasi } from "@/lib/basi";
+import { useRegoleNuove } from "./regole";
 
 const U = it.basi.ui;
 const fmt = (s: string, v: Record<string, string | number>) =>
@@ -232,7 +233,8 @@ export function Guida({
   onCapito: () => void;
   onSalta: () => void;
 }) {
-  const passi = U.guida.passi;
+  const nuove = useRegoleNuove();
+  const passi = nuove ? U.guida.passiNuove : U.guida.passi;
   return (
     <div
       className={`${PANNELLO} pointer-events-none mx-auto w-full max-w-md bg-[#14242bf7] p-2.5 md:p-3`}

@@ -2528,6 +2528,11 @@
           "title": "Mazzi Basi Nomi",
           "type": "array"
         },
+        "regole_basi": {
+          "default": "classiche",
+          "title": "Regole Basi",
+          "type": "string"
+        },
         "streamer_channel": {
           "anyOf": [
             {
@@ -2577,6 +2582,7 @@
         "basi",
         "mazzi_basi",
         "mazzi_basi_nomi",
+        "regole_basi",
         "streamer_channel",
         "server_time"
       ],
@@ -2870,6 +2876,38 @@
     },
     "StatoBasiView": {
       "properties": {
+        "regole": {
+          "default": "classiche",
+          "title": "Regole",
+          "type": "string"
+        },
+        "mossa_una": {
+          "default": false,
+          "title": "Mossa Una",
+          "type": "boolean"
+        },
+        "risveglio": {
+          "default": false,
+          "title": "Risveglio",
+          "type": "boolean"
+        },
+        "energia_prossima": {
+          "default": 0,
+          "title": "Energia Prossima",
+          "type": "integer"
+        },
+        "riserva": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Riserva"
+        },
         "turno": {
           "title": "Turno",
           "type": "integer"
@@ -2940,6 +2978,11 @@
         }
       },
       "required": [
+        "regole",
+        "mossa_una",
+        "risveglio",
+        "energia_prossima",
+        "riserva",
         "turno",
         "turni_max",
         "assedio_dal",
@@ -3329,6 +3372,23 @@
           "default": false,
           "title": "Trasformata",
           "type": "boolean"
+        },
+        "forma_motivo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forma Motivo"
+        },
+        "mossa_usata": {
+          "default": false,
+          "title": "Mossa Usata",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3340,7 +3400,9 @@
         "dif",
         "entrata",
         "forma",
-        "trasformata"
+        "trasformata",
+        "forma_motivo",
+        "mossa_usata"
       ],
       "title": "IstanzaView",
       "type": "object"

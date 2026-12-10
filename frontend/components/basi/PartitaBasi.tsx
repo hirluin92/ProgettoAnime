@@ -12,6 +12,7 @@ import type {
   TurnoBasiOut,
 } from "@/lib/basi";
 import { scordaPartita } from "@/lib/usePartitaSalvata";
+import { EtichettaRegoleNuove, RegoleNuove } from "./regole";
 import BasiBoard, { fmt } from "./BasiBoard";
 
 const B = it.basi;
@@ -72,10 +73,12 @@ export default function PartitaBasi({ partita, rivale, finale, salvata, ripresa 
     [partita.id],
   );
 
+  const nuove = stato.regole === "nuove";
   return (
     <main className="mx-auto max-w-5xl space-y-3 p-3 pt-6 md:p-6">
       <p className="text-sm font-bold" data-testid="basi-rivale">
         {fmt(B.rivale, { mazzo: rivale })}
+        {nuove && <EtichettaRegoleNuove />}
       </p>
       {stato.finita && (
         <div className="panel space-y-3 p-5 text-center" data-testid="basi-esito">
@@ -89,16 +92,18 @@ export default function PartitaBasi({ partita, rivale, finale, salvata, ripresa 
           {finale({ vinto: ultimo?.vinto ?? null, turno: ultimo })}
         </div>
       )}
-      <BasiBoard
-        stato={stato}
-        eventi={eventi}
-        onConferma={conferma}
-        occupato={occupato}
-        codice={partita.codice ?? ""}
-        anteprima={anteprima}
-        errore={errore}
-        nota={nota}
-      />
+      <RegoleNuove.Provider value={nuove}>
+        <BasiBoard
+          stato={stato}
+          eventi={eventi}
+          onConferma={conferma}
+          occupato={occupato}
+          codice={partita.codice ?? ""}
+          anteprima={anteprima}
+          errore={errore}
+          nota={nota}
+        />
+      </RegoleNuove.Provider>
     </main>
   );
 }
