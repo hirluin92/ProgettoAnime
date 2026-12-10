@@ -328,6 +328,8 @@ test("Duello a basi: partita a tutto schermo, icone degli ordini e pannelli", as
   // rivale: energia e carte in mano sempre in vista
   await expect(page.getByTestId("basi-carte-rivale")).toContainText("Mano 4");
   await confermaTurno(page);
+  // finché il primo turno non è risolto la plancia ignora i tocchi: si aspetta il secondo
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
   await page.getByRole("button", { name: /^Tanjiro Kamado, Costa/ }).click();
   await page.locator("[data-testid^='basi-posto-0-'][aria-label='Posto libero']").first().click();
   await confermaTurno(page);
