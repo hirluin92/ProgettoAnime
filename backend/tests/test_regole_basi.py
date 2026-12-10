@@ -3,6 +3,7 @@
 import asyncio
 import json
 import random
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
@@ -17,7 +18,9 @@ from app.rooms.protocol import BasiProva, BasiRegole, Start
 
 client = TestClient(app)
 A = B.Abilita
-N = B.NUOVE
+# le regole della milestone 90 da sole: la «base semplice» (milestone 91) cambia i numeri delle
+# carte e ha i suoi test in test_base_semplice.py
+N = replace(B.NUOVE, base_semplice=False)
 
 
 def _carta(id: str, att: int, dif: int, pv: int, **kw: object) -> B.Carta2:
@@ -187,7 +190,7 @@ def test_il_registro_rigioca_la_partita_con_le_regole_nuove() -> None:
     rng = random.Random(7)
     m0, m1 = carte_di(MAZZI_PRONTI_BASI["shinobi"][1]), carte_di(MAZZI_PRONTI_BASI["saiyan"][1])
     forme = [forme_a_caso(m0, rng), forme_a_caso(m1, rng)]
-    s = B.nuovo(11, m0, m1, forme=forme, regole=N)
+    s = B.nuovo(11, m0, m1, forme=forme, regole=B.NUOVE)
     reg = REG.nuovo_registro("cpu", 11, [m0, m1], s.poteri, forme, {"regole": "nuove"})
     eventi = []
     while not s.finita:

@@ -1,0 +1,132 @@
+"""Milestone 91, «base semplice»: ruoli dall'anime, numeri del ruolo, passive solo ai campioni."""
+
+import random
+from collections import Counter
+
+from fastapi.testclient import TestClient
+
+from app.basi_api import _tutte, carte_di, forme_a_caso, forme_per
+from app.duello import ai_basi2 as AI
+from app.duello import basi2 as B
+from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+from app.duello.ruoli_basi import CINQUE, RUOLI, ruolo_di
+from app.main import app
+
+client = TestClient(app)
+N = B.NUOVE
+
+
+def _mazzo(k: str) -> list[B.Carta2]:
+    return carte_di(MAZZI_PRONTI_BASI[k][1])
+
+
+def test_ogni_personaggio_ha_un_ruolo_fra_i_cinque() -> None:
+    ids = list(_tutte())
+    personaggi = [i for i in ids if "--" not in i]
+    assert not [i for i in personaggi if i not in RUOLI]  # nessuno dimenticato
+    assert not [i for i in RUOLI if i not in ids]  # nessun nome sbagliato
+    assert set(RUOLI.values()) == set(CINQUE)
+    # una forma ha il ruolo del suo personaggio; i ruoli seguono gli anime
+    assert ruolo_di("son-goku--super-saiyan") == ruolo_di("son-goku") == "lottatore"
+    assert ruolo_di("jinbe") == "tank" and ruolo_di("roronoa-zoro") == "attaccante"
+    assert ruolo_di("rock-lee") == "veloce" and ruolo_di("tony-tony-chopper") == "supporto"
+    assert ruolo_di("sconosciuto", "guaritore") == "supporto"
+    assert ruolo_di("sconosciuto", "boh") == "lottatore"
+    # nessun ruolo è «quasi tutti»: prima 250 carte su 339 erano lottatori
+    conta = Counter(ruolo_di(i) for i in ids)
+    assert max(conta.values()) < len(ids) * 0.4 and min(conta.values()) >= 30
+
+
+def test_ogni_ruolo_ha_una_forma_di_numeri_che_si_riconosce() -> None:
+    F = B.FORMA_RUOLO
+    assert set(F) == set(CINQUE) and all(len(v) == 6 for v in F.values())
+    for costo in range(3, 7):
+        a, t, lo, v, s = (F[r][costo - 1] for r in CINQUE)
+        assert a[0] > lo[0] > t[0]  # Attacco: attaccante > lottatore > tank
+        assert t[1] > lo[1] > a[1] == v[1] == 0  # Difesa: tank > lottatore > attaccante e veloce
+        assert a[2] < lo[2]  # l'attaccante è fragile
+        assert s[0] < lo[0]  # il supporto colpisce meno: la sua forza è la mossa
+    # i numeri crescono col costo, e la Difesa va davvero da 0 a 3
+    for r in CINQUE:
+        assert [x[0] for x in F[r]] == sorted(x[0] for x in F[r])
+        assert [x[2] for x in F[r]] == sorted(x[2] for x in F[r])
+    assert {x[1] for v in F.values() for x in v} == {0, 1, 2, 3}
+
+
+def test_la_carta_normale_prende_i_numeri_del_ruolo_e_perde_la_passiva() -> None:
+    jinbe, lee = carte_di(["jinbe", "rock-lee"])
+    assert jinbe.passiva.tipo != "-"  # com'è scritta ha una passiva
+    j, r = B.adatta(jinbe, N), B.adatta(lee, N)
+    assert (j.ruolo, j.att, j.dif, j.pv) == ("tank", *B.FORMA_RUOLO["tank"][jinbe.costo - 1])
+    assert j.passiva == B.NESSUNA
+    assert j.attiva.tipo == jinbe.attiva.tipo and j.attiva.costo == 0  # la mossa resta la sua
+    # il veloce ha l'unica regola di ruolo: si sposta e colpisce
+    assert (r.ruolo, r.passiva.tipo) == ("veloce", "fulmineo")
+    # con le regole classiche la carta resta com'è
+    assert B.adatta(jinbe, B.CLASSICHE) is jinbe
+
+
+def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
+    m = _mazzo("saiyan")
+    forme = forme_per(m)
+    s = B.nuovo(3, m, m, forme=[forme, forme], regole=N)
+    tutte = {c.id: c for c in [*s.lati[0].mano, *s.lati[0].mazzo]}
+    scritte = {c.id: c for c in m}
+    goku, scritto = tutte["son-goku"], scritte["son-goku"]
+    att, dif, pv = B.FORMA_RUOLO["lottatore"][scritto.costo - 1]
+    assert (goku.att, goku.dif, goku.pv) == (att, dif, pv)
+    assert goku.passiva == scritto.passiva != B.NESSUNA
+    f, f0 = s.forme[0]["son-goku"].carta, forme["son-goku"].carta
+    assert (f.att, f.dif) == (f0.att, f0.dif) and f.att > goku.att  # la forma è più forte
+    assert f.pv == pv + round((f0.pv - scritto.pv) * N.vita_pct / 100)
+    assert f.passiva == f0.passiva
+    # le altre carte del mazzo non hanno passive (salvo la regola del veloce)
+    normali = [c for c in tutte.values() if c.id not in forme]
+    assert all(c.passiva.tipo in ("-", "fulmineo") for c in normali)
+    assert all(c.ruolo in CINQUE for c in tutte.values())
+
+
+def test_il_colpo_porta_il_conto_attacco_meno_difesa() -> None:
+    def carta(i: str, ruolo: str) -> B.Carta2:
+        return B.Carta2(i, i, ruolo, 4, 1, 0, 1)
+
+    riempi = [carta(f"r{k}", "lottatore") for k in range(B.MAZZO - 1)]
+    s = B.nuovo(2, [carta("a", "attaccante"), *riempi], [carta("t", "tank"), *riempi],
+                poteri=["-"] * 3, regole=N)  # fmt: skip
+    for lato, cid in ((0, "a"), (1, "t")):
+        L = s.lati[lato]
+        tutte = [*L.mano, *L.mazzo]
+        L.mano = [next(c for c in tutte if c.id == cid)]
+        L.mazzo = [c for c in tutte if c.id != cid]
+        L.energia = 9
+    ev = B.gioca_turno(s, B.Piano((B.Schiera("a", 0, 0),)), B.Piano((B.Schiera("t", 0, 0),)))
+    colpi = {e["uid"]: e for e in ev if e["t"] == "colpo" and not e["base"]}
+    a = next(i for i in B.carte_in_campo(s, 0))
+    t = next(i for i in B.carte_in_campo(s, 1))
+    (aa, _, _), (ta, td, _) = B.FORMA_RUOLO["attaccante"][3], B.FORMA_RUOLO["tank"][3]
+    assert (colpi[a.uid]["att"], colpi[a.uid]["dif"], colpi[a.uid]["n"]) == (aa, td, aa - td)
+    assert (colpi[t.uid]["att"], colpi[t.uid]["dif"], colpi[t.uid]["n"]) == (ta, 0, ta)
+    # con le regole classiche l'evento del colpo è quello di sempre
+    s = B.nuovo(2, [carta("a", "x"), *riempi], [carta("t", "x"), *riempi], poteri=["-"] * 3)
+    ev = B.gioca_turno(s, B.Piano(), B.Piano())
+    assert all("att" not in e for e in ev)
+
+
+def test_partite_intere_e_api_con_la_base_semplice() -> None:
+    mazzi = [_mazzo("cacciatori"), _mazzo("ciurma")]
+    r = random.Random(5)
+    s = B.nuovo(5, *mazzi, forme=[forme_a_caso(m, r) for m in mazzi], regole=N)
+    while not s.finita:
+        B.gioca_turno(s, AI.piano_pensato(s, 0, r), AI.piano_pensato(s, 1, r))
+    assert s.turno <= 9
+    # l'API mostra le carte come si giocano: ruolo fra i cinque, numeri del ruolo
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4, "regole": "nuove"})
+    mano = st.json()["stato"]["mano"]
+    assert all(c["ruolo"] in CINQUE for c in mano)
+    for c in mano:
+        if c["id"] not in ("monkey-d-luffy", "roronoa-zoro"):
+            assert (c["att"], c["dif"], c["vita"]) == B.FORMA_RUOLO[c["ruolo"]][c["costo"] - 1]
+    # con le classiche i numeri restano quelli scritti
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
+    scritte = {c.id: c for c in _mazzo("ciurma")}
+    assert all(c["vita"] == scritte[c["id"]].pv for c in st.json()["stato"]["mano"])

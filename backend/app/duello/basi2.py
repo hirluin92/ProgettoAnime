@@ -24,8 +24,10 @@ gratis una volta per carta, pista conquistata, risveglio al posto della trasform
 """
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
+
+from app.duello.ruoli_basi import ruolo_di
 
 CORSIE = 3
 POSTI = 3
@@ -91,6 +93,9 @@ class Regole:
     # così il piccolo vantaggio di chi comincia (51% su 4.800 partite) non va sempre a chi gioca
     # contro la CPU
     iniziativa_a_sorte: bool = False
+    # milestone 91, «base semplice»: ogni carta prende i numeri del suo ruolo (`semplice`) e perde
+    # la passiva; campioni e forme restano com'erano
+    base_semplice: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -98,6 +103,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
+    base_semplice=True,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -235,12 +241,39 @@ def entrata_energia(turno: int, regole: Regole = CLASSICHE) -> int:
     return ENERGIA_INIZIALE if turno == 1 else ENERGIA_PER_TURNO
 
 
-def adatta(c: Carta2, regole: Regole) -> Carta2:
-    """La carta come si gioca con queste regole: Vita e danni delle mosse in percentuale, mossa
-    gratis se si usa una volta sola. Con le regole classiche è la carta com'è."""
-    from dataclasses import replace
+# Base semplice: Attacco, Difesa e Vita di ogni ruolo, per costo da 1 a 6. I numeri sono già
+# quelli che si giocano (non si riducono con `vita_pct`). Misurati con `revisione_misure`.
+FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "attaccante": ((2, 0, 1), (3, 0, 3), (5, 0, 4), (6, 0, 7), (7, 0, 8), (8, 0, 11)),
+    "lottatore": ((1, 0, 2), (2, 0, 5), (3, 1, 6), (4, 1, 9), (5, 1, 11), (6, 1, 14)),
+    "tank": ((1, 1, 2), (1, 1, 5), (2, 2, 6), (3, 2, 9), (4, 3, 9), (5, 3, 12)),
+    "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
+    "supporto": ((1, 0, 2), (1, 0, 6), (2, 1, 6), (3, 1, 8), (4, 1, 10), (5, 1, 13)),
+}
+# l'unica regola di ruolo: il veloce si sposta e colpisce nello stesso turno
+PASSIVA_RUOLO: dict[str, Abilita] = {"veloce": Abilita("fulmineo")}
 
-    if regole.vita_pct != 100:
+
+def semplice(c: Carta2) -> Carta2:
+    """La carta con la base semplice: ruolo dall'anime, numeri del ruolo, nessuna passiva (solo
+    il veloce ha la regola del suo ruolo). La mossa resta la sua."""
+    ruolo = ruolo_di(c.id, c.ruolo)
+    att, dif, pv = FORMA_RUOLO[ruolo][max(1, min(6, c.costo)) - 1]
+    passiva = PASSIVA_RUOLO.get(ruolo, NESSUNA)
+    return replace(c, ruolo=ruolo, att=att, dif=dif, pv=pv, passiva=passiva)
+
+
+def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
+    """La carta come si gioca con queste regole: Vita e danni delle mosse in percentuale, mossa
+    gratis se si usa una volta sola. Con le regole classiche è la carta com'è. Con la base
+    semplice la carta prende i numeri del suo ruolo e perde la passiva; un campione
+    (`campione`) prende i numeri del ruolo ma tiene la sua passiva; una forma tiene i suoi
+    numeri (la sua Vita la calcola `adatta_forma`)."""
+    if regole.base_semplice and c.forma is None:
+        c = replace(semplice(c), passiva=c.passiva) if campione else semplice(c)
+    elif regole.vita_pct != 100:
+        if regole.base_semplice:
+            c = replace(c, ruolo=ruolo_di(c.id, c.ruolo))
         c = replace(c, pv=max(1, round(c.pv * regole.vita_pct / 100)))
     a = c.attiva
     if a.tipo != "-":
@@ -253,11 +286,15 @@ def adatta(c: Carta2, regole: Regole) -> Carta2:
     return c
 
 
-def adatta_forma(f: Forma2, regole: Regole) -> Forma2:
-    """La forma con queste regole; col risveglio non costa energia e non aspetta i turni."""
-    from dataclasses import replace
-
-    f = replace(f, carta=adatta(f.carta, regole))
+def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma2:
+    """La forma con queste regole; col risveglio non costa energia e non aspetta i turni.
+    `base`: la carta del campione com'è scritta. Con la base semplice la Vita della forma è
+    quella del campione più la Vita in più che la forma dava, ridotta come le altre."""
+    carta = adatta(f.carta, regole)
+    if regole.base_semplice and base is not None:
+        in_piu = max(0, round((f.carta.pv - base.pv) * regole.vita_pct / 100))
+        carta = replace(carta, pv=semplice(base).pv + in_piu, ruolo=ruolo_di(base.id, base.ruolo))
+    f = replace(f, carta=carta)
     return replace(f, supplemento=0, attesa=0) if regole.risveglio else f
 
 
@@ -300,9 +337,15 @@ def nuovo(
     if len(mazzo0) != MAZZO or len(mazzo1) != MAZZO:
         raise MossaNonValida(f"servono mazzi da {MAZZO} carte")
     if regole != CLASSICHE:
-        mazzo0 = [adatta(c, regole) for c in mazzo0]
-        mazzo1 = [adatta(c, regole) for c in mazzo1]
-        forme = [{k: adatta_forma(f, regole) for k, f in fs.items()} for fs in forme or [{}, {}]]
+        forme = forme or [{}, {}]
+        # un campione è una carta che in questa partita ha una forma da prendere
+        scritte = [{c.id: c for c in m} for m in (mazzo0, mazzo1)]
+        mazzo0 = [adatta(c, regole, c.id in forme[0]) for c in mazzo0]
+        mazzo1 = [adatta(c, regole, c.id in forme[1]) for c in mazzo1]
+        forme = [
+            {k: adatta_forma(f, regole, scritte[lato].get(k)) for k, f in fs.items()}
+            for lato, fs in enumerate(forme)
+        ]
     rng = random.Random(seed)
     if poteri is None:
         poteri = rng.sample(sorted(POTERI), CORSIE)
@@ -834,6 +877,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                                  "base": False}  # fmt: skip
         if motivi:
             colpo |= {"pieno": pieno, "motivi": motivi}
+        if s.regole.base_semplice:  # il conto si mostra: Attacco − Difesa = danni
+            colpo |= {"att": a, "dif": a - pieno if pieno < a else 0}
         ev.insert(qui, colpo)
         if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
             ev.append({"t": "sfonda", "uid": i.uid, "n": (n - prima) * _assedio(s),
