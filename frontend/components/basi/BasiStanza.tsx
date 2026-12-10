@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Interruttore } from "@/components/auction/SerieProva";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
-import type { EventoBasi, MazzoBasi, StatoBasi } from "@/lib/basi";
+import type { AnteprimaBasi, EventoBasi, MazzoBasi, PianoBasi, StatoBasi } from "@/lib/basi";
 import type { RoomView } from "@/lib/messages";
 import { useRoom } from "@/lib/store";
 import type { RoomSocket } from "@/lib/ws";
@@ -108,6 +108,26 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
     const t = setInterval(() => setAdesso(Date.now() / 1000), 500);
     return () => clearInterval(t);
   }, []);
+  // anteprima del turno: la risposta arriva dal canale della stanza, col numero della richiesta
+  const errore = useRoom((s) => s.error);
+  const risposta = useRoom((s) => s.basiAnteprima);
+  const attese = useRef(new Map<number, (a: AnteprimaBasi | null) => void>());
+  const richiesta = useRef(0);
+  useEffect(() => {
+    if (!risposta) return;
+    attese.current.get(risposta.rid)?.(risposta.anteprima as AnteprimaBasi | null);
+    attese.current.delete(risposta.rid);
+  }, [risposta]);
+  const anteprima = useCallback(
+    (piano: PianoBasi) =>
+      new Promise<AnteprimaBasi | null>((fatto) => {
+        const rid = ++richiesta.current;
+        attese.current.clear(); // conta solo l'ultima richiesta
+        attese.current.set(rid, fatto);
+        socket.send({ type: "basi_anteprima", ...piano, rid });
+      }),
+    [socket],
+  );
   if (!basi) return <p>{it.stanza.inAttesa}</p>;
   const stato = basi.vista as unknown as StatoBasi;
   const vinto = stato.vincitore;
@@ -146,7 +166,12 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
         nomeRivale={basi.avversario}
         codice={basi.codice}
         secondi={basi.scadenza - (adesso + offset)}
-        onConferma={(piano) => socket.send({ type: "basi_piano", ...piano })}
+        anteprima={anteprima}
+        errore={errore}
+        onConferma={(piano) => {
+          useRoom.getState().clearError(); // un errore vecchio non resta sopra la plancia
+          socket.send({ type: "basi_piano", ...piano, turno: stato.turno });
+        }}
       />
     </div>
   );

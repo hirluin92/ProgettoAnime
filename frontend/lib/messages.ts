@@ -1,6 +1,7 @@
 import type {
   AuctionFinished,
   BasiAggiornamento,
+  BasiAnteprimaEsito,
   BidPlaced,
   DuelloAggiornamento,
   ErrorMsg,
@@ -30,6 +31,7 @@ export type ServerMsg =
   | TournamentResult
   | DuelloAggiornamento
   | BasiAggiornamento
+  | BasiAnteprimaEsito
   | QuizEsito
   | ErrorMsg;
 
@@ -59,7 +61,8 @@ export type ClientMsg =
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }
   | { type: "basi_prova"; attivo: boolean }
   | { type: "mazzo_basi"; mazzo: string; forme?: Record<string, string> }
-  | ({ type: "basi_piano" } & import("./basi").PianoBasi)
+  | ({ type: "basi_piano"; turno?: number } & import("./basi").PianoBasi)
+  | ({ type: "basi_anteprima"; rid: number } & import("./basi").PianoBasi)
   | { type: "update_settings"; settings: import("./types/server").RoomSettings };
 
 export const ROLES = ["Capitano", "Vice", "Tank", "Danno", "Supporto", "Supporto II", "Guaritore"];
