@@ -108,7 +108,6 @@ class StatoBasiView(Model):
     assedio_dal: int
     energia: int
     energia_rivale: int
-    riserva_max: int
     ordini_max: int
     iniziativa: int  # chi usa per primo le abilità in questo turno (0 = chi guarda)
     mano: list[CartaBasiView]
@@ -251,7 +250,6 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         assedio_dal=B.ASSEDIO_DAL,
         energia=io.energia,
         energia_rivale=lui.energia,
-        riserva_max=B.RISERVA_MAX,
         ordini_max=B.ORDINI_PER_TURNO,
         iniziativa=0 if B.iniziativa(s) == lato else 1,
         mano=[vista_carta_basi(c) for c in io.mano],

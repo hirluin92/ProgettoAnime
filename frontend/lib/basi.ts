@@ -85,7 +85,6 @@ export interface StatoBasi {
   assedio_dal: number;
   energia: number;
   energia_rivale: number;
-  riserva_max: number;
   ordini_max: number;
   /** chi usa per primo le abilità in questo turno (0 = io) */
   iniziativa: number;

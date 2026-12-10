@@ -610,3 +610,10 @@ Richiesta dell'utente del 2026-12-10: non era intuitivo che una carta caduta col
 - `basi2.gioca_turno`, fase dei colpi: una carta a 0 Vita salta il suo colpo. L'ordine è ora coppia per coppia (corsia, posto) e in ogni coppia colpisce prima chi ha l'iniziativa (che si alterna); prima era sempre il lato 0, cosa che con la regola nuova avrebbe dato un vantaggio fisso.
 - Equilibrio rimisurato (`misura_basi2.py --partite 150`): i Cacciatori scendevano al 46% → +1 Vita a Giyu, Tanjiro, Zenitsu, Muichiro (`RITOCCHI`); ora i mazzi stanno fra 48% e 53%, lato 0 al 48,6%. Le carte calcolate (`bilancia_carte_basi.py`) hanno la stessa dispersione di prima: nessuna nuova correzione.
 - Testi delle regole e dell'iniziativa aggiornati in `it.json`; test `test_chi_cade_prima_del_suo_colpo_non_colpisce` e `test_l_iniziativa_decide_chi_colpisce_prima_e_si_alterna`.
+
+## Milestone 83 — Energia che si accumula (branch `milestone/83-energia-a-banca`)
+Richiesta dell'utente del 2026-12-10: con 6 energia a turno (+3 di riserva) si poteva schierare un big quasi sempre.
+- `basi2`: 3 energia al primo turno, poi +2 a turno; quella non spesa resta tutta (via `ENERGIA_MAX`/`RISERVA_MAX` e il campo `riserva_max` della vista). La CPU risparmia per una carta grossa quanto basta per giocarla al turno dopo.
+- Effetto (800 partite, mazzi pronti): carte in campo a partita 12,9 → 5,5 per giocatore, big 4,5 → 1,7, trasformazioni 0,9 → 0,3, durata e basi cadute invariate. Un mazzo di sole carte da 1-2 vince ~59% contro i pronti, come uno pieno di big (~60%): il mazzo tutto big non domina più.
+- Equilibrio: Ciurma al 45% → Nami da -1 a 0, +1 Usopp/Nico Robin/Chopper/Sabo, +2 Jinbe; Shinobi → Gaara da -1 a 0, +1 Shikamaru. Mazzi pronti fra 47,6% e 52,1%, lato 0 50,1%. Carte calcolate: dispersione 2,1% (rumore), nessuna nuova correzione.
+- Da guardare: le trasformazioni ora si usano poco (costano energia che serve alle carte).

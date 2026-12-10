@@ -2755,10 +2755,6 @@
           "title": "Energia Rivale",
           "type": "integer"
         },
-        "riserva_max": {
-          "title": "Riserva Max",
-          "type": "integer"
-        },
         "ordini_max": {
           "title": "Ordini Max",
           "type": "integer"
@@ -2814,7 +2810,6 @@
         "assedio_dal",
         "energia",
         "energia_rivale",
-        "riserva_max",
         "ordini_max",
         "iniziativa",
         "mano",

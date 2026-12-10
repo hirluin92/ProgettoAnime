@@ -13,7 +13,8 @@ regole del combattimento rifatte perché si capiscano a colpo d'occhio:
   fine turno.
 - Ordini (al massimo due, uno per carta, solo a carte già in campo): attacca, difendi, sposta,
   ritirata, abilità, trasforma.
-- Energia, rimonta, assedio e poteri di corsia come nel Duello a basi.
+- Energia (milestone 83): 3 al primo turno, poi +2 a turno; quella non spesa resta tutta. Rimonta,
+  assedio e poteri di corsia come nel Duello a basi.
 
 Tutti i numeri sono valori di prova, da misurare con `scripts/misura_basi2.py`.
 """
@@ -28,8 +29,8 @@ MAZZO = 14
 MANO_INIZIALE = 4
 MANO_MAX = 7
 VITA_BASE = 14
-ENERGIA_MAX = 6
-RISERVA_MAX = 3
+ENERGIA_INIZIALE = 3
+ENERGIA_PER_TURNO = 2
 RIMONTA_ENERGIA = 2
 ORDINI_PER_TURNO = 2
 ASSEDIO_DAL = 10
@@ -177,7 +178,8 @@ def altro(lato: int) -> int:
 
 
 def entrata_energia(turno: int) -> int:
-    return min(turno + 1, ENERGIA_MAX)
+    """L'energia che arriva a inizio turno: 3 al primo, poi +2. Quella non spesa resta tutta."""
+    return ENERGIA_INIZIALE if turno == 1 else ENERGIA_PER_TURNO
 
 
 def iniziativa(s: Stato) -> int:
@@ -221,7 +223,7 @@ def nuovo(
 def _energia_del_turno(s: Stato, lato: int, avanzo: int) -> int:
     L = s.lati[lato]
     tempio = sum(1 for b in L.basi if b.potere == "tempio" and not b.caduta)
-    return entrata_energia(s.turno) + min(avanzo, RISERVA_MAX) + L.bonus + tempio
+    return entrata_energia(s.turno) + avanzo + L.bonus + tempio
 
 
 # ---------------------------------------------------------------- lettura
