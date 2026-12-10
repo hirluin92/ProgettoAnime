@@ -107,3 +107,89 @@ def test_nome_del_canale_streamer_e_validato() -> None:
     for brutto in ("a", "ab cd", "canale!", "x" * 30, "#a b"):
         r = client.post("/api/rooms", json={"name": "S", "streamer_channel": brutto})
         assert r.status_code == 422, brutto
+
+
+def test_stanza_con_gente_dentro_non_scade_dopo_mezz_ora() -> None:
+    """Milestone 88: mezz'ora di silenzio non chiude una stanza con qualcuno collegato."""
+    room = create()
+    r = manager.get(room["code"])
+    assert r is not None
+    with client.websocket_connect(f"/ws/rooms/{room['code']}") as host:
+        host.send_json({"type": "join", "token": room["token"]})
+        recv_until(host, "joined")
+        r.last_activity -= 31 * 60
+        manager.sweep_once()
+        assert manager.get(room["code"]) is r
+        r.last_activity -= 6 * 3600  # una scheda dimenticata aperta: dopo sei ore sì
+        manager.sweep_once()
+        assert manager.get(room["code"]) is None
+
+
+def test_chi_non_riceve_piu_risulta_assente() -> None:
+    """Milestone 88: un invio fallito non lascia un giocatore «collegato» per sempre."""
+    import asyncio
+
+    from app.rooms.manager import RoomManager
+    from app.rooms.protocol import RoomState
+
+    class Rotto:
+        chiuso = False
+
+        async def send_text(self, data: str) -> None:
+            raise RuntimeError("collegamento caduto")
+
+        async def close(self) -> None:
+            self.chiuso = True
+
+    class Sano:
+        async def send_text(self, data: str) -> None:
+            return None
+
+    async def run() -> None:
+        mgr = RoomManager()
+        stanza, host = mgr.create_room("A")
+        ospite = mgr.join(stanza, "B", None)
+        await mgr.connect(stanza, host, Sano())
+        rotto = Rotto()
+        stanza.sockets[ospite.id] = rotto
+        ospite.connected = True
+        await stanza.broadcast([RoomState(room=stanza.view())])
+        assert ospite.id not in stanza.sockets
+        assert ospite.connected is False and ospite.left_at is not None
+        await asyncio.sleep(0)
+        assert rotto.chiuso
+        # anche se l'invio fallito arriva prima della chiusura del collegamento
+        ospite.connected = True
+        await mgr.disconnect(stanza, ospite, rotto)
+        assert ospite.connected is False
+
+    asyncio.run(run())
+
+
+def test_un_errore_nel_ciclo_non_ferma_la_stanza(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 88: se un passo del ciclo fallisce (database giù), la stanza riprova e riparte."""
+    import asyncio
+
+    from app.rooms import manager as M
+
+    monkeypatch.setattr(M, "TICK", 0.01)
+    monkeypatch.setattr(M, "PAUSA_ERRORE", 0.01)
+
+    async def run() -> None:
+        mgr = M.RoomManager()
+        stanza, _ = mgr.create_room("A")
+        giri = 0
+
+        async def giro(room):  # type: ignore[no-untyped-def]
+            nonlocal giri
+            giri += 1
+            if giri == 1:
+                raise RuntimeError("database non raggiungibile")
+
+        monkeypatch.setattr(mgr, "_giro", giro)
+        mgr.ensure_loop(stanza)
+        await asyncio.sleep(0.2)
+        assert giri >= 3 and stanza.task is not None and not stanza.task.done()
+        stanza.task.cancel()
+
+    asyncio.run(run())
