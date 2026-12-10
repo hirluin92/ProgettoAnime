@@ -9,6 +9,7 @@ la corsa: +Vita, +Attacco o +Difesa. Si perde (o si pareggia) e la corsa finisce
 
 import random
 import secrets
+import threading
 import time
 from dataclasses import dataclass, field, replace
 
@@ -125,12 +126,19 @@ class Corsa:
 
 
 CORSE: dict[str, Corsa] = {}
+MAX_CORSE = 2000  # tetto di corse in memoria: oltre, escono le più vecchie
+# una richiesta alla volta apre o chiude un gradino: dodici insieme non valgono dodici vittorie
+_GRADINO = threading.Lock()
 
 
 def _pulisci() -> None:
     t = time.time()
     for k in [k for k, c in CORSE.items() if t - c.creata > RUN_TTL]:
         CORSE.pop(k, None)
+    troppe = len(CORSE) - MAX_CORSE + 1
+    if troppe > 0:
+        for c in sorted(CORSE.values(), key=lambda c: c.creata)[:troppe]:
+            CORSE.pop(c.id, None)
 
 
 def mie_carte(c: Corsa) -> list[B.Carta2]:
@@ -211,25 +219,34 @@ def gioca(run_id: str) -> BasiState:
     from app.basi_api import PARTITE
 
     c = _corsa(run_id)
-    if c.finita:
-        raise HTTPException(409, "la corsa è finita")
-    if c.offerte:
-        raise HTTPException(409, "scegli prima un potenziamento")
-    if c.partita_id in PARTITE and not PARTITE[c.partita_id].stato.finita:
-        raise HTTPException(409, "c'è già una partita in corso")
-    seed = c.seed * 31 + c.gradino
-    rivale = rivale_di(c.seed, c.gradino)
-    p = crea_partita(
-        seed, mie_carte(c), mazzo_rivale(c.seed, c.gradino), c.forme, livello_cpu(c.gradino),
-        [c.nome_mazzo, rivale], random.Random(f"scala-cpu:{seed}"), scala=run_id,
-    )  # fmt: skip
-    c.partita_id = p.id
+    with _GRADINO:
+        if c.finita:
+            raise HTTPException(409, "la corsa è finita")
+        if c.offerte:
+            raise HTTPException(409, "scegli prima un potenziamento")
+        if c.partita_id in PARTITE and not PARTITE[c.partita_id].stato.finita:
+            raise HTTPException(409, "c'è già una partita in corso")
+        seed = c.seed * 31 + c.gradino
+        rivale = rivale_di(c.seed, c.gradino)
+        p = crea_partita(
+            seed, mie_carte(c), mazzo_rivale(c.seed, c.gradino), c.forme, livello_cpu(c.gradino),
+            [c.nome_mazzo, rivale], random.Random(f"scala-cpu:{seed}"), scala=run_id,
+        )  # fmt: skip
+        c.partita_id = p.id
     return stato_di(p, MAZZI_PRONTI_BASI[rivale][0])
 
 
-def chiudi(run_id: str, vinto: bool | None) -> ScalaEsito:
-    """Registra l'esito della partita del gradino (chiamato dal turno finale)."""
+def chiudi(run_id: str, vinto: bool | None, partita_id: str | None = None) -> ScalaEsito:
+    """Registra l'esito della partita del gradino (chiamato dal turno finale). Conta solo la
+    partita in corso della corsa: una partita vecchia o doppia non fa salire di gradino."""
     c = _corsa(run_id)
+    with _GRADINO:
+        if partita_id is not None and c.partita_id != partita_id:
+            raise HTTPException(409, "questa partita non è il gradino in corso")
+        return _chiudi_gradino(c, vinto)
+
+
+def _chiudi_gradino(c: Corsa, vinto: bool | None) -> ScalaEsito:
     c.partita_id = None
     giocato = c.gradino
     if vinto:

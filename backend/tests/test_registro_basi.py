@@ -55,3 +55,45 @@ def test_segnalare_una_partita_contro_la_cpu_e_leggerne_il_registro(tmp_path) ->
     assert letto["turni"] == len(letto["dati"]["piani"])
     *_, (_, _, _, ultimi) = REG.rigioca(letto["dati"])
     assert any(e["t"] == "fine" for e in ultimi)
+
+
+def test_il_registro_di_una_partita_ancora_giocabile_non_si_legge(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 88: segnalare a metà e aspettare dieci minuti non mostra più seme e mazzi."""
+    from datetime import UTC, datetime, timedelta
+
+    from app import basi_api
+    from app.db.models import RegistroBasi
+    from app.db.session import session_scope
+
+    configure(f"sqlite:///{tmp_path / 'reg2.db'}")
+    g = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 5}).json()
+    assert client.post("/api/basi/segnala", json={"codice": g["codice"]}).status_code == 200
+
+    def fermo_da(minuti: int) -> int:
+        with session_scope() as s:
+            r = s.get(RegistroBasi, g["codice"])
+            assert r is not None
+            r.updated_at = datetime.now(UTC) - timedelta(minutes=minuti)
+        return client.get(f"/api/basi/registro/{g['codice']}").status_code
+
+    assert fermo_da(11) == 409  # prima bastavano dieci minuti
+    assert fermo_da(basi_api.RUN_TTL // 60 + 1) == 200  # la partita non si può più giocare
+    # e una partita scaduta non accetta più turni
+    basi_api.PARTITE[g["id"]].creata -= basi_api.RUN_TTL + 1
+    assert client.post(f"/api/basi/{g['id']}/turno", json={}).status_code == 404
+
+
+def test_tetto_di_partite_in_memoria(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 88: le partite in memoria hanno un tetto; escono le più vecchie."""
+    from app import basi_api
+
+    salvate = dict(basi_api.PARTITE)
+    basi_api.PARTITE.clear()
+    monkeypatch.setattr(basi_api, "MAX_PARTITE", 3)
+    try:
+        ids = [
+            client.post("/api/basi/start", json={"mazzo": "ciurma"}).json()["id"] for _ in range(6)
+        ]
+        assert list(basi_api.PARTITE) == ids[-3:]
+    finally:
+        basi_api.PARTITE.update(salvate)

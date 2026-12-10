@@ -150,3 +150,23 @@ def test_abbandonare_una_partita_costa_la_sconfitta(tmp_path) -> None:  # type: 
     dopo = client.get(f"/api/ranked/{pid}").json()
     assert dopo["mmr"] < prima["mmr"]
     assert dopo["partite"] == prima["partite"] + 1
+
+
+def test_una_classificata_alla_volta(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 88: aprire partite a raffica non fa scendere: si ritrova quella in corso."""
+    configure(f"sqlite:///{tmp_path / 'rb.db'}")
+    pid = con_mazzo(giocatore("Raffica"))
+    prima = client.post(f"/api/ranked/{pid}/start", json={}).json()
+    punti = client.get(f"/api/ranked/{pid}").json()
+    for _ in range(5):
+        ancora = client.post(f"/api/ranked/{pid}/start", json={}).json()
+        assert ancora["partita"]["id"] == prima["partita"]["id"]
+        assert ancora["avversario"] == prima["avversario"]
+    dopo = client.get(f"/api/ranked/{pid}").json()
+    assert dopo["mmr"] == punti["mmr"] and dopo["partite"] == punti["partite"]
+    # finita quella, se ne può aprire un'altra
+    out: dict = {"finita": False}  # type: ignore[type-arg]
+    while not out["finita"]:
+        out = client.post(f"/api/basi/{prima['partita']['id']}/turno", json={}).json()
+    nuova = client.post(f"/api/ranked/{pid}/start", json={}).json()
+    assert nuova["partita"]["id"] != prima["partita"]["id"]

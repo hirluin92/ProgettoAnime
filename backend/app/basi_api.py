@@ -438,12 +438,23 @@ class PartitaBasi:
 
 
 PARTITE: dict[str, PartitaBasi] = {}
+# Tetto di partite tenute in memoria (ognuna pesa qualche decina di KB e il server ne ha 512 MB):
+# oltre, escono le più vecchie, prima quelle libere e finite, per ultime Classificata e Scala.
+MAX_PARTITE = 2000
 
 
 def _pulisci() -> None:
     limite = time.time() - RUN_TTL
     for k in [k for k, p in PARTITE.items() if p.creata < limite]:
         PARTITE.pop(k, None)
+    troppe = len(PARTITE) - MAX_PARTITE + 1
+    if troppe > 0:
+        ordine = sorted(
+            PARTITE.values(),
+            key=lambda p: (bool(p.ranked or p.scala) and not p.stato.finita, p.creata),
+        )
+        for p in ordine[:troppe]:
+            PARTITE.pop(p.id, None)
 
 
 class StartBasiIn(Model):
@@ -534,7 +545,7 @@ def stato_di(p: PartitaBasi, rivale: str) -> BasiState:
 
 def _partita(pid: str) -> PartitaBasi:
     p = PARTITE.get(pid)
-    if p is None:
+    if p is None or time.time() - p.creata > RUN_TTL:  # scaduta: non si gioca più
         raise HTTPException(404, "partita non trovata")
     return p
 
@@ -599,7 +610,7 @@ def _chiudi(p: PartitaBasi, vinto: bool | None) -> None:
         from app.scala_basi import chiudi as chiudi_scala
 
         try:
-            p.scala_esito = chiudi_scala(p.scala, vinto)
+            p.scala_esito = chiudi_scala(p.scala, vinto, p.id)
         except HTTPException:  # corsa scaduta: la partita resta valida, senza esito
             p.scala = None
 
@@ -619,12 +630,13 @@ def segnala(body: SegnalaIn) -> dict[str, bool]:
 
 @router.get("/registro/{codice}")
 def registro(codice: str) -> dict[str, Any]:
-    """Il registro di una partita SEGNALATA, per rigiocarla (scripts/rigioca_basi.py). Se la
-    partita è in corso si aspetta qualche minuto: il registro mostra i mazzi di tutti e due."""
+    """Il registro di una partita SEGNALATA, per rigiocarla (scripts/rigioca_basi.py). Mostra seme,
+    mazzi e forme di tutti e due: finché la partita si può ancora giocare non si legge, altrimenti
+    chi la segnala a metà potrebbe calcolarsi a tavolino le mosse del rivale (milestone 88)."""
     r = basi_registro.leggi_segnalato(codice)
     if r is None:
         raise HTTPException(404, "registro non trovato o non segnalato")
     agg = r.updated_at if r.updated_at.tzinfo else r.updated_at.replace(tzinfo=UTC)
-    if not r.finita and datetime.now(UTC) - agg < timedelta(minutes=10):
+    if not r.finita and datetime.now(UTC) - agg < timedelta(seconds=RUN_TTL):
         raise HTTPException(409, "partita ancora in corso")
     return {"codice": r.codice, "nota": r.nota, "turni": r.turni, "dati": r.dati}
