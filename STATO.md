@@ -662,9 +662,9 @@ Via dell'utente il 2026-12-10 («Procedi»). Nessuna regola di gioco cambiata: s
 - Test: 10 nuovi in pytest (545 in tutto), Vitest aggiornati (49), `e2e/basi.spec.ts` con il test «guida, anteprima, carta del rivale, ripresa».
 - NON fatto qui (resta per le milestone dopo): CPU (89), regole nuove (90), suoni e finale (91), testi SEO `comeSiGioca`/`seo.duello` ancora sul gioco vecchio (92), imbrogli e cambio nome del profilo (88). L'anteprima non sa cosa farà il rivale: può sbagliare, e lo dice («se il rivale non cambia nulla»).
 
-## Milestone 88 — Imbrogli e tenuta (branch `milestone/88-imbrogli-e-tenuta`)
+## Milestone 88 — Imbrogli e tenuta (unita con la PR #123, online su Render e Vercel dal 2026-12-10)
 Via dell'utente il 2026-12-10 («parti con le milestone»). Nessuna regola di gioco cambiata.
-- **Limiti di richieste**: l'indirizzo di chi chiama si legge con `ip_cliente()` in `app/limite.py` (intestazione `cf-connecting-ip` scritta dal proxy di Render, poi `true-client-ip`, poi l'indirizzo del collegamento; si cambia con la variabile `IP_HEADERS`). Prima valeva la prima voce di `X-Forwarded-For`, che la sceglie il visitatore: provato sul server vero, 330 richieste passavano senza blocco. **Da verificare dopo il deploy** rifacendo la prova (deve arrivare il 429).
+- **Limiti di richieste**: l'indirizzo di chi chiama si legge con `ip_cliente()` in `app/limite.py` (intestazione `cf-connecting-ip` scritta dal proxy di Render, poi `true-client-ip`, poi l'indirizzo del collegamento; si cambia con la variabile `IP_HEADERS`). Prima valeva la prima voce di `X-Forwarded-For`, che la sceglie il visitatore: provato sul server vero, 330 richieste passavano senza blocco. **Verificato sul server vero il 2026-12-10** dopo il deploy (PR #123, commit `792adf9`): con `X-Forwarded-For` o `True-Client-IP` falsificati passano 300 richieste e poi arriva il 429; con `CF-Connecting-IP` falsificato il proxy di Render rifiuta subito (403).
 - **Accesso**: oltre al blocco per indirizzo+nome (5 errori in 10 minuti) c'è un blocco per solo nome (25 errori in 10 minuti da qualunque indirizzo).
 - **Classificata**: una partita alla volta per profilo. `POST /api/ranked/{id}/start` con una partita ancora in corso restituisce quella (stesso rivale), senza toccare i punti.
 - **Scala**: il gradino si apre sotto un lucchetto e `chiudi` conta solo la partita in corso della corsa (`partita_id`); una partita vecchia o doppia non fa salire.
@@ -675,3 +675,12 @@ Via dell'utente il 2026-12-10 («parti con le milestone»). Nessuna regola di gi
 - Test: 10 nuovi in pytest (555), un test e2e nuovo; il test e2e della partita fra amici non dipende più dalla mano pescata (falliva circa una volta su quattro).
 - **Lasciato com'è, decide l'utente** (dettagli nel rapporto, sezione 5.3): le sfide del giorno hanno la stessa soluzione per tutti e i profili sono gratis, quindi chi vuole la soluzione la trova comunque (come in Wordle); chiuderla davvero vuol dire cambiare i premi o togliere la soluzione a chi gioca senza profilo. I premi delle modalità vecchie hanno già il tetto di 30 partite premiate al giorno.
 - NON fatto: seconda scheda sulla stessa stanza, resa nei duelli in stanza, pulizia delle Partite veloci vecchie nel database.
+
+## Milestone 89 — CPU onesta e sveglia (branch `milestone/89-cpu-onesta`)
+Via dell'utente il 2026-12-10 («parti con le milestone»). Cambia solo `backend/app/duello/ai_basi2.py`; nessuna regola e nessuna carta toccata.
+- **Onesta**: per immaginare le mosse del rivale la CPU usa `cio_che_vede()`, una copia della partita senza la mano del rivale e senza le forme che non ha ancora mostrato. Prima usava la partita vera. Costo misurato dell'onestà: circa 5 punti (la stessa CPU che sbircia vince 55 a 45).
+- **Energia**: `valuta()` conta l'energia rimasta (`PESO_ENERGIA = 3`; fra 2 e 5 il risultato non cambia, a 0 perde 40 a 60). Non spreca più energia in abilità che rendono meno di una carta.
+- **Carte**: a pari costo schiera quella col posto migliore (più un po' di caso), non la prima in ordine alfabetico.
+- **Misure** (banco in `revisione_misure/motore/m89.py`, fuori da git; la CPU di prima è salvata lì come `ai_sito_87.py`): la CPU nuova batte quella di prima 62 a 38 (1.440 partite) e batte il «pilota automatico» 83 a 17 (prima 60 a 40). Mazzi con la CPU nuova da entrambi i lati (720 partite): Ciurma 52,6% · Saiyan 50,6% · Shinobi 49,6% · Cacciatori 47,2%; chi ha l'iniziativa al primo turno 47%. Equilibrio buono: nessuna carta ritoccata.
+- Conseguenza per chi gioca: il livello «normale» (Duello libero, Classificata sopra gli 800 punti, Scala dal gradino 3) è più difficile di prima. Il livello «facile» usa ancora gli ordini semplici e cambia solo nella scelta delle carte.
+- Test: `backend/tests/test_ai_basi2.py` (4 test: non sbircia, non tocca la partita vera, energia, scelta a pari costo). 559 test in tutto.

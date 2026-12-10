@@ -2,6 +2,11 @@
 
 `piano_cpu`: schieramento euristico e ordini semplici. `piano_pensato`: prova gli ordini possibili
 simulando il turno contro due ipotesi sul rivale e tiene il piano che lascia la partita migliore.
+
+Milestone 89: la CPU è onesta (per indovinare le mosse del rivale guarda solo ciò che vedrebbe un
+giocatore: non la sua mano né le forme che non ha ancora usato), dà valore all'energia che le
+resta e, fra carte dello stesso costo, schiera quella che rende di più invece della prima in
+ordine alfabetico.
 """
 
 import itertools
@@ -31,6 +36,8 @@ from app.duello.basi2 import (
     motivo_forma,
     nemici,
 )
+
+PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
 
 
 def _danno_stima(att: int, dif: int, perfora: bool) -> int:
@@ -75,7 +82,16 @@ def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[S
         budget -= max(0, max(c.costo for c in grosse) - prossima)
     liberi = {(c, p) for c in range(CORSIE) for p in range(POSTI) if s.campo[c][lato][p] is None}
     out: list[Schiera] = []
-    for carta in sorted(L.mano, key=lambda c: (-c.costo, c.id)):
+
+    # prima le carte care; a pari costo quella che ha il posto migliore (con un po' di caso, così
+    # non escono sempre le stesse), non la prima in ordine alfabetico
+    def resa(carta: Carta2) -> float:
+        if not liberi:
+            return 0.0
+        return max(_valore_posto(s, lato, carta, c, p) for c, p in liberi) + rng.random() * 2
+
+    rese = {c.id: resa(c) for c in sorted(L.mano, key=lambda c: c.id)}
+    for carta in sorted(L.mano, key=lambda c: (-c.costo, -rese[c.id], c.id)):
         if carta.costo > budget or not liberi:
             continue
         val, c, p = max(
@@ -206,6 +222,10 @@ def valuta(s: Stato, lato: int) -> float:
         v += segno * (i.vita * 0.7 + i.carta.costo * 0.8 + i.carta.att * 0.4)
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
+    if (
+        not s.finita
+    ):  # l'energia non spesa resta: vale, e un'abilità deve rendere più di quanto costa
+        v += PESO_ENERGIA * (s.lati[lato].energia - s.lati[nem].energia)
     if s.finita:
         v += 0 if s.vincitore is None else (500 if s.vincitore == lato else -500)
     return v
@@ -223,10 +243,23 @@ def _prova(s: Stato, lato: int, mio: Piano, suoi: list[Piano]) -> float:
     return tot / len(suoi)
 
 
+def cio_che_vede(s: Stato, lato: int) -> Stato:
+    """La partita come la vede `lato`: del rivale non conosce le carte in mano né le forme che non
+    ha ancora mostrato. Serve solo a immaginare le sue mosse."""
+    v = B.clona(s)
+    nem = altro(lato)
+    v.lati[nem].mano = []
+    # una lista nuova: `clona` condivide quella delle forme con la partita vera
+    v.forme = [{} if k == nem else f for k, f in enumerate(s.forme)]
+    return v
+
+
 def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
     nem = altro(lato)
     r2 = random.Random(rng.random())
-    suoi = [_piano(s, nem, r2, ()), piano_cpu(s, nem, r2)]
+    vista = cio_che_vede(s, lato)
+    # due ipotesi sul rivale, fatte solo con ciò che è in campo: sta fermo, o dà ordini semplici
+    suoi = [_piano(vista, nem, r2, ()), piano_cpu(vista, nem, r2)]
     seme = rng.random()
 
     def piano(os: tuple[Ordine, ...]) -> Piano:
