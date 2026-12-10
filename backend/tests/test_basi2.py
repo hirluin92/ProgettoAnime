@@ -56,6 +56,25 @@ def test_se_il_difensore_cade_avanzo_e_colpi_dopo_vanno_alla_base() -> None:
     assert s.lati[1].basi[0].vita == B.VITA_BASE - (3 - 2) - 3 - 3
 
 
+def test_chi_cade_prima_del_suo_colpo_non_colpisce() -> None:
+    # turno 1: l'iniziativa è del lato 0, che colpisce per primo e abbatte il rivale
+    s = _stato([_carta("a", 5, 0, 10)], [_carta("b", 5, 0, 4)])
+    _schiera(s, (0, "a", 0, 0), (1, "b", 0, 0))
+    a = s.campo[0][0][0]
+    assert a is not None and a.vita == 10  # «b» è caduta prima di colpire
+    assert s.campo[0][1][0] is None
+
+
+def test_l_iniziativa_decide_chi_colpisce_prima_e_si_alterna() -> None:
+    s = _stato([_carta("x", 1, 0, 1)], [_carta("y", 1, 0, 1)])
+    _schiera(s)  # turno 1 a vuoto: al turno 2 l'iniziativa passa al lato 1
+    s.lati[0].mano, s.lati[1].mano = [_carta("a", 5, 0, 4)], [_carta("b", 5, 0, 10)]
+    _schiera(s, (0, "a", 0, 0), (1, "b", 0, 0))
+    b = s.campo[0][1][0]
+    assert b is not None and b.vita == 10
+    assert s.campo[0][0][0] is None
+
+
 def test_le_abilita_non_guardano_la_difesa() -> None:
     zoro = _carta("z", 1, 0, 20, attiva=A("colpo", 5, 0))
     s = _stato([zoro], [_carta("t", 1, 9, 20)])

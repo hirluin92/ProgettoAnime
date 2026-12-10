@@ -410,9 +410,10 @@ export default function BasiBoard({
   useEffect(() => {
     setDaLeggere(ciSonoEventi);
   }, [stato.turno, stato.finita, ciSonoEventi]);
+  // anche se il turno nuovo arriva mentre il racconto è già aperto, il pallino non torna
   useEffect(() => {
-    if (pannello === "racconto") setDaLeggere(false);
-  }, [pannello]);
+    if (pannello === "racconto" && daLeggere) setDaLeggere(false);
+  }, [pannello, daLeggere]);
   // toccare una carta chiude il racconto e le piste, per lasciar vedere l'arena
   useEffect(() => {
     if (sel) setPannello((p) => (p === "carta" ? p : null));

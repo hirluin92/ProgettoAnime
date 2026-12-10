@@ -604,3 +604,9 @@ Richiesta dell'utente del 2026-12-09, dopo che la Classificata e la Scala si gio
 - Scoperta: in media le carte calcolate NON sono più forti (scarto medio −0,4%); erano però sparse ±5%. Correzione: `CORREZIONI_VITA` in `duello/schede_basi2.py` (89 carte, 39 giù e 50 su, 75% dello scarto, solo oltre il 2%, massimo ±4 Vita).
 - Verifica con semi nuovi: per le carte corrette la correlazione fra le due misure è scesa da ~0,6 (quella delle carte non toccate) a 0: resta solo rumore.
 - Ancora aperto: alcune carte dei mazzi pronti sono sopra la media (Luffy, Zoro, Goku, Minato, Inosuke, Akaza, Zenitsu) e Jinbe/Kokushibo sotto; non toccate perché l'equilibrio fra i mazzi pronti è già misurato (`scripts/misura_mazzi_basi.py`). Un mazzo «tutte stelle» batte i mazzi pronti ~85% delle volte: è il vantaggio del costruire il mazzo.
+
+## Milestone 82 — Chi cade non colpisce (branch `milestone/82-chi-cade-non-colpisce`)
+Richiesta dell'utente del 2026-12-10: non era intuitivo che una carta caduta colpisse ancora nello stesso turno.
+- `basi2.gioca_turno`, fase dei colpi: una carta a 0 Vita salta il suo colpo. L'ordine è ora coppia per coppia (corsia, posto) e in ogni coppia colpisce prima chi ha l'iniziativa (che si alterna); prima era sempre il lato 0, cosa che con la regola nuova avrebbe dato un vantaggio fisso.
+- Equilibrio rimisurato (`misura_basi2.py --partite 150`): i Cacciatori scendevano al 46% → +1 Vita a Giyu, Tanjiro, Zenitsu, Muichiro (`RITOCCHI`); ora i mazzi stanno fra 48% e 53%, lato 0 al 48,6%. Le carte calcolate (`bilancia_carte_basi.py`) hanno la stessa dispersione di prima: nessuna nuova correzione.
+- Testi delle regole e dell'iniziativa aggiornati in `it.json`; test `test_chi_cade_prima_del_suo_colpo_non_colpisce` e `test_l_iniziativa_decide_chi_colpisce_prima_e_si_alterna`.
