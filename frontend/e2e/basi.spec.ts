@@ -126,7 +126,10 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
   }
   await expect(guest.page.getByTestId("basi-mazzi")).toContainText("Saiyan");
 
-  await giocaTurno(page, null);
+  // l'anteprima arriva anche nelle stanze: schierata una carta, la base di fronte mostra il danno
+  await schieraUna(page);
+  await expect(page.getByTestId("basi-base-prevista").first()).toContainText(/−\d/);
+  await confermaTurno(page);
   await expect(page.getByTestId("basi-inviato")).toBeVisible();
   await giocaTurno(guest.page, null);
   for (const p of [page, guest.page]) {
@@ -139,7 +142,7 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   page,
 }) => {
   test.setTimeout(120_000);
-  await conSeme(page, 9); // vulcano, sorgente, fortezza: tutte e tre le arene
+  await conSeme(page, 9); // vulcano, fortezza, sorgente: i poteri seguono il disegno dell'arena
   await entraBasi(page);
   // l'arena «Santuario della marea» è disegnata dal codice: nessun modello da scaricare
   const modelli: string[] = [];
@@ -147,7 +150,12 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
   await expect(page.getByTestId("arene-3d").locator("canvas")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("basi-base-0-2")).toContainText(/\d+\/20/); // fortezza: +6
+  await expect(page.getByTestId("basi-base-0-1")).toContainText(/\d+\/20/); // fortezza: +6
+  // la targa della pista dice anche cosa fa il potere, senza aprire pannelli
+  await expect(page.getByTestId("basi-targa-0")).toContainText("Vulcano");
+  await expect(page.getByTestId("basi-targa-0")).toContainText("perde 1 Vita");
+  await page.getByTestId("basi-guida-salta").click();
+  await expect(page.getByTestId("basi-guida")).toHaveCount(0);
   expect(modelli).toEqual([]);
   await expect(page.getByTestId("segno-3d-potere-1")).toBeVisible();
 
@@ -159,8 +167,14 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await onde.click();
   await expect(onde).toHaveAttribute("aria-pressed", "false");
 
-  // turno 1: in mano nessuna carta da 2, si passa e l'energia va in riserva
-  await confermaTurno(page);
+  // turno 1 a vuoto con una carta che si potrebbe schierare: l'avviso esce, ma una volta sola
+  await page.getByTestId("basi-conferma").click();
+  await expect(page.getByTestId("basi-avviso")).toContainText("senza fare nulla");
+  await page.getByTestId("basi-avviso-indietro").click();
+  await expect(page.getByTestId("basi-avviso")).toHaveCount(0);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
+  await page.getByTestId("basi-conferma").click();
+  await expect(page.getByTestId("basi-avviso")).toHaveCount(0);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
 
   // schierare toccando un posto sull'arena
@@ -176,13 +190,6 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
 
-  // confermare senza ordini con una carta in campo: prima l'avviso, «Indietro» non conferma
-  await page.getByTestId("basi-conferma").click();
-  await expect(page.getByTestId("basi-avviso")).toContainText("senza effettuare azioni");
-  await page.getByTestId("basi-avviso-indietro").click();
-  await expect(page.getByTestId("basi-avviso")).toHaveCount(0);
-  await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 12");
-
   // un ordine alla carta in campo, dall'arena
   await page.getByTestId("basi-posto-0-1-1").click();
   await page.getByTestId("basi-ordine-ritirata").click();
@@ -196,6 +203,56 @@ test("Duello a basi: si gioca sull'arena 3D, la plancia piatta resta come altern
   await page.getByTestId("basi-menu").click();
   await page.getByTestId("basi-vista").click();
   await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
+});
+
+test("Duello a basi: guida, anteprima del turno, carta del rivale, ripresa dopo la ricarica", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await conSeme(page, 9); // in mano c'è una carta da 2: si schiera subito
+  await entraBasi(page);
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-plancia-3d")).toBeVisible();
+
+  // la guida in tre passi parte da sola alla prima partita
+  await expect(page.getByTestId("basi-guida")).toContainText("1 di 3");
+  await page.getByTestId("basi-guida-capito").click();
+  await expect(page.getByTestId("basi-guida")).toHaveCount(0);
+
+  // prima di confermare si vede cosa succederà: la carta schierata colpisce la base di fronte
+  await expect(page.getByTestId("basi-base-prevista")).toHaveCount(0);
+  expect(await schieraUna(page)).toBe(true);
+  await expect(page.getByTestId("basi-base-prevista").first()).toContainText(/−\d/);
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 12");
+  await expect(page.getByTestId("basi-guida")).toContainText("2 di 3");
+  await page.getByTestId("basi-guida-salta").click();
+
+  // toccata una propria carta, una freccia tratteggiata dice chi colpirà e di quanto
+  const pronto = page.getByTestId("basi-conferma").and(page.locator(":enabled"));
+  await expect(pronto).toBeVisible({ timeout: 20_000 });
+  await page.locator("[data-testid^='basi-posto-0-'][data-carta]").first().click();
+  await expect(page.getByTestId("basi-freccia-previsto")).toBeAttached();
+  await expect(page.getByTestId("basi-istruzione")).toContainText("Se il rivale non cambia nulla");
+  await page.getByTestId("basi-annulla").click();
+
+  // le carte del rivale si possono leggere: un tocco apre la scheda
+  const rivali = page.locator("[data-testid^='basi-posto-1-'][data-carta]");
+  for (let k = 0; k < 6 && (await rivali.count()) === 0; k++) {
+    await giocaTurno(page, null);
+    await expect(pronto.or(page.getByTestId("basi-esito"))).toBeVisible({ timeout: 20_000 });
+  }
+  await rivali.first().click();
+  await expect(page.getByTestId("basi-pannello-carta")).toContainText("Carta del rivale");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("basi-pannello-carta")).toHaveCount(0);
+
+  // ricaricare la pagina non fa perdere la partita
+  const turno = (await page.getByTestId("basi-turno").first().textContent()) ?? "";
+  await page.reload();
+  await expect(page.getByTestId("basi-nota")).toContainText("ripresa");
+  await expect(page.getByTestId("basi-turno").first()).toHaveText(turno);
+  await expect(rivali.first()).toBeVisible();
 });
 
 test("Duello a basi: qualunque potere abbiano le corsie, l'arena è il santuario e ci si gioca", async ({
