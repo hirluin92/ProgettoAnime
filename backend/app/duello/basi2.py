@@ -250,9 +250,30 @@ FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
     "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
     "supporto": ((1, 0, 3), (1, 0, 7), (2, 1, 8), (3, 1, 11), (4, 1, 13), (5, 1, 16)),
 }
-# Il campione risvegliato: i numeri del suo ruolo «a costo 7», uguali per tutti i campioni
-# qualunque sia il loro costo. Con i numeri scritti sulle forme i campioni cari valevano troppo
-# (il Risveglio non si paga): Saiyan 62%, Cacciatori 34%; così i mazzi pronti stanno fra 46 e 52.
+# Il campione risvegliato. Ogni forma ha i suoi numeri, scritti a mano sul personaggio (Gear 4
+# incassa, Gear 5 ha tanta Vita, il Dio del tuono è un colpo solo e poi è fragile...), ma tutte
+# le forme di un ruolo pesano uguale: 2 × Attacco + 3 × Difesa + Vita = 33 per il lottatore, 30
+# per l'attaccante (Goku, che costa 6 e parte già da 14 Vita, ne ha 38: se no risvegliarsi non
+# gli darebbe niente). La Vita di una forma non è mai sotto quella del campione. Il Risveglio
+# non si paga: con i numeri classici delle forme i campioni cari valevano troppo (Saiyan 62%,
+# Cacciatori 34%).
+RISVEGLIO_FORMA: dict[str, tuple[int, int, int]] = {
+    "monkey-d-luffy--gear-4": (8, 2, 11),
+    "monkey-d-luffy--gear-5": (6, 1, 18),
+    "naruto-uzumaki--eremita": (7, 1, 16),
+    "naruto-uzumaki--modalita-kurama": (7, 2, 13),
+    "son-goku--super-saiyan": (9, 1, 17),
+    "son-goku--ultra-istinto": (9, 2, 14),
+    "tanjiro-kamado--segno": (6, 2, 15),
+    "roronoa-zoro--asura": (8, 1, 11),
+    "roronoa-zoro--re-degli-inferi": (10, 0, 10),
+    "sasuke-uchiha--segno-maledetto": (9, 0, 12),
+    "sasuke-uchiha--rinnegan": (8, 2, 8),
+    "vegeta--super-saiyan-blue": (9, 1, 9),
+    "vegeta--ultra-ego": (8, 0, 14),
+    "zenitsu-agatsuma--dio-del-tuono": (11, 0, 8),
+}
+# una forma che non è nella tabella prende i numeri del suo ruolo «a costo 7»
 RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
     "attaccante": (9, 0, 12),
     "lottatore": (7, 1, 16),
@@ -298,12 +319,12 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
 
 def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma2:
     """La forma con queste regole; col risveglio non costa energia e non aspetta i turni.
-    `base`: la carta del campione com'è scritta. Con la base semplice la forma ha i numeri del
-    Risveglio per il ruolo del campione (`RISVEGLIO_RUOLO`), con la sua passiva e la sua mossa."""
+    `base`: la carta del campione com'è scritta. Con la base semplice la forma ha i suoi numeri
+    del Risveglio (`RISVEGLIO_FORMA`), la sua passiva e la sua mossa."""
     carta = adatta(f.carta, regole)
     if regole.base_semplice and base is not None:
         ruolo = ruolo_di(base.id, base.ruolo)
-        att, dif, pv = RISVEGLIO_RUOLO[ruolo]
+        att, dif, pv = RISVEGLIO_FORMA.get(f.carta.id) or RISVEGLIO_RUOLO[ruolo]
         carta = replace(carta, ruolo=ruolo, att=att, dif=dif, pv=pv)
     f = replace(f, carta=carta)
     return replace(f, supplemento=0, attesa=0) if regole.risveglio else f

@@ -31,41 +31,53 @@ export default function SceltaForme({
           return (
             <fieldset key={c.id} className="space-y-1 border-2 border-[var(--line-forte)] p-2">
               <legend className="px-1 text-sm font-black">{c.nome}</legend>
-              {c.forme.map((f) => (
-                <label
-                  key={f.id}
-                  className={`block cursor-pointer rounded-[4px] border p-1.5 text-xs ${
-                    attiva === f.id ? "border-[#ffd21f] bg-[#ffd21f14]" : "border-transparent"
-                  }`}
-                >
-                  {f.immagine_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={f.immagine_url}
-                      alt=""
-                      className="float-right ml-2 h-16 w-12 rounded-[3px] object-cover object-top"
+              {c.forme.map((f) => {
+                // con le regole nuove ogni forma ha altri numeri: quelli che si giocano davvero
+                const n =
+                  nuove && f.att_nuove != null
+                    ? {
+                        att: f.att_nuove,
+                        dif: f.dif_nuove ?? f.dif,
+                        vita: f.vita_nuove ?? f.vita,
+                        testo: f.testo_attiva_nuove ?? f.testo_attiva,
+                      }
+                    : { att: f.att, dif: f.dif, vita: f.vita, testo: f.testo_attiva };
+                return (
+                  <label
+                    key={f.id}
+                    className={`block cursor-pointer rounded-[4px] border p-1.5 text-xs ${
+                      attiva === f.id ? "border-[#ffd21f] bg-[#ffd21f14]" : "border-transparent"
+                    }`}
+                  >
+                    {f.immagine_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={f.immagine_url}
+                        alt=""
+                        className="float-right ml-2 h-16 w-12 rounded-[3px] object-cover object-top"
+                      />
+                    )}
+                    <input
+                      type="radio"
+                      name={`forma-${c.id}`}
+                      className="mr-1.5"
+                      checked={attiva === f.id}
+                      disabled={c.forme.length === 1}
+                      onChange={() => onScegli(c.id, f.id)}
+                      data-testid={`basi-forma-${f.id}`}
                     />
-                  )}
-                  <input
-                    type="radio"
-                    name={`forma-${c.id}`}
-                    className="mr-1.5"
-                    checked={attiva === f.id}
-                    disabled={c.forme.length === 1}
-                    onChange={() => onScegli(c.id, f.id)}
-                    data-testid={`basi-forma-${f.id}`}
-                  />
-                  <b>{f.nome}</b>{" "}
-                  <span className="muted">
-                    {!nuove && `+${f.supplemento}⚡ · `}
-                    {fmt(F.numeri, { att: f.att, dif: f.dif, vita: f.vita })}
-                  </span>
-                  <span className="block muted">
-                    {f.attiva}: {f.testo_attiva} {f.passiva}: {f.testo_passiva}
-                  </span>
-                  <span className="block clear-both" />
-                </label>
-              ))}
+                    <b>{f.nome}</b>{" "}
+                    <span className="muted">
+                      {!nuove && `+${f.supplemento}⚡ · `}
+                      {fmt(F.numeri, { att: n.att, dif: n.dif, vita: n.vita })}
+                    </span>
+                    <span className="block muted">
+                      {f.attiva}: {n.testo} {f.passiva}: {f.testo_passiva}
+                    </span>
+                    <span className="block clear-both" />
+                  </label>
+                );
+              })}
               {c.forme.length === 1 && <p className="text-[0.65rem] muted">{F.unica}</p>}
             </fieldset>
           );

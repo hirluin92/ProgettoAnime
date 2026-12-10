@@ -1118,6 +1118,54 @@
           ],
           "default": null,
           "title": "Immagine Url"
+        },
+        "att_nuove": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Att Nuove"
+        },
+        "dif_nuove": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dif Nuove"
+        },
+        "vita_nuove": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vita Nuove"
+        },
+        "testo_attiva_nuove": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Testo Attiva Nuove"
         }
       },
       "required": [
@@ -1133,7 +1181,11 @@
         "testo_passiva",
         "attiva",
         "testo_attiva",
-        "immagine_url"
+        "immagine_url",
+        "att_nuove",
+        "dif_nuove",
+        "vita_nuove",
+        "testo_attiva_nuove"
       ],
       "title": "FormaView",
       "type": "object"

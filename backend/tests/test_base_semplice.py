@@ -11,6 +11,7 @@ from app.duello import ai_basi2 as AI
 from app.duello import basi2 as B
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
 from app.duello.ruoli_basi import CINQUE, RUOLI, ruolo_di
+from app.duello.schede_basi2 import forme2
 from app.main import app
 
 client = TestClient(app)
@@ -82,9 +83,9 @@ def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
     assert (goku.att, goku.dif, goku.pv) == (att, dif, pv)
     assert goku.passiva == scritto.passiva != B.NESSUNA
     f, f0 = s.forme[0]["son-goku"].carta, forme["son-goku"].carta
-    # risvegliato ha i numeri del Risveglio per il suo ruolo, non quelli scritti sulla forma
-    assert (f.att, f.dif, f.pv) == B.RISVEGLIO_RUOLO["lottatore"] != (f0.att, f0.dif, f0.pv)
-    assert f.att > goku.att and f.pv > goku.pv and f.ruolo == "lottatore"
+    # risvegliato ha i numeri del Risveglio di quella forma, non quelli classici
+    assert (f.att, f.dif, f.pv) == B.RISVEGLIO_FORMA[f.id] != (f0.att, f0.dif, f0.pv)
+    assert f.att > goku.att and f.pv >= goku.pv and f.ruolo == "lottatore"
     assert f.passiva == f0.passiva
     # le altre carte del mazzo non hanno passive (salvo la regola del veloce)
     normali = [c for c in tutte.values() if c.id not in forme]
@@ -92,25 +93,50 @@ def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
     assert all(c.ruolo in CINQUE for c in tutte.values())
 
 
-def test_il_risveglio_ha_gli_stessi_numeri_per_ogni_campione_dello_stesso_ruolo() -> None:
-    # un campione che costa 3 e uno che costa 6: risvegliati hanno gli stessi numeri
-    forme = {}
+def test_ogni_forma_ha_i_suoi_numeri_e_tutte_pesano_uguale() -> None:
+    R = B.RISVEGLIO_FORMA
+    scritte: dict[str, B.Forma2] = {}
+    giocate: dict[str, B.Forma2] = {}
+    basi: dict[str, B.Carta2] = {}
     for k in ("saiyan", "cacciatori", "ciurma", "shinobi"):
         m = _mazzo(k)
-        s = B.nuovo(1, m, m, forme=[forme_per(m), forme_per(m)], regole=N)
-        forme |= s.forme[0]
-    assert len(forme) == 8
-    for cid, f in forme.items():
-        c = f.carta
-        assert (c.att, c.dif, c.pv) == B.RISVEGLIO_RUOLO[ruolo_di(cid)]
+        for c in m:
+            for f in forme2(c):
+                scritte[f.carta.id] = f
+                giocate[f.carta.id] = B.adatta_forma(f, N, c)
+                basi[f.carta.id] = B.adatta(c, N, campione=True)
+    # tutte le forme del catalogo hanno i loro numeri, e non ce ne sono due uguali
+    assert set(R) == set(scritte) and len(set(R.values())) == len(R) == 14
+    for fid, f in giocate.items():
+        c, b = f.carta, basi[fid]
+        assert (c.att, c.dif, c.pv) == R[fid]
         assert f.supplemento == 0 and f.attesa == 0
-    costi = {c.id: c.costo for k in ("saiyan", "cacciatori") for c in _mazzo(k)}
-    assert costi["tanjiro-kamado"] < costi["son-goku"]
-    assert forme["tanjiro-kamado"].carta.pv == forme["son-goku"].carta.pv
+        # risvegliarsi non toglie mai niente: Attacco e Difesa non scendono, la Vita nemmeno
+        assert c.att > b.att and c.dif >= b.dif and c.pv >= b.pv, fid
+        assert c.passiva == scritte[fid].carta.passiva  # la passiva della forma resta la sua
+        # stesso peso per tutte le forme di un ruolo (Goku, che costa 6, ne ha di più)
+        peso = 2 * c.att + 3 * c.dif + c.pv
+        atteso = 38 if fid.startswith("son-goku") else {"lottatore": 33, "attaccante": 30}[c.ruolo]
+        assert peso == atteso, (fid, peso)
+    # una forma nuova, non ancora in tabella, prende i numeri del suo ruolo
+    goku = next(c for c in _mazzo("saiyan") if c.id == "son-goku")
+    f = forme2(goku)[0]
+    altra = replace(f, carta=replace(f.carta, id="son-goku--forma-nuova"))
+    c = B.adatta_forma(altra, N, goku).carta
+    assert (c.att, c.dif, c.pv) == B.RISVEGLIO_RUOLO["lottatore"]
     # con le regole classiche le forme restano quelle scritte
     m = _mazzo("saiyan")
     s = B.nuovo(1, m, m, forme=[forme_per(m), forme_per(m)])
     assert s.forme[0]["son-goku"] == forme_per(m)["son-goku"]
+
+
+def test_la_scelta_della_forma_mostra_i_numeri_delle_regole_nuove() -> None:
+    mazzi = client.get("/api/basi/mazzi").json()
+    forme = {f["id"]: f for m in mazzi for c in m["campioni"] for f in c["forme"]}
+    g4 = forme["monkey-d-luffy--gear-4"]
+    assert (g4["att_nuove"], g4["dif_nuove"], g4["vita_nuove"]) == B.RISVEGLIO_FORMA[g4["id"]]
+    assert (g4["att"], g4["dif"], g4["vita"]) == (8, 2, 17)  # i classici restano
+    assert g4["testo_attiva_nuove"] != g4["testo_attiva"]  # il danno della mossa è ridotto
 
 
 def test_la_cpu_schiera_prima_il_campione_solo_col_risveglio() -> None:

@@ -60,6 +60,11 @@ export interface FormaBasi {
   testo_attiva: string;
   /** ritratto della forma (milestone 68), servito dal sito */
   immagine_url?: string | null;
+  /** la stessa forma con le regole nuove: solo nella scelta prima della partita */
+  att_nuove?: number | null;
+  dif_nuove?: number | null;
+  vita_nuove?: number | null;
+  testo_attiva_nuove?: string | null;
 }
 
 export interface CampioneBasi {

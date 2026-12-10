@@ -399,6 +399,10 @@ export type TestoPassiva2 = string;
 export type Attiva1 = string;
 export type TestoAttiva1 = string;
 export type ImmagineUrl3 = string | null;
+export type AttNuove = number | null;
+export type DifNuove = number | null;
+export type VitaNuove = number | null;
+export type TestoAttivaNuove = string | null;
 export type Trasformata = boolean;
 export type FormaMotivo = string | null;
 export type MossaUsata = boolean;
@@ -1075,6 +1079,10 @@ export interface FormaView {
   attiva: Attiva1;
   testo_attiva: TestoAttiva1;
   immagine_url: ImmagineUrl3;
+  att_nuove: AttNuove;
+  dif_nuove: DifNuove;
+  vita_nuove: VitaNuove;
+  testo_attiva_nuove: TestoAttivaNuove;
 }
 /**
  * Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).

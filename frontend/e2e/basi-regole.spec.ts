@@ -128,6 +128,10 @@ test.describe("base semplice", () => {
     await page.getByTestId("basi-regalo-ciurma").click();
     await page.getByTestId("regole-basi-si").click();
     await expect(page.getByTestId("basi-regole")).toContainText("Cinque ruoli");
+    // ogni forma ha i suoi numeri: con le regole nuove la scelta mostra quelli che si giocano
+    const forme = page.getByTestId("basi-scelta-forme");
+    await expect(forme).toContainText("Att 8 · Dif 2 · Vita 11"); // Gear 4
+    await expect(forme).toContainText("Att 6 · Dif 1 · Vita 18"); // Gear 5
     await page.getByTestId("basi-inizia").click();
     await expect(page.getByTestId("basi-gioco")).toBeVisible();
     await page.getByTestId("basi-menu").click();

@@ -70,6 +70,11 @@ class FormaView(Model):
     attiva: str
     testo_attiva: str
     immagine_url: str | None = None  # ritratto della forma (milestone 68)
+    # la stessa forma con le regole nuove (base semplice): solo nella scelta prima della partita
+    att_nuove: int | None = None
+    dif_nuove: int | None = None
+    vita_nuove: int | None = None
+    testo_attiva_nuove: str | None = None
 
 
 class CampioneView(Model):
@@ -185,9 +190,20 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
     )
 
 
-def vista_forma(f: B.Forma2, base: B.Carta2) -> FormaView:
+def vista_forma(f: B.Forma2, base: B.Carta2, anche_nuove: bool = False) -> FormaView:
+    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri delle regole nuove."""
     c = f.carta
+    nuove: dict[str, Any] = {}
+    if anche_nuove:
+        n, b = B.adatta_forma(f, B.NUOVE, base).carta, B.adatta(base, B.NUOVE, campione=True)
+        nuove = {
+            "att_nuove": n.att,
+            "dif_nuove": n.dif,
+            "vita_nuove": max(n.pv, b.pv),
+            "testo_attiva_nuove": B.testo_attiva(n.attiva),
+        }
     return FormaView(
+        **nuove,
         id=c.id,
         nome=c.forma or c.nome,
         supplemento=f.supplemento,
@@ -239,7 +255,7 @@ def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma
 
 def campioni_di(carte: list[B.Carta2]) -> list[CampioneView]:
     return [
-        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c) for f in fs])
+        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c, True) for f in fs])
         for c in carte
         if (fs := forme2(c))
     ]

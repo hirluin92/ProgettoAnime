@@ -1803,7 +1803,7 @@
         "vitaUguale": "Vita invariata",
         "risveglio": "A metà Vita",
         "risveglioPronto": "Gratis",
-        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: il rivale non la vede finché non la usi. Della forma contano la passiva e la mossa: i numeri qui sotto sono quelli classici, in partita il campione risvegliato ha i numeri del suo ruolo (sono scritti nelle regole)."
+        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita. Scegli quale forma: ognuna ha i suoi numeri, la sua passiva e la sua mossa. Il rivale non la vede finché non la usi."
       },
       "schermo": {
         "intero": "Schermo intero",
@@ -1989,7 +1989,7 @@
       "Le carte normali non hanno passive: contano i numeri e la mossa speciale. Solo i campioni e le loro forme hanno anche una passiva. La mossa si usa con un ordine: è gratis, ma ogni carta la usa una volta sola da quando entra in campo. Le mosse partono prima dei colpi e non guardano la Difesa.",
       "Energia a crescendo: 2 al primo turno, 3 al secondo, 4 al terzo e così via, fino a 9. Di quella che non spendi ne restano al massimo 2. A ogni turno puoi schierare carte e dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, mossa, risveglio.",
       "Pista conquistata: dove hai abbattuto la base del rivale, le tue carte possono spostarsi in una pista vicina e colpire nello stesso turno.",
-      "Risveglio: il campione non paga energia per la sua forma. La prende con un ordine quando ha perso almeno metà della Vita, e può usare di nuovo la mossa. Una volta sola a partita. Risvegliato ha i numeri del suo ruolo, uguali per ogni campione qualunque sia il suo costo (Attacco, Difesa, Vita): Attaccante 9, 0, 12. Equilibrato 7, 1, 16. Difensore 7, 3, 11. Veloce 8, 0, 13. Sostegno 6, 1, 18. In più ha la passiva e la mossa della forma che hai scelto.",
+      "Risveglio: il campione non paga energia per la sua forma. La prende con un ordine quando ha perso almeno metà della Vita, e può usare di nuovo la mossa. Una volta sola a partita. Ogni forma ha i suoi numeri, la sua passiva e la sua mossa: li vedi quando la scegli, prima della partita.",
       "Chi perde una base riceve +2 energia e una carta. Dal turno 7 i danni alle basi raddoppiano (assedio). Se al turno 9 nessuno ha distrutto due basi, vince chi ha più vita in totale nelle sue basi.",
       "Ogni pista ha un potere, scritto sulla pista, che vale per ciascuna base finché resta in piedi. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
     ],
