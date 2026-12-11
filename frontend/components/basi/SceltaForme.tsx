@@ -23,15 +23,22 @@ export default function SceltaForme({
   if (!campioni.length) return null;
   return (
     <div className="space-y-2" data-testid="basi-scelta-forme">
-      <p className="font-bold">{F.scegli}</p>
+      <p className="font-bold">{nuove ? F.scegliNuove : F.scegli}</p>
       <p className="text-xs muted">{nuove ? F.scegliSpiegaNuove : F.scegliSpiega}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {campioni.map((c) => {
-          const attiva = scelte[c.id] ?? c.forme[0]?.id;
+          // regole nuove: una sola forma, la trasformazione più forte (quella che costava di più)
+          const forme = nuove
+            ? c.forme
+                .slice()
+                .sort((a, b) => b.supplemento - a.supplemento)
+                .slice(0, 1)
+            : c.forme;
+          const attiva = nuove ? forme[0]?.id : (scelte[c.id] ?? c.forme[0]?.id);
           return (
             <fieldset key={c.id} className="space-y-1 border-2 border-[var(--line-forte)] p-2">
               <legend className="px-1 text-sm font-black">{c.nome}</legend>
-              {c.forme.map((f) => {
+              {forme.map((f) => {
                 // con le regole nuove ogni forma ha altri numeri: quelli che si giocano davvero
                 const n =
                   nuove && f.att_nuove != null
@@ -62,7 +69,7 @@ export default function SceltaForme({
                       name={`forma-${c.id}`}
                       className="mr-1.5"
                       checked={attiva === f.id}
-                      disabled={c.forme.length === 1}
+                      disabled={forme.length === 1}
                       onChange={() => onScegli(c.id, f.id)}
                       data-testid={`basi-forma-${f.id}`}
                     />
@@ -78,7 +85,7 @@ export default function SceltaForme({
                   </label>
                 );
               })}
-              {c.forme.length === 1 && <p className="text-[0.65rem] muted">{F.unica}</p>}
+              {forme.length === 1 && !nuove && <p className="text-[0.65rem] muted">{F.unica}</p>}
             </fieldset>
           );
         })}

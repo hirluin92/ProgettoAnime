@@ -250,27 +250,19 @@ FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
     "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
     "supporto": ((1, 0, 3), (1, 0, 7), (2, 1, 8), (3, 1, 11), (4, 1, 13), (5, 1, 16)),
 }
-# Il campione risvegliato. Ogni forma ha i suoi numeri, scritti a mano sul personaggio (Gear 4
-# incassa, Gear 5 ha tanta Vita, il Dio del tuono è un colpo solo e poi è fragile...), ma tutte
-# le forme di un ruolo pesano uguale: 2 × Attacco + 3 × Difesa + Vita = 33 per il lottatore, 30
-# per l'attaccante (Goku, che costa 6 e parte già da 14 Vita, ne ha 38: se no risvegliarsi non
-# gli darebbe niente). La Vita di una forma non è mai sotto quella del campione. L'Attacco segue
-# la scala degli anime: in cima Goku e Vegeta, in fondo Tanjiro e Zenitsu. Il Risveglio
-# non si paga: con i numeri classici delle forme i campioni cari valevano troppo (Saiyan 62%,
-# Cacciatori 34%).
+# Il campione risvegliato. Con la base semplice ogni campione ha una sola forma, la sua
+# trasformazione più forte (le inferiori non si usano: un Ultra Istinto non può valere meno di
+# un Super Saiyan). I numeri sono scritti a mano sul personaggio e l'Attacco segue la scala
+# degli anime: in cima Goku e Vegeta, in fondo Tanjiro e Zenitsu. La Vita di una forma non è
+# mai sotto quella del campione. Il Risveglio non si paga: con i numeri classici delle forme i
+# campioni cari valevano troppo (Saiyan 62%, Cacciatori 34%).
 RISVEGLIO_FORMA: dict[str, tuple[int, int, int]] = {
-    "son-goku--super-saiyan": (10, 1, 15),
-    "son-goku--ultra-istinto": (9, 2, 14),
-    "vegeta--super-saiyan-blue": (10, 0, 10),
-    "vegeta--ultra-ego": (8, 0, 14),
+    "son-goku--ultra-istinto": (10, 2, 14),
+    "vegeta--ultra-ego": (10, 0, 10),
     "roronoa-zoro--re-degli-inferi": (9, 1, 9),
-    "roronoa-zoro--asura": (8, 1, 11),
-    "sasuke-uchiha--segno-maledetto": (9, 0, 12),
-    "sasuke-uchiha--rinnegan": (8, 2, 8),
-    "monkey-d-luffy--gear-4": (8, 2, 11),
+    "sasuke-uchiha--rinnegan": (9, 0, 12),
     "monkey-d-luffy--gear-5": (8, 1, 14),
-    "naruto-uzumaki--eremita": (7, 1, 16),
-    "naruto-uzumaki--modalita-kurama": (7, 2, 13),
+    "naruto-uzumaki--modalita-kurama": (8, 2, 11),
     "zenitsu-agatsuma--dio-del-tuono": (7, 1, 13),
     "tanjiro-kamado--segno": (6, 2, 15),
 }

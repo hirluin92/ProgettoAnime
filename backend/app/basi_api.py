@@ -249,6 +249,12 @@ def forme_per(carte: list[B.Carta2], scelte: dict[str, str] | None = None) -> di
     return out
 
 
+def forme_forti(carte: list[B.Carta2]) -> dict[str, B.Forma2]:
+    """Regole nuove: ogni campione ha una sola forma, la sua trasformazione più forte (quella
+    che con le regole classiche costa di più). Le forme inferiori lì non si usano."""
+    return {c.id: max(fs, key=lambda f: f.supplemento) for c in carte if (fs := forme2(c))}
+
+
 def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma2]:
     return {c.id: rng.choice(fs) for c in carte if (fs := forme2(c))}
 
@@ -561,7 +567,10 @@ def crea_partita(
 ) -> PartitaBasi:
     """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro.
     `regole`: "classiche", oppure "nuove" per le regole di prova (solo il Duello libero)."""
-    forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
+    if B.REGOLE[regole].base_semplice:
+        forme = [forme_forti(mio), forme_forti(suo)]
+    else:
+        forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
     stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole])
     _pulisci()
     extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole}

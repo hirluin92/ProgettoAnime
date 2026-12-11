@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
-from app.basi_api import _tutte, carte_di, forme_a_caso, forme_per
+from app.basi_api import _tutte, carte_di, forme_a_caso, forme_forti, forme_per
 from app.duello import ai_basi2 as AI
 from app.duello import basi2 as B
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
@@ -74,7 +74,7 @@ def test_la_carta_normale_prende_i_numeri_del_ruolo_e_perde_la_passiva() -> None
 
 def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
     m = _mazzo("saiyan")
-    forme = forme_per(m)
+    forme = forme_forti(m)
     s = B.nuovo(3, m, m, forme=[forme, forme], regole=N)
     tutte = {c.id: c for c in [*s.lati[0].mano, *s.lati[0].mazzo]}
     scritte = {c.id: c for c in m}
@@ -93,55 +93,67 @@ def test_il_campione_tiene_la_passiva_e_la_forma_la_sua_vita_in_piu() -> None:
     assert all(c.ruolo in CINQUE for c in tutte.values())
 
 
-def test_ogni_forma_ha_i_suoi_numeri_e_tutte_pesano_uguale() -> None:
+def test_ogni_campione_ha_una_sola_forma_la_piu_forte_con_i_suoi_numeri() -> None:
     R = B.RISVEGLIO_FORMA
-    scritte: dict[str, B.Forma2] = {}
-    giocate: dict[str, B.Forma2] = {}
+    forti: dict[str, B.Forma2] = {}
     basi: dict[str, B.Carta2] = {}
     for k in ("saiyan", "cacciatori", "ciurma", "shinobi"):
         m = _mazzo(k)
-        for c in m:
-            for f in forme2(c):
-                scritte[f.carta.id] = f
-                giocate[f.carta.id] = B.adatta_forma(f, N, c)
-                basi[f.carta.id] = B.adatta(c, N, campione=True)
-    # tutte le forme del catalogo hanno i loro numeri, e non ce ne sono due uguali
-    assert set(R) == set(scritte) and len(set(R.values())) == len(R) == 14
-    for fid, f in giocate.items():
+        for cid, f in forme_forti(m).items():
+            c = next(x for x in m if x.id == cid)
+            assert f.supplemento == max(x.supplemento for x in forme2(c))  # la più cara
+            forti[f.carta.id] = B.adatta_forma(f, N, c)
+            basi[f.carta.id] = B.adatta(c, N, campione=True)
+    # la tabella ha solo le trasformazioni più forti, e non ce ne sono due uguali
+    assert set(R) == set(forti) and len(set(R.values())) == len(R) == 8
+    assert "son-goku--ultra-istinto" in R and "son-goku--super-saiyan" not in R
+    for fid, f in forti.items():
         c, b = f.carta, basi[fid]
         assert (c.att, c.dif, c.pv) == R[fid]
         assert f.supplemento == 0 and f.attesa == 0
-        # risvegliarsi non toglie mai niente: Attacco e Difesa non scendono, la Vita nemmeno
+        # risvegliarsi non toglie mai niente
         assert c.att > b.att and c.dif >= b.dif and c.pv >= b.pv, fid
-        assert c.passiva == scritte[fid].carta.passiva  # la passiva della forma resta la sua
-        # stesso peso per tutte le forme di un ruolo (Goku, che costa 6, ne ha di più)
-        peso = 2 * c.att + 3 * c.dif + c.pv
-        atteso = 38 if fid.startswith("son-goku") else {"lottatore": 33, "attaccante": 30}[c.ruolo]
-        assert peso == atteso, (fid, peso)
     # l'Attacco segue la scala degli anime: nessuno supera Goku, Tanjiro e Zenitsu sono in fondo
     att = {fid: v[0] for fid, v in R.items()}
-    assert att["son-goku--super-saiyan"] == max(att.values())
+    assert att["son-goku--ultra-istinto"] == att["vegeta--ultra-ego"] == max(att.values())
     piccoli = ("tanjiro-kamado--segno", "zenitsu-agatsuma--dio-del-tuono")
-    assert max(att[k] for k in piccoli) <= min(v for k, v in att.items() if k not in piccoli)
-    # una forma nuova, non ancora in tabella, prende i numeri del suo ruolo
+    assert max(att[k] for k in piccoli) < min(v for k, v in att.items() if k not in piccoli)
+    # una forma che non è in tabella prende i numeri del suo ruolo
     goku = next(c for c in _mazzo("saiyan") if c.id == "son-goku")
-    f = forme2(goku)[0]
-    altra = replace(f, carta=replace(f.carta, id="son-goku--forma-nuova"))
-    c = B.adatta_forma(altra, N, goku).carta
+    c = B.adatta_forma(forme2(goku)[0], N, goku).carta
+    assert c.id == "son-goku--super-saiyan"
     assert (c.att, c.dif, c.pv) == B.RISVEGLIO_RUOLO["lottatore"]
-    # con le regole classiche le forme restano quelle scritte
+    # con le regole classiche le forme restano quelle scritte, tutte e due
     m = _mazzo("saiyan")
     s = B.nuovo(1, m, m, forme=[forme_per(m), forme_per(m)])
-    assert s.forme[0]["son-goku"] == forme_per(m)["son-goku"]
+    assert s.forme[0]["son-goku"] == forme_per(m)["son-goku"] == forme2(goku)[0]
+
+
+def test_con_le_regole_nuove_la_partita_usa_solo_la_forma_piu_forte() -> None:
+    from app.basi_api import PARTITE
+
+    # anche se chi gioca chiede il Super Saiyan, con le regole nuove Goku ha l'Ultra Istinto
+    corpo = {"mazzo": "saiyan", "seed": 4, "forme": {"son-goku": "son-goku--super-saiyan"}}
+    r = client.post("/api/basi/start", json=corpo | {"regole": "nuove"}).json()
+    s = PARTITE[r["id"]].stato
+    for lato in (0, 1):
+        for f in s.forme[lato].values():
+            assert f.carta.id in B.RISVEGLIO_FORMA
+    assert s.forme[0]["son-goku"].carta.id == "son-goku--ultra-istinto"
+    # con le classiche la scelta resta di chi gioca
+    r = client.post("/api/basi/start", json=corpo).json()
+    assert PARTITE[r["id"]].stato.forme[0]["son-goku"].carta.id == "son-goku--super-saiyan"
 
 
 def test_la_scelta_della_forma_mostra_i_numeri_delle_regole_nuove() -> None:
     mazzi = client.get("/api/basi/mazzi").json()
     forme = {f["id"]: f for m in mazzi for c in m["campioni"] for f in c["forme"]}
-    g4 = forme["monkey-d-luffy--gear-4"]
-    assert (g4["att_nuove"], g4["dif_nuove"], g4["vita_nuove"]) == B.RISVEGLIO_FORMA[g4["id"]]
-    assert (g4["att"], g4["dif"], g4["vita"]) == (8, 2, 17)  # i classici restano
-    assert g4["testo_attiva_nuove"] != g4["testo_attiva"]  # il danno della mossa è ridotto
+    g5 = forme["monkey-d-luffy--gear-5"]
+    assert (g5["att_nuove"], g5["dif_nuove"], g5["vita_nuove"]) == B.RISVEGLIO_FORMA[g5["id"]]
+    assert (g5["att"], g5["dif"], g5["vita"]) == (8, 1, 24)  # i classici restano
+    assert g5["testo_attiva_nuove"] != g5["testo_attiva"]  # il danno della mossa è ridotto
+    # la più forte è quella che costa di più: l'interfaccia la riconosce da qui
+    assert g5["supplemento"] > forme["monkey-d-luffy--gear-4"]["supplemento"]
 
 
 def test_la_cpu_schiera_prima_il_campione_solo_col_risveglio() -> None:

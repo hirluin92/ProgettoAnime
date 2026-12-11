@@ -5,7 +5,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app import basi_registro
-from app.basi_api import carte_di, carte_note, eventi_basi, forme_per, vista_basi
+from app.basi_api import (
+    carte_di,
+    carte_note,
+    eventi_basi,
+    forme_forti,
+    forme_per,
+    vista_basi,
+)
 from app.duello import basi2 as B
 from app.duello import registro_basi as REG
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
@@ -32,7 +39,10 @@ class StanzaBasi:
 
     def avvia(self, adesso: float) -> None:
         m0, m1 = (carte_di(MAZZI_PRONTI_BASI[m][1]) for m in self.mazzi)
-        forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
+        if B.REGOLE[self.regole].base_semplice:  # una sola forma: la più forte
+            forme = [forme_forti(m0), forme_forti(m1)]
+        else:
+            forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
         self.stato = B.nuovo(self.seed, m0, m1, forme=forme, regole=B.REGOLE[self.regole])
         self.codice = basi_registro.nuovo_codice()
         extra = {"mazzi_nomi": list(self.mazzi), "regole": self.regole}
