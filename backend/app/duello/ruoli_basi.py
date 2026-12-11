@@ -13,7 +13,7 @@ _PER_RUOLO: dict[str, str] = {
         sasuke-uchiha itachi-uchiha neji-hyuga might-guy
         roronoa-zoro portgas-d-ace dracule-mihawk sabo
         vegeta trunks tenshinhan yamcha broly beerus gotenks
-        zenitsu-agatsuma inosuke-hashibira tengen-uzui kyojuro-rengoku sanemi-shinazugawa
+        inosuke-hashibira tengen-uzui kyojuro-rengoku sanemi-shinazugawa
         kokushibo akaza
         genya-shinazugawa
         nobara-kugisaki ryomen-sukuna jogo hajime-kashimo mai-zenin
@@ -79,6 +79,7 @@ _PER_RUOLO: dict[str, str] = {
         tooru-oikawa hajime-iwaizumi
     """,
     "veloce": """
+        zenitsu-agatsuma
         minato-namikaze rock-lee
         sanji brook
         goten

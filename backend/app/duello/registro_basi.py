@@ -90,8 +90,8 @@ def stato_iniziale(reg: dict[str, Any]) -> B.Stato:
     # salvati come sono scritti: li adatta `nuovo`)
     regole = B.REGOLE[reg.get("regole", "classiche")]
     if regole.piste and not reg.get("piste"):
-        # una partita con le regole nuove di prima delle piste (milestone 92)
-        regole = replace(regole, piste=False)
+        # una partita con le regole nuove di prima della milestone 92 (piste e campioni assi)
+        regole = replace(regole, piste=False, asso=0)
     s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno, regole=regole)
     if s.poteri != reg["poteri"]:
         raise ValueError("il registro non corrisponde al seme")

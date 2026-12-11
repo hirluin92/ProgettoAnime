@@ -111,6 +111,10 @@ class Regole:
     base_semplice: bool = False
     # milestone 92: le piste hanno le regole di `PISTE` e un ruolo favorito (+1 Attacco lì)
     piste: bool = False
+    # milestone 92: un campione è un asso, costa almeno tanto e ha i numeri del suo ruolo a quel
+    # costo (0: il suo costo scritto). Tanjiro e Zenitsu, scritti a costo 3, cadevano prima del
+    # Risveglio; col solo corpo da 5 a costo 3 sarebbero stati uno sconto
+    asso: int = 0
 
 
 ENERGIA_TETTO = 9
@@ -118,7 +122,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
-    base_semplice=True, piste=True,
+    base_semplice=True, piste=True, asso=5,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -313,6 +317,8 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
     (`campione`) prende i numeri del ruolo ma tiene la sua passiva; una forma tiene i suoi
     numeri (con la base semplice glieli dà `adatta_forma`)."""
     if regole.base_semplice and c.forma is None:
+        if campione:
+            c = replace(c, costo=max(c.costo, regole.asso))
         c = replace(semplice(c), passiva=c.passiva) if campione else semplice(c)
     elif regole.vita_pct != 100:
         if regole.base_semplice:

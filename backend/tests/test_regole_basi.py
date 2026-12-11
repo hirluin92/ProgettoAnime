@@ -204,7 +204,7 @@ def test_il_registro_rigioca_la_partita_con_le_regole_nuove() -> None:
     vecchio = REG.nuovo_registro("cpu", 11, [m0, m1], B.nuovo(11, m0, m1).poteri, forme, {})
     assert REG.stato_iniziale(vecchio).regole == B.CLASSICHE
     # e una partita con le regole nuove di prima delle piste si rigioca con i poteri delle basi
-    prima = replace(B.NUOVE, piste=False)
+    prima = replace(B.NUOVE, piste=False, asso=0)
     s = B.nuovo(11, m0, m1, forme=forme, regole=prima)
     reg = REG.nuovo_registro("cpu", 11, [m0, m1], s.poteri, forme, {"regole": "nuove"})
     assert REG.stato_iniziale(reg).regole == prima and set(s.poteri) <= set(B.POTERI)

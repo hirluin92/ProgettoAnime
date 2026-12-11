@@ -174,3 +174,25 @@ def test_l_api_dice_regola_e_ruolo_favorito_di_ogni_pista() -> None:
     st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
     corsie = st.json()["stato"]["corsie"]
     assert all(c["potere"] in B.POTERI and c["favorito"] is None for c in corsie)
+
+
+def test_un_campione_e_un_asso_costa_almeno_cinque_e_ne_ha_i_numeri() -> None:
+    m = carte_di(MAZZI_PRONTI_BASI["cacciatori"][1])
+    scritto = next(c for c in m if c.id == "tanjiro-kamado")
+    assert scritto.costo == 3
+    s = B.nuovo(2, m, m, forme=[forme_forti(m), forme_forti(m)], regole=N)
+    tutte = [*s.lati[0].mano, *s.lati[0].mazzo]
+    for cid in ("tanjiro-kamado", "zenitsu-agatsuma"):
+        c = next(x for x in tutte if x.id == cid)
+        assert c.costo == N.asso == 5
+        assert (c.att, c.dif, c.pv) == B.FORMA_RUOLO[c.ruolo][4]
+        # la forma non è mai più debole del campione
+        f = s.forme[0][cid].carta
+        assert f.att >= c.att and f.dif >= c.dif and f.pv >= c.pv
+    # chi non è campione in questa partita resta al suo costo, e così le regole classiche
+    senza = B.nuovo(2, m, m, regole=N)
+    assert next(x for x in [*senza.lati[0].mano, *senza.lati[0].mazzo]
+                if x.id == "tanjiro-kamado").costo == 3  # fmt: skip
+    classica = B.nuovo(2, m, m, forme=[forme_forti(m), forme_forti(m)])
+    assert next(x for x in [*classica.lati[0].mano, *classica.lati[0].mazzo]
+                if x.id == "tanjiro-kamado").costo == 3  # fmt: skip
