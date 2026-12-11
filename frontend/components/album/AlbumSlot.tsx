@@ -24,7 +24,7 @@ export default function AlbumSlot({
   onDettaglio: () => void;
 }) {
   const pal = paletteFor(c.carta.anime);
-  const r = rarity(c.carta.rating);
+  const r = rarity(c.carta.rating, c.carta.id);
   const immagine = SHOW_IMAGES && c.carta.immagine_url;
 
   if (!c.posseduta) {
@@ -69,6 +69,7 @@ export default function AlbumSlot({
         nome={c.carta.nome}
         anime={c.carta.anime}
         rating={c.carta.rating}
+        idCarta={c.carta.id}
         immagine={c.carta.immagine_url}
         costo={c.carta.costo}
         potenza={c.carta.potenza}

@@ -107,7 +107,7 @@ export default function AuctionView({
                     <motion.div
                       aria-hidden="true"
                       className="pointer-events-none absolute -inset-8 -z-10 rounded-full hidden"
-                      style={{ background: rarity(lot.character.rating).glow }}
+                      style={{ background: rarity(lot.character.rating, lot.character.id).glow }}
                       initial={{ opacity: 0.9, scale: 0.6 }}
                       animate={{ opacity: [0.9, 0.45], scale: [0.6, 1.1] }}
                       transition={{ duration: 0.9 }}

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { SegnoStemma } from "@/components/Logo";
 import { SHOW_IMAGES } from "@/lib/api";
 import { paletteFor } from "@/lib/animePalette";
+import { CAMPIONI } from "@/lib/campioni";
 
 /**
  * LA carta del gioco: un solo disegno per tutto il sito (stile in globals.css, blocco «LA CARTA»).
@@ -17,10 +18,16 @@ import { paletteFor } from "@/lib/animePalette";
 
 export type Rarita = "comune" | "rara" | "epica" | "leggendaria";
 
-export function raritaDi(rating: number): Rarita {
-  if (rating >= 90) return "leggendaria";
-  if (rating >= 82) return "epica";
-  if (rating >= 72) return "rara";
+/**
+ * La rarità di una carta: dice quanto è difficile trovarla, non quanto è forte. Le soglie sono
+ * quelle del server (`album.py`); i campioni del Duello a basi (`id`, anche di una loro forma)
+ * sono leggendari qualunque voto abbiano.
+ */
+export function raritaDi(rating: number, id?: string | null): Rarita {
+  if (id && CAMPIONI.has(id.split("--")[0])) return "leggendaria";
+  if (rating >= 95) return "leggendaria";
+  if (rating >= 91) return "epica";
+  if (rating >= 85) return "rara";
   return "comune";
 }
 const ROMBI: Record<Rarita, number> = { comune: 1, rara: 2, epica: 3, leggendaria: 4 };
@@ -29,6 +36,8 @@ export interface CartaProps {
   nome: string;
   anime: string;
   rating: number;
+  /** l'id della carta: i campioni sono leggendari qualunque voto abbiano */
+  idCarta?: string | null;
   immagine?: string | null;
   costo?: number;
   potenza?: number;
@@ -58,6 +67,7 @@ export default function Carta({
   nome,
   anime,
   rating,
+  idCarta,
   immagine,
   costo,
   potenza,
@@ -79,7 +89,7 @@ export default function Carta({
   tilt,
 }: CartaProps) {
   const pal = paletteFor(anime);
-  const rarita = raritaDi(rating);
+  const rarita = raritaDi(rating, idCarta);
   const [rotta, setRotta] = useState(false);
   const conImmagine = SHOW_IMAGES && !!immagine && !rotta;
   const delta = potenza !== undefined && base !== undefined ? potenza - base : 0;
