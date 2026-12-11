@@ -126,3 +126,21 @@ def test_credits_are_earned_by_playing_only(tmp_path) -> None:  # type: ignore[n
         ]
         == pr["crediti"]
     )
+
+
+def test_le_forme_sono_piu_rare_dei_personaggi() -> None:
+    # milestone 97: a parità di rarità una forma esce FORME_RARE volte meno di un personaggio
+    from app.pacchetti import FORME_RARE, _per_rarita
+
+    assert client.get("/api/pacchetti").json()["forme_rare"] == FORME_RARE == 4
+    legg = _per_rarita()["leggendaria"]
+    forme = sum(1 for c in legg if c.forma is not None)
+    attesa = (forme / FORME_RARE) / (len(legg) - forme + forme / FORME_RARE)
+    rng = random.Random(5)
+    tipo = TIPI["leggendario"]
+    viste = [
+        c for _ in range(6000) for c in estrai(tipo, 0, rng)[0] if rarita_carta(c) == "leggendaria"
+    ]
+    quota = sum(1 for c in viste if c.forma is not None) / len(viste)
+    assert abs(quota - attesa) < 0.03, (quota, attesa)
+    assert quota < forme / len(legg) / 2  # prima erano più di metà delle leggendarie
