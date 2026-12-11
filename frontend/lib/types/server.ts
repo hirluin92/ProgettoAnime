@@ -342,6 +342,7 @@ export type Nuovo = boolean;
 export type Giornata1 = number;
 export type Type12 = "basi";
 export type Regole1 = string;
+export type Posizioni = boolean;
 export type MossaUna = boolean;
 export type Risveglio1 = boolean;
 export type EnergiaProssima = number;
@@ -415,6 +416,7 @@ export type TestoAttivaNuove = string | null;
 export type Trasformata = boolean;
 export type FormaMotivo = string | null;
 export type MossaUsata = boolean;
+export type Guardia = boolean;
 export type Posti = (IstanzaView1 | null)[][];
 export type Corsie3 = CorsiaView[];
 export type Finita2 = boolean;
@@ -1009,6 +1011,7 @@ export interface BasiAggiornamento {
 }
 export interface StatoBasiView {
   regole: Regole1;
+  posizioni: Posizioni;
   mossa_una: MossaUna;
   risveglio: Risveglio1;
   energia_prossima: EnergiaProssima;
@@ -1081,6 +1084,7 @@ export interface IstanzaView1 {
   trasformata: Trasformata;
   forma_motivo: FormaMotivo;
   mossa_usata: MossaUsata;
+  guardia: Guardia;
 }
 /**
  * Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati».

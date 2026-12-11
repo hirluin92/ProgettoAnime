@@ -720,9 +720,14 @@
         "posto": {
           "title": "Posto",
           "type": "integer"
+        },
+        "difesa": {
+          "default": false,
+          "title": "Difesa",
+          "type": "boolean"
         }
       },
-      "required": ["carta", "corsia", "posto"],
+      "required": ["carta", "corsia", "posto", "difesa"],
       "title": "SchieraIn",
       "type": "object"
     },
