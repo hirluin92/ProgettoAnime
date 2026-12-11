@@ -3,6 +3,8 @@ import { joinRoom } from "./helpers";
 
 // Milestone 90: le regole nuove di prova del Duello a basi, accanto alle classiche.
 test.use({ reducedMotion: "reduce" });
+/** una partita in cui le carte si scontrano presto: serve alla prova del conto del colpo */
+const SEME_CONTO = 7;
 
 /** Conferma il turno; se compare l'avviso «senza azioni», conferma comunque. */
 async function confermaTurno(page: Page) {
@@ -134,6 +136,12 @@ test.describe("base semplice", () => {
     page,
   }) => {
     test.setTimeout(180_000);
+    // seme fisso: a caso, una volta su otto la CPU attaccava solo la pista vuota e vinceva al
+    // turno 4 senza che una carta ne colpisse un'altra (niente conto da vedere)
+    await page.route("**/api/basi/start", async (route) => {
+      const dati = route.request().postDataJSON();
+      await route.continue({ postData: JSON.stringify({ ...dati, seed: SEME_CONTO }) });
+    });
     await page.goto("/duello/basi");
     await page.getByTestId("basi-nome").fill("Prova");
     await page.getByTestId("basi-crea-profilo").click();
