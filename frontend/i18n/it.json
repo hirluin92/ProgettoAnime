@@ -1638,8 +1638,7 @@
       "sposta": "Sposta",
       "ritirata": "Ritirata",
       "trasforma": "Trasformati",
-      "abilita": "Abilità",
-      "fondi": "Fusione"
+      "abilita": "Abilità"
     },
     "spiegaOrdini": {
       "attacca": "Colpisce il nemico che scegli nella pista, invece di quello che colpirebbe da sola.",
@@ -1647,8 +1646,7 @@
       "sposta": "Va in un posto libero di una pista vicina; in questo turno non colpisce.",
       "ritirata": "Torna in mano e guarisce; +1 energia al prossimo turno. Se era trasformata, la forma è persa. Con 7 carte in mano va nel mazzo.",
       "trasforma": "Paga il supplemento: la carta prende la forma (numeri, passiva e attiva nuovi) prima di tutto il resto. I danni restano. Una volta sola a partita.",
-      "abilita": "Usa l'attiva della carta, pagando la sua energia. Le abilità non guardano la Difesa.",
-      "fondi": "Le due carte diventano una sola, più forte, per tre turni. Poi tornano in due."
+      "abilita": "Usa l'attiva della carta, pagando la sua energia. Le abilità non guardano la Difesa."
     },
     "scegliBersaglio": {
       "attacca": "Tocca il nemico da attaccare (stessa pista).",
@@ -1709,9 +1707,6 @@
       "colpoConto": "{carta} colpisce {bersaglio}: {att} − {dif} = {n} danni.",
       "colpoMinimo": "{carta} colpisce {bersaglio}: {att} − {dif}, almeno 1 danno.",
       "potereTorneo": "Torneo, pista {corsia}: {chi} +1 energia al prossimo turno.",
-      "fusione": "Fusione {di}: nasce {nome}, con {vita} di Vita!",
-      "scissione": "{nome} si divide: tornano {a} e {b}.",
-      "scissioneMano": "{nome} si divide: torna {a}; {b} non ha posto e lascia il campo.",
       "trappolaMia": "Metti una trappola coperta in pista {corsia}: {nome}.",
       "trappolaSua": "Il rivale mette una carta coperta in pista {corsia}.",
       "scatta": {
@@ -1802,9 +1797,7 @@
         "energia": "Energia insufficiente.",
         "inutile": "C'è un solo nemico nella pista: lo colpisce già.",
         "mossaUsata": "Ha già usato la sua mossa.",
-        "risveglio": "Si risveglia quando ha perso metà della Vita.",
-        "fusionePresto": "Devono stare in campo insieme da un turno.",
-        "compagnoOrdinato": "L'altra carta ha già un ordine in questo turno."
+        "risveglio": "Si risveglia quando ha perso metà della Vita."
       },
       "vitaPiu": "Vita {n} (piena {base})",
       "scegliOrdine": "Scegli un ordine per {nome}, o tocca un'altra carta.",
@@ -1936,19 +1929,7 @@
       "contoColpo": "{att} − {dif} = {n}",
       "contoMinimo": "{att} − {dif}: almeno 1",
       "favoritoBreve": "{ruolo} +1 Att",
-      "favoritoLungo": "Ruolo favorito: {ruolo}. Le carte di questo ruolo qui hanno +1 Attacco.",
-      "fusione": {
-        "pronta": "Fusione · {nome}",
-        "gratis": "Gratis",
-        "turni": "{n} turni",
-        "numeri": "Att {att} · Dif {dif}",
-        "vita": "Vita: la somma delle due",
-        "spiega": "{mossa}: {testo} Dopo {n} turni tornano in due, con la Vita rimasta divisa a metà. Chi si fonde non si risveglia più.",
-        "segno": "Fusione pronta",
-        "segnoPresto": "Fusione: tra un turno",
-        "fusaTitolo": "Fusione: resta per {n} turni ancora, questo compreso.",
-        "fusaLunga": "Fusa · "
-      }
+      "favoritoLungo": "Ruolo favorito: {ruolo}. Le carte di questo ruolo qui hanno +1 Attacco."
     },
     "segnala": {
       "tasto": "Segnala un problema",
@@ -2034,7 +2015,6 @@
       "Energia a crescendo: 2 al primo turno, 3 al secondo, 4 al terzo e così via, fino a 9. Di quella che non spendi ne restano al massimo 2. A ogni turno puoi schierare carte e dare 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, mossa, risveglio.",
       "Pista conquistata: dove hai abbattuto la base del rivale, le tue carte possono spostarsi in una pista vicina e colpire nello stesso turno.",
       "Il campione è il tuo asso: costa almeno 5 energia e ha numeri da 5, anche se la sua carta ne costerebbe meno (Tanjiro e Zenitsu). Risveglio: il campione non paga energia per trasformarsi. Lo fa con un ordine quando ha perso almeno metà della Vita, e può usare di nuovo la mossa. Una volta sola a partita. Ogni campione ha una sola forma, la sua trasformazione più forte (Goku l'Ultra Istinto, Luffy il Gear 5…), con i suoi numeri, la sua passiva e la sua mossa: li vedi prima della partita.",
-      "Fusione: due carte precise, nella stessa pista da almeno un turno, possono diventare una carta sola con un ordine gratuito (Goku e Vegeta diventano Vegeth, Goten e Trunks diventano Gotenks). La fusione ha numeri e mossa suoi e la Vita rimasta alle due sommata. Dura tre turni, poi tornano in due con la Vita divisa a metà. Si fa una volta a partita, il rivale vede quando è pronta, e chi si fonde non si risveglia più. Se la fusione cade, perdi tutte e due le carte.",
       "Trappole coperte: non sono carte del mazzo, tutti hanno le stesse quattro. Si piazzano su una pista pagando energia, una volta a partita ciascuna e al massimo una per pista. Il rivale vede la carta coperta ma non sa quale è. Scattano dal turno dopo, una volta sola. Imboscata (2): il primo nemico che entra nella pista perde 3 Vita. Sostituzione (1): la prima tua carta che cadrebbe lì resta a 1 Vita. Muro (2): il primo colpo alla tua base di quella pista è annullato. Finta (gratis): non fa niente, ma il rivale non lo sa.",
       "Chi perde una base riceve +2 energia e una carta. Dal turno 7 i danni alle basi raddoppiano (assedio). Se al turno 9 nessuno ha distrutto due basi, vince chi ha più vita in totale nelle sue basi.",
       "Ogni pista ha una regola, scritta sulla pista: vale per te e per il rivale, per tutta la partita. Torneo: la prima carta che schieri lì ti dà +1 energia al turno dopo. Lava: a fine turno ogni carta lì perde 1 Vita, ma mai sotto 1. Luna rossa: la tua carta con più Attacco lì ha +1 Attacco. Fonte: a fine turno ogni carta lì recupera 1 Vita. Palestra: chi entra lì ha +2 Vita. In ogni partita escono tre di queste cinque.",
@@ -2045,7 +2025,7 @@
       "nuove": "Regole nuove (di prova)",
       "classiche": "Regole classiche",
       "stato": "Si gioca con: {stato}",
-      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, piste con una regola per tutti e un ruolo favorito, fusione e trappole coperte, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
+      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, piste con una regola per tutti e un ruolo favorito, trappole coperte, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
       "inPartita": "Regole nuove di prova"
     },
     "ordiniNuove": {

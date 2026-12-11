@@ -43,7 +43,7 @@ ASSEDIO_DAL = 10
 TURNI_MAX = 12
 TORRE = 2
 
-ORDINI = ("attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma", "fondi")
+ORDINI = ("attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma")
 POTERI: dict[str, str] = {
     "vulcano": "Chi colpisce questa base perde 1 Vita.",
     "tempio": "+1 energia a ogni turno.",
@@ -116,8 +116,7 @@ class Regole:
     # costo (0: il suo costo scritto). Tanjiro e Zenitsu, scritti a costo 3, cadevano prima del
     # Risveglio; col solo corpo da 5 a costo 3 sarebbero stati uno sconto
     asso: int = 0
-    # milestone 93: quanti turni dura una fusione (0: non ci si fonde) e se si piazzano trappole
-    fusione: int = 0
+    # milestone 93: si piazzano trappole coperte sulle piste
     trappole: bool = False
 
 
@@ -126,7 +125,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
-    base_semplice=True, piste=True, asso=5, fusione=3, trappole=True,
+    base_semplice=True, piste=True, asso=5, trappole=True,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -164,50 +163,6 @@ class Forma2:
     carta: Carta2  # la carta della forma (numeri e abilità nuove)
     supplemento: int
     attesa: int = 1  # turni in campo prima di potersi trasformare
-
-
-@dataclass(frozen=True)
-class Fusione2:
-    """Due carte precise che, nella stessa pista, diventano una carta sola per qualche turno."""
-
-    a: str
-    b: str
-    carta: Carta2  # la carta della fusione; la sua Vita è la somma di quella rimasta alle due
-
-
-# Milestone 93. I numeri sono scritti a mano, sopra le forme più forti (Goku e Vegeta: 10).
-FUSIONI: tuple[Fusione2, ...] = (
-    Fusione2(
-        "son-goku",
-        "vegeta",
-        Carta2(
-            "fusione-vegeth",
-            "Vegeth",
-            "lottatore",
-            6,
-            12,
-            2,
-            1,
-            NESSUNA,
-            Abilita("colpo", 6, 0, 0, "Spada dello spirito"),
-        ),  # fmt: skip
-    ),
-    Fusione2(
-        "goten",
-        "trunks",
-        Carta2(
-            "fusione-gotenks",
-            "Gotenks",
-            "attaccante",
-            5,
-            9,
-            1,
-            1,
-            NESSUNA,
-            Abilita("raffica", 3, 0, 0, "Fantasmi kamikaze"),
-        ),  # fmt: skip
-    ),
-)
 
 
 @dataclass(frozen=True)
@@ -274,10 +229,6 @@ class Istanza:
     base: Carta2 | None = None
     resiste_usata: bool = False
     mossa_usata: bool = False  # regola «mossa una volta»: l'attiva è già stata usata
-    # fusione: le due carte com'erano, l'ultimo turno in cui restano fuse, le loro mosse usate
-    fusa: tuple[Carta2, Carta2] | None = None
-    fusa_fino: int = 0
-    fusa_mosse: tuple[bool, bool] = (False, False)
     # solo nel turno in corso
     att_extra: int = 0
     dif_extra: int = 0
@@ -643,46 +594,6 @@ def originale(i: Istanza) -> Carta2:
     return i.base or i.carta
 
 
-def originali(i: Istanza) -> list[Carta2]:
-    """Le carte che tornano al giocatore quando `i` lascia il campo: due se è una fusione."""
-    return list(i.fusa) if i.fusa is not None else [originale(i)]
-
-
-def fusione_di(s: Stato, i: Istanza, b: Istanza) -> Fusione2 | None:
-    ids = {originale(i).id, originale(b).id}
-    return next((f for f in FUSIONI if {f.a, f.b} == ids), None)
-
-
-def compagno_di_fusione(s: Stato, i: Istanza) -> tuple[Istanza, Fusione2] | None:
-    """La carta della stessa pista con cui `i` può fondersi (anche se non ancora), e in cosa."""
-    if not s.regole.fusione or i.fusa is not None:
-        return None
-    for b in alleati(s, i):
-        if b.fusa is None and (f := fusione_di(s, i, b)) is not None:
-            return b, f
-    return None
-
-
-def motivo_fusione(s: Stato, i: Istanza, b: Istanza | None) -> str | None:
-    """Perché `i` e `b` non possono fondersi adesso (None: possono)."""
-    if not s.regole.fusione:
-        return "con queste regole non ci si fonde"
-    if b is None or b.lato != i.lato or b.uid == i.uid or i.fusa or b.fusa:
-        return "servono due tue carte che si fondono"
-    f = fusione_di(s, i, b)
-    if f is None:
-        return "queste due carte non si fondono"
-    if f.carta.id in s.usate[i.lato]:
-        return "la fusione si usa una volta a partita"
-    if i.base is not None or b.base is not None:
-        return "chi si è risvegliato non si fonde"
-    if i.corsia != b.corsia:
-        return "devono essere nella stessa pista"
-    if i.entrata >= s.turno or b.entrata >= s.turno:
-        return "devono essere in campo insieme da un turno"
-    return None
-
-
 def forma_di(s: Stato, i: Istanza) -> Forma2 | None:
     if i.base is not None or i.carta.id in s.usate[i.lato]:
         return None
@@ -744,11 +655,6 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
         if o.tipo == "trasforma":
             if (m := motivo_forma(s, i)) is not None:
                 raise MossaNonValida(m)
-        elif o.tipo == "fondi":
-            if (m := motivo_fusione(s, i, b)) is not None:
-                raise MossaNonValida(m)
-            if any(x.uid == o.bersaglio for x in piano.ordini):
-                raise MossaNonValida("chi si fonde non riceve altri ordini")
         elif o.tipo == "attacca":
             if b is None or b.lato == lato or b.corsia != i.corsia:
                 raise MossaNonValida("si attacca un nemico della stessa pista")
@@ -819,7 +725,7 @@ def _cade(s: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
     if i.carta.passiva.tipo == "fuga" and len(L.mano) < MANO_MAX:
         L.mano.append(originale(i))
     else:
-        L.mazzo.extend(originali(i))  # una fusione che cade: tornano tutte e due
+        L.mazzo.append(originale(i))
     # posto e carta servono alla plancia per lasciare il segno «KO» dove la carta è caduta
     ev.append({"t": "cade", "uid": i.uid, "lato": i.lato, "corsia": i.corsia, "posto": i.posto,
                "carta": i.carta.id})  # fmt: skip
@@ -900,54 +806,6 @@ def _trasforma(s: Stato, i: Istanza, f: Forma2, ev: list[dict[str, Any]]) -> Non
     i.vita_max += aumento
     ev.append({"t": "trasforma", "uid": i.uid, "lato": i.lato, "forma": f.carta.id,
                "nome": f.carta.forma, "n": aumento, "vita": i.vita})  # fmt: skip
-
-
-def _fondi(s: Stato, i: Istanza, b: Istanza, f: Fusione2, ev: list[dict[str, Any]]) -> None:
-    """`i` e `b` diventano la carta della fusione, nel posto di `i`. La Vita è la somma di quella
-    rimasta: i danni restano. Chi si è fuso non si risveglia più."""
-    lato = i.lato
-    s.usate[lato].update((i.carta.id, b.carta.id, f.carta.id))
-    s.campo[b.corsia][lato][b.posto] = None
-    i.fusa, i.fusa_mosse = (i.carta, b.carta), (i.mossa_usata, b.mossa_usata)
-    i.carta = f.carta
-    i.vita += b.vita
-    i.vita_max += b.vita_max
-    i.mossa_usata = False
-    i.fusa_fino = s.turno + s.regole.fusione - 1
-    ev.append({"t": "fusione", "uid": i.uid, "con": b.uid, "lato": lato, "corsia": i.corsia,
-               "carta": f.carta.id, "nome": f.carta.nome, "vita": i.vita,
-               "vita_max": i.vita_max, "fino": i.fusa_fino})  # fmt: skip
-
-
-def _scissione(s: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
-    """La fusione finisce: tornano le due carte, con la Vita rimasta divisa a metà. La seconda
-    va nel posto libero più vicino della pista; se non c'è, in mano (o in fondo al mazzo)."""
-    assert i.fusa is not None
-    a, b = i.fusa
-    va, vb = min(a.pv, max(1, (i.vita + 1) // 2)), min(b.pv, max(1, i.vita // 2))
-    nome_fusa = i.carta.nome
-    i.carta, i.fusa, i.fusa_fino = a, None, 0
-    i.vita, i.vita_max, i.mossa_usata = va, a.pv, i.fusa_mosse[0]
-    e: dict[str, Any] = {"t": "scissione", "uid": i.uid, "lato": i.lato, "corsia": i.corsia,
-                         "carta": a.id, "vita": va, "vita_max": a.pv, "altra": b.id,
-                         "nome": nome_fusa}  # fmt: skip
-    liberi = [p for p in range(POSTI) if s.campo[i.corsia][i.lato][p] is None]
-    L = s.lati[i.lato]
-    if liberi:
-        posto = min(liberi, key=lambda p: (abs(p - i.posto), p))
-        j = Istanza(s.prossimo_uid, b, i.lato, i.corsia, posto, vb, b.pv, s.turno,
-                    mossa_usata=i.fusa_mosse[1])  # fmt: skip
-        s.prossimo_uid += 1
-        s.campo[i.corsia][i.lato][posto] = j
-        e |= {"dove": "campo", "uid_altra": j.uid, "posto": posto, "vita_altra": vb,
-              "vita_max_altra": b.pv}  # fmt: skip
-    elif len(L.mano) < MANO_MAX:
-        L.mano.append(b)
-        e |= {"dove": "mano"}
-    else:
-        L.mazzo.append(b)
-        e |= {"dove": "mazzo"}
-    ev.append(e)
 
 
 def _abilita(s: Stato, i: Istanza, o: Ordine, ev: list[dict[str, Any]]) -> None:
@@ -1038,14 +896,11 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             s.trappole_usate[lato].add(tr.tipo)
             ev.append({"t": "trappola", "lato": lato, "corsia": tr.corsia, "tipo": tr.tipo})
 
-    # 1. trasformazioni e fusioni
+    # 1. trasformazioni
     for lato in ordine_lati:
         for o in piani[lato].ordini:
             if o.tipo == "trasforma" and (i := trova(s, o.uid)) and (f := forma_di(s, i)):
                 _trasforma(s, i, f, ev)
-            elif o.tipo == "fondi" and (i := trova(s, o.uid)) and (b := trova(s, o.bersaglio)):
-                if motivo_fusione(s, i, b) is None and (fu := fusione_di(s, i, b)):
-                    _fondi(s, i, b, fu, ev)
 
     # 2. movimenti: ritirata, sposta, balzo
     ferme: set[int] = set()  # chi si sposta non colpisce (salvo «fulmineo» e «balzo»)
@@ -1058,8 +913,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             if o.tipo == "ritirata":
                 s.campo[i.corsia][lato][i.posto] = None
                 L = s.lati[lato]
-                for torna in originali(i):
-                    (L.mano if len(L.mano) < MANO_MAX else L.mazzo).append(torna)
+                (L.mano if len(L.mano) < MANO_MAX else L.mazzo).append(originale(i))
                 L.bonus += 1
                 ev.append({"t": "ritirata", "uid": i.uid, "lato": lato})
             elif o.tipo == "sposta" or balzo:
@@ -1250,9 +1104,6 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 if len(L.mano) < 3 and L.mazzo:
                     L.mano.append(L.mazzo.pop(0))
     _morti(s, ev)
-    for i in carte_in_campo(s):
-        if i.fusa is not None and i.fusa_fino <= s.turno:
-            _scissione(s, i, ev)
 
     # 7. basi cadute, rimonta, fine partita
     for lato in (0, 1):

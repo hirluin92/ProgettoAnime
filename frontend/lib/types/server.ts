@@ -374,7 +374,6 @@ export type TestoAttiva = string;
 export type CostoAttiva = number;
 export type BersaglioAttiva = "nemico" | "nemico_ovunque" | "alleato" | "posto" | "nessuno";
 export type ImmagineUrl2 = string | null;
-export type Immagini = string[];
 export type Rating2 = number;
 export type Forma4 = string | null;
 export type SegnoPassiva = ("att" | "dif") | null;
@@ -416,11 +415,6 @@ export type TestoAttivaNuove = string | null;
 export type Trasformata = boolean;
 export type FormaMotivo = string | null;
 export type MossaUsata = boolean;
-export type Con = number;
-export type Nome14 = string;
-export type Turni1 = number;
-export type Motivo = string | null;
-export type FusaFino = number | null;
 export type Posti = (IstanzaView1 | null)[][];
 export type Corsie3 = CorsiaView[];
 export type Finita2 = boolean;
@@ -1057,7 +1051,6 @@ export interface CartaBasiView {
   costo_attiva: CostoAttiva;
   bersaglio_attiva: BersaglioAttiva;
   immagine_url: ImmagineUrl2;
-  immagini: Immagini;
   rating: Rating2;
   forma: Forma4;
   segno_passiva: SegnoPassiva;
@@ -1088,8 +1081,6 @@ export interface IstanzaView1 {
   trasformata: Trasformata;
   forma_motivo: FormaMotivo;
   mossa_usata: MossaUsata;
-  fusione: FusioneView | null;
-  fusa_fino: FusaFino;
 }
 /**
  * Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati».
@@ -1112,13 +1103,6 @@ export interface FormaView {
   dif_nuove: DifNuove;
   vita_nuove: VitaNuove;
   testo_attiva_nuove: TestoAttivaNuove;
-}
-export interface FusioneView {
-  con: Con;
-  nome: Nome14;
-  carta: CartaBasiView;
-  turni: Turni1;
-  motivo: Motivo;
 }
 /**
  * Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).

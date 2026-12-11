@@ -32,7 +32,6 @@ import {
   ORO,
   PulsanteForma,
   RIVALE,
-  DueMeta,
   SegnoForma,
   Racconto,
   TU,
@@ -46,7 +45,6 @@ import {
 import {
   IconaAbilita,
   IconaForma,
-  IconaFusione,
   IconaOrdine,
   SchedeTrappole,
   ManoCoperta,
@@ -111,8 +109,6 @@ interface PostoProps {
   rivale?: boolean;
   /** la carta si è appena trasformata: lampo dorato */
   lampo?: boolean;
-  /** turno di adesso: per dire quanti turni restano a una fusione */
-  turno?: number;
   /** turno a fasi: chi colpisce, chi è colpito o curato, e il numero che compare */
   colpo?: "attacca" | "colpito" | "curato";
   segno?: string;
@@ -189,7 +185,6 @@ function Posto3D({
   caduta,
   passo,
   previsto,
-  turno,
   testId,
   onClick,
 }: PostoProps) {
@@ -235,9 +230,6 @@ function Posto3D({
           className="absolute inset-0 size-full rounded-[3px] object-cover object-[50%_30%]"
         />
       )}
-      {carta && !carta.immagine_url && (
-        <DueMeta immagini={carta.immagini} className="rounded-[3px]" />
-      )}
       {carta && !ko && (
         <span className="num absolute right-0 top-0 rounded-bl-[5px] bg-[#101d26f2] px-1 py-0.5 text-[calc(var(--u,30px)*0.5)] leading-none text-[#fff8db]">
           {vitaVista}
@@ -261,14 +253,7 @@ function Posto3D({
       )}
       {carta && !ko && previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
-      {ist && (
-        <SegnoForma
-          uid={ist.uid}
-          trasformata={ist.trasformata}
-          fusione={ist.fusione}
-          restano={ist.fusa_fino != null && turno != null ? ist.fusa_fino - turno + 1 : null}
-        />
-      )}
+      {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
       <EffettiColpo colpo={colpo} segno={segno} conto={conto} ko={ko} passo={passo} />
       {etichetta && (
@@ -535,10 +520,6 @@ export default function BasiBoard({
       (o) => (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia === c && o.posto === p,
     );
 
-  /** la fusione ordinata all'altra carta della coppia (questa non ha un ordine suo) */
-  const fusioneCon = (uid: number) =>
-    piano.ordini.find((o) => o.tipo === "fondi" && o.bersaglio === uid);
-
   const aggiungiOrdine = (o: PianoBasi["ordini"][number]) => {
     setPiano((p) => ({ ...p, ordini: [...p.ordini, o] }));
     setSel(null);
@@ -578,14 +559,8 @@ export default function BasiBoard({
       return;
     }
     if (ist) {
-      if (ordineDi(ist.uid) || fusioneCon(ist.uid)) {
-        // toccare una delle due carte che si fondono toglie la fusione
-        setPiano((x) => ({
-          ...x,
-          ordini: x.ordini.filter(
-            (o) => o.uid !== ist.uid && !(o.tipo === "fondi" && o.bersaglio === ist.uid),
-          ),
-        }));
+      if (ordineDi(ist.uid)) {
+        setPiano((x) => ({ ...x, ordini: x.ordini.filter((o) => o.uid !== ist.uid) }));
         setSel(null);
         return;
       }
@@ -618,16 +593,13 @@ export default function BasiBoard({
   };
 
   const scegliOrdine = (uid: number, tipo: TipoOrdine) => {
-    const con = tipo === "fondi" ? trovaIstanza(stato, uid)?.fusione?.con : undefined;
-    if (con != null) aggiungiOrdine({ tipo, uid, bersaglio: con });
-    else if (conBersaglio(tipo, trovaIstanza(stato, uid)?.carta))
-      setSel({ k: "ordine", uid, tipo });
+    if (conBersaglio(tipo, trovaIstanza(stato, uid)?.carta)) setSel({ k: "ordine", uid, tipo });
     else aggiungiOrdine({ tipo, uid });
   };
 
   const etichettaOrdine = (uid: number) => {
     const o = ordineDi(uid);
-    if (!o) return fusioneCon(uid) ? B.ordini.fondi : null;
+    if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
     const nomeOrdine =
       o.tipo === "abilita"
@@ -662,9 +634,7 @@ export default function BasiBoard({
   const selCampo = sel?.k === "campo" ? trovaIstanza(stato, sel.uid) : null;
   const selRivale = sel?.k === "rivale" ? trovaIstanza(stato, sel.uid) : null;
   // le carte che si sono appena trasformate (lampo dorato sull'arena)
-  const trasformate = new Set(
-    eventi.filter((e) => e.t === "trasforma" || e.t === "fusione").map((e) => Number(e.uid)),
-  );
+  const trasformate = new Set(eventi.filter((e) => e.t === "trasforma").map((e) => Number(e.uid)));
   const assedio = stato.turno >= stato.assedio_dal;
   /** la mia trappola in una pista: quella già coperta, o quella che sto piazzando adesso */
   const trappolaMia = (c: number): string | undefined => {
@@ -696,7 +666,6 @@ export default function BasiBoard({
             lato: 1,
           }),
         lampo: !!ist && trasformate.has(ist.uid),
-        turno: stato.turno,
         onClick: () => toccaSuo(c, p, ist),
       };
     const nuova = nuovaIn(c, p);
@@ -725,7 +694,6 @@ export default function BasiBoard({
       attenuato: !!via,
       bersaglio: !!valido,
       lampo: !!ist && trasformate.has(ist.uid),
-      turno: stato.turno,
       onClick: () => toccaMio(c, p, ist),
     };
   };
@@ -1262,17 +1230,6 @@ export default function BasiBoard({
                     />
                   </div>
                 )}
-                {selCampo.fusione && (
-                  <div className="flex w-full max-w-[16.5rem] md:max-w-xl">
-                    <IconaFusione
-                      fusione={selCampo.fusione}
-                      motivo={motivoOrdine(stato, piano, selCampo.uid, "fondi")}
-                      max={stato.ordini_max}
-                      onClick={() => scegliOrdine(selCampo.uid, "fondi")}
-                      onSpiega={spiega}
-                    />
-                  </div>
-                )}
                 {selCampo.carta.attiva && (
                   <div className="flex w-full max-w-[16.5rem] md:max-w-xl">
                     <IconaAbilita
@@ -1526,7 +1483,6 @@ function Posto({
   caduta,
   passo,
   previsto,
-  turno,
   testId,
   onClick,
 }: PostoProps) {
@@ -1550,7 +1506,7 @@ function Posto({
           nome={c.nome}
           anime={c.anime}
           rating={c.rating}
-          immagine={c.immagine_url ?? c.immagini?.[0]}
+          immagine={c.immagine_url}
           potenza={caduta.vita ?? 0}
           base={c.vita}
           misura="mini"
@@ -1589,14 +1545,7 @@ function Posto({
           {etichetta}
         </span>
       )}
-      {ist && (
-        <SegnoForma
-          uid={ist.uid}
-          trasformata={ist.trasformata}
-          fusione={ist.fusione}
-          restano={ist.fusa_fino != null && turno != null ? ist.fusa_fino - turno + 1 : null}
-        />
-      )}
+      {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
       <EffettiColpo colpo={colpo} segno={segno} conto={conto} passo={passo} />
       {previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
@@ -1605,7 +1554,7 @@ function Posto({
         nome={carta.nome}
         anime={carta.anime}
         rating={carta.rating}
-        immagine={carta.immagine_url ?? carta.immagini?.[0]}
+        immagine={carta.immagine_url}
         potenza={ist ? ist.vita : carta.vita}
         base={ist ? ist.vita_max : carta.vita}
         misura="mini"

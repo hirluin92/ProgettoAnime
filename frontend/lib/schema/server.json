@@ -474,14 +474,6 @@
           ],
           "title": "Immagine Url"
         },
-        "immagini": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "title": "Immagini",
-          "type": "array"
-        },
         "rating": {
           "title": "Rating",
           "type": "integer"
@@ -527,7 +519,6 @@
         "costo_attiva",
         "bersaglio_attiva",
         "immagine_url",
-        "immagini",
         "rating",
         "forma",
         "segno_passiva"
@@ -1234,40 +1225,6 @@
         "testo_attiva_nuove"
       ],
       "title": "FormaView",
-      "type": "object"
-    },
-    "FusioneView": {
-      "properties": {
-        "con": {
-          "title": "Con",
-          "type": "integer"
-        },
-        "nome": {
-          "title": "Nome",
-          "type": "string"
-        },
-        "carta": {
-          "$ref": "#/$defs/CartaBasiView"
-        },
-        "turni": {
-          "title": "Turni",
-          "type": "integer"
-        },
-        "motivo": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Motivo"
-        }
-      },
-      "required": ["con", "nome", "carta", "turni", "motivo"],
-      "title": "FusioneView",
       "type": "object"
     },
     "Joined": {
@@ -3556,29 +3513,6 @@
           "default": false,
           "title": "Mossa Usata",
           "type": "boolean"
-        },
-        "fusione": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FusioneView"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "fusa_fino": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Fusa Fino"
         }
       },
       "required": [
@@ -3592,9 +3526,7 @@
         "forma",
         "trasformata",
         "forma_motivo",
-        "mossa_usata",
-        "fusione",
-        "fusa_fino"
+        "mossa_usata"
       ],
       "title": "IstanzaView",
       "type": "object"

@@ -7,14 +7,7 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 import it from "@/i18n/it.json";
-import type {
-  CartaBasi,
-  FormaBasi,
-  FusioneBasi,
-  MotivoOrdine,
-  RigaRacconto,
-  TipoOrdine,
-} from "@/lib/basi";
+import type { CartaBasi, FormaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
 import { useRegoleNuove } from "./regole";
 
 const B = it.basi;
@@ -43,7 +36,6 @@ const TRATTI: Record<string, string> = {
   schiera: "M10 3v14M3 10h14",
   fine: "M5 17V3m0 1h9l-2 3 2 3H5",
   trasforma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
-  fondi: "M3 4.5 8 10l-5 5.5M17 4.5 12 10l5 5.5M8 10h4",
   trappola: "M5 2.5h10v15H5zM10 6.5 12.5 10 10 13.5 7.5 10z",
   annuncia:
     "M10 4.5c-4 0-6.8 3.4-7.5 5.5.7 2.1 3.5 5.5 7.5 5.5s6.8-3.4 7.5-5.5c-.7-2.1-3.5-5.5-7.5-5.5zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
@@ -539,7 +531,6 @@ export function SchedaCarta({
             className="absolute inset-0 size-full object-cover object-[50%_30%]"
           />
         )}
-        {!carta.immagine_url && <DueMeta immagini={carta.immagini} />}
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
@@ -742,65 +733,8 @@ export function PulsanteForma({
   );
 }
 
-/** Il ritratto di una fusione: le due carte fianco a fianco, metà e metà. */
-export function DueMeta({ immagini, className = "" }: { immagini?: string[]; className?: string }) {
-  if (!immagini || immagini.length < 2) return null;
-  return (
-    <span className={`absolute inset-0 flex overflow-hidden ${className}`} aria-hidden="true">
-      {immagini.slice(0, 2).map((u) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={u} src={u} alt="" className="h-full w-1/2 object-cover object-[50%_25%]" />
-      ))}
-    </span>
-  );
-}
-
-/** Il segno sulla carta in campo: la forma presa (oro, vista da entrambi), oppure la fusione —
- * pronta, in arrivo o in corso con i turni che le restano. */
-export function SegnoForma({
-  trasformata,
-  uid,
-  fusione,
-  restano,
-}: {
-  trasformata?: boolean;
-  uid: number;
-  fusione?: FusioneBasi | null;
-  /** è una fusione: quanti turni resta ancora, questo compreso */
-  restano?: number | null;
-}) {
-  if (restano != null || fusione) {
-    const F = U.fusione;
-    const pronta = !!fusione && !fusione.motivo;
-    return (
-      <span
-        className={`pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-[3px] px-1 py-px text-[0.6rem] font-black leading-none ${
-          restano != null || pronta
-            ? "bg-[#b9f6ff] text-[#06222b] shadow-[0_0_10px_#7fe9ff]"
-            : "bg-[#1a2f38] text-[#b9f6ff]"
-        }`}
-        title={
-          restano != null
-            ? fmt(F.fusaTitolo, { n: restano })
-            : pronta
-              ? `${F.segno}: ${fusione.nome}`
-              : F.segnoPresto
-        }
-        data-testid={restano != null ? `basi-fusa-${uid}` : `basi-fusione-${uid}`}
-        data-pronta={pronta ? "" : undefined}
-      >
-        <Icona nome="fondi" className="size-3" />
-        {restano != null ? (
-          <>
-            <span className="hidden md:inline">{F.fusaLunga}</span>
-            {restano}
-          </>
-        ) : (
-          <span className="hidden md:inline">{pronta ? F.segno : F.segnoPresto}</span>
-        )}
-      </span>
-    );
-  }
+/** Il segno sulla carta in campo: la forma presa (oro, vista da entrambi). */
+export function SegnoForma({ trasformata, uid }: { trasformata?: boolean; uid: number }) {
   if (!trasformata) return null;
   return (
     <span

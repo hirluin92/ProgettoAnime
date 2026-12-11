@@ -143,8 +143,7 @@ export type Posto = number;
  * @maxItems 2
  */
 export type Ordini = [] | [OrdineIn] | [OrdineIn, OrdineIn];
-export type Tipo2 =
-  "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma" | "fondi";
+export type Tipo2 = "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma";
 export type Uid = number;
 export type Bersaglio = number | null;
 export type Corsia2 = number | null;

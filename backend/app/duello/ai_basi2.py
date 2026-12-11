@@ -42,8 +42,6 @@ from app.duello.basi2 import (
 PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
 PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
 PESO_TORNEO = 1.5  # piste nuove: quanto vale, schierando, l'energia in più del Torneo
-PESO_COMPAGNO = 4.0  # schierando: stare nella pista della carta con cui ci si può fondere
-PESO_FUSA = 5.0  # quanto vale in più una fusione in campo (ha un corpo solo, ma è l'asso)
 PESO_CAMPIONE = 3  # col Risveglio: di quanti costi il campione passa avanti quando si schiera
 
 
@@ -63,22 +61,7 @@ def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> fl
         pv=c.pv + (B.PALESTRA if p == "palestra" else 0),
     )
     torneo = PESO_TORNEO if p == "torneo" and corsia not in s.torneo[lato] else 0.0
-    return (
-        _valore_base(s, lato, li, corsia, posto) + torneo + _vicino_al_compagno(s, lato, c, corsia)
-    )
-
-
-def _vicino_al_compagno(s: Stato, lato: int, c: Carta2, corsia: int) -> float:
-    """Quanto vale schierare `c` nella pista dove sta la carta con cui può ancora fondersi."""
-    if not s.regole.fusione or c.id in s.usate[lato]:
-        return 0.0
-    for f in B.FUSIONI:
-        if c.id in (f.a, f.b) and f.carta.id not in s.usate[lato]:
-            altra = f.b if c.id == f.a else f.a
-            for x in s.campo[corsia][lato]:
-                if x is not None and x.base is None and x.fusa is None and x.carta.id == altra:
-                    return PESO_COMPAGNO
-    return 0.0
+    return _valore_base(s, lato, li, corsia, posto) + torneo
 
 
 def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
@@ -165,9 +148,6 @@ def candidati(s: Stato, lato: int) -> list[Ordine]:
     for i in mie:
         if forma_di(s, i) and motivo_forma(s, i) is None and forma_di(s, i).supplemento <= en:  # type: ignore[union-attr]
             out.append(Ordine("trasforma", i.uid))
-        cf = B.compagno_di_fusione(s, i)
-        if cf is not None and i.uid < cf[0].uid and B.motivo_fusione(s, i, cf[0]) is None:
-            out.append(Ordine("fondi", i.uid, cf[0].uid))
         a = i.carta.attiva
         if a.tipo != "-" and a.costo <= en and not (s.regole.mossa_una and i.mossa_usata):
             if a.tipo in SU_NEMICO:
@@ -209,8 +189,6 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
         v = 0.0
         if o.tipo == "trasforma":
             v = 6.0
-        elif o.tipo == "fondi":  # non all'ultimo turno: la fusione vuole tempo per colpire
-            v = 7.0 if s.turno < s.regole.turni_max else 0.0
         elif o.tipo == "abilita":
             if a.tipo in ("colpo", "cecchino", "stordisci", "assorbi", "sacrificio") and b:
                 v = (b.carta.costo * 2 if a.n >= b.vita else a.n * 0.6) - a.costo
@@ -242,10 +220,6 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
             continue
         c = B.costo_ordine(s, o)
         if spesa + c > s.lati[lato].energia:
-            continue
-        if any(x.tipo == "fondi" and o.uid == x.bersaglio for x in scelti):
-            continue  # chi si fonde non riceve altri ordini
-        if o.tipo == "fondi" and any(x.uid == o.bersaglio for x in scelti):
             continue
         scelti.append(o)
         spesa += c
@@ -313,8 +287,6 @@ def valuta(s: Stato, lato: int) -> float:
     for i in carte_in_campo(s):
         segno = 1 if i.lato == lato else -1
         v += segno * (i.vita * 0.7 + i.carta.costo * 0.8 + i.carta.att * 0.4)
-        if i.fusa is not None:
-            v += segno * PESO_FUSA
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
     if not s.finita:
@@ -377,8 +349,6 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
     for a, b in itertools.combinations(primi, 2):
         if a.uid == b.uid:
             continue
-        if "fondi" in (a.tipo, b.tipo) and {a.uid, a.bersaglio} & {b.uid, b.bersaglio}:
-            continue  # chi si fonde non riceve altri ordini
         p = piano((a, b))
         v = _prova(s, lato, p, suoi)
         if v > valore:

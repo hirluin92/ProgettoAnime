@@ -383,31 +383,7 @@ describe("Duello a basi: capire il turno (milestone 87)", () => {
   });
 });
 
-describe("Duello a basi: fusione e trappole (milestone 93)", () => {
-  const conFusione = (motivo: string | null = null): StatoBasi => {
-    const s = stato();
-    const fusa = carta("fusione", 6, 12);
-    s.corsie[0].posti[0][0]!.fusione = { con: 2, nome: "FUSA", carta: fusa, turni: 3, motivo };
-    s.corsie[0].posti[0][1]!.fusione = { con: 1, nome: "FUSA", carta: fusa, turni: 3, motivo };
-    return s;
-  };
-
-  test("la fusione si ordina quando è pronta e occupa tutte e due le carte", () => {
-    const s = conFusione();
-    expect(ordinePossibile(s, PIANO_VUOTO, 1, "fondi")).toBe(true);
-    expect(ordinePossibile(stato(), PIANO_VUOTO, 1, "fondi")).toBe(false);
-    const presto = conFusione("devono essere in campo insieme da un turno");
-    expect(motivoOrdine(presto, PIANO_VUOTO, 1, "fondi")).toBe("fusionePresto");
-    // la compagna ha già un ordine: niente fusione
-    const occupata = { ...PIANO_VUOTO, ordini: [{ tipo: "ritirata" as const, uid: 2 }] };
-    expect(motivoOrdine(s, occupata, 1, "fondi")).toBe("compagnoOrdinato");
-    // ordinata la fusione, l'altra carta non riceve più ordini
-    const fusa = { ...PIANO_VUOTO, ordini: [{ tipo: "fondi" as const, uid: 1, bersaglio: 2 }] };
-    expect(ordinePossibile(s, fusa, 2, "ritirata")).toBe(false);
-    expect(motivoOrdine(s, fusa, 2, "ritirata")).toBe("giaOrdinata");
-    expect(energiaRimasta(s, fusa)).toBe(3); // la fusione è gratis
-  });
-
+describe("Duello a basi: trappole coperte (milestone 93)", () => {
   test("le trappole costano energia, una volta a partita e una per pista", () => {
     const s = stato();
     const t = (tipo: string, costo: number, usata = false) => ({
@@ -430,42 +406,19 @@ describe("Duello a basi: fusione e trappole (milestone 93)", () => {
     expect(motivoTrappola(s, p, "finta", 1)).toBeNull();
   });
 
-  test("il racconto dice fusione, divisione e trappole senza svelare quella del rivale", () => {
+  test("il racconto dice le trappole senza svelare quella del rivale", () => {
     const s = stato();
     const righe = racconto(s, [
       { t: "trappola", lato: 0, corsia: 1, tipo: "muro" },
       { t: "trappola", lato: 1, corsia: 2 },
-      { t: "fusione", uid: 1, con: 2, lato: 0, corsia: 0, nome: "Gotenks", vita: 9 },
       { t: "scatta", lato: 1, corsia: 0, tipo: "imboscata", uid: 1 },
       { t: "scatta", lato: 0, corsia: 1, tipo: "muro" },
-      {
-        t: "scissione",
-        uid: 1,
-        lato: 0,
-        corsia: 0,
-        nome: "Gotenks",
-        dove: "campo",
-        uid_altra: 7,
-        carta_view: carta("goten"),
-        altra_view: carta("trunks"),
-      },
     ]);
     expect(righe).toEqual([
       "Metti una trappola coperta in pista 2: Muro.",
       "Il rivale mette una carta coperta in pista 3.",
-      "Fusione tua: nasce Gotenks, con 9 di Vita!",
-      "Scatta la trappola del rivale in pista 1: Imboscata! Gotenks ci cade dentro.",
+      "Scatta la trappola del rivale in pista 1: Imboscata! MIA ci cade dentro.",
       "Scatta la tua trappola in pista 2: Muro! Il colpo alla base è annullato.",
-      "Gotenks si divide: tornano GOTEN e TRUNKS.",
     ]);
-    // la fusione entra nei passi del turno con la sua Vita
-    const prima = stato();
-    const dopo = { ...stato(), turno: 3 };
-    const { passi } = passiTurno(prima, dopo, [
-      { t: "fusione", uid: 1, con: 2, lato: 0, corsia: 0, nome: "Gotenks", vita: 9 },
-      { t: "colpo", uid: 3, bersaglio: 1, n: 2 },
-      { t: "danno", uid: 1, n: 2, vita: 7, fonte: "colpo" },
-    ]);
-    expect(passi[0].vita[1]).toBe(7);
   });
 });

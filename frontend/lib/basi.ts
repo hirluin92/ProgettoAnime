@@ -23,8 +23,6 @@ export interface CartaBasi {
   costo_attiva: number;
   bersaglio_attiva: BersaglioAttiva;
   immagine_url: string | null;
-  /** una fusione: i ritratti delle due carte, da affiancare */
-  immagini?: string[];
   rating: number;
   forma: string | null;
   /** la passiva cambia i colpi che dà ("att") o che riceve ("dif") oltre i numeri scritti */
@@ -91,20 +89,6 @@ export interface IstanzaBasi {
   forma_motivo?: string | null;
   /** regole nuove: ha già usato la sua mossa */
   mossa_usata?: boolean;
-  /** con chi può fondersi e in cosa (si vede anche sulle carte del rivale) */
-  fusione?: FusioneBasi | null;
-  /** è una fusione: l'ultimo turno in cui resta fusa */
-  fusa_fino?: number | null;
-}
-
-export interface FusioneBasi {
-  /** uid della compagna, nella stessa pista */
-  con: number;
-  nome: string;
-  carta: CartaBasi;
-  turni: number;
-  /** perché non ancora (null = pronta) */
-  motivo?: string | null;
 }
 
 export interface TrappolaBasi {
@@ -165,8 +149,7 @@ export interface StatoBasi {
 
 export type EventoBasi = Record<string, unknown> & { t: string };
 
-export type TipoOrdine =
-  "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma" | "fondi";
+export type TipoOrdine = "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma";
 /** gli ordini di base, uguali per tutte le carte (abilità e forma hanno un pulsante a parte) */
 export const TIPI_ORDINE: TipoOrdine[] = ["attacca", "difendi", "sposta", "ritirata"];
 export const ORDINI_FORMA: TipoOrdine[] = ["trasforma"];
@@ -393,9 +376,7 @@ export type MotivoOrdine =
   | "mossaUsata"
   | "risveglio"
   | "energia"
-  | "inutile"
-  | "fusionePresto"
-  | "compagnoOrdinato";
+  | "inutile";
 
 export function motivoOrdine(
   stato: StatoBasi,
@@ -405,7 +386,6 @@ export function motivoOrdine(
 ): MotivoOrdine | null {
   if (ordinePossibile(stato, piano, uid, tipo)) return null;
   if (piano.ordini.some((o) => o.uid === uid)) return "giaOrdinata";
-  if (piano.ordini.some((o) => o.tipo === "fondi" && o.bersaglio === uid)) return "giaOrdinata";
   if (piano.ordini.length >= stato.ordini_max) return "finiti";
   const ist = trovaIstanza(stato, uid);
   switch (tipo) {
@@ -416,8 +396,6 @@ export function motivoOrdine(
     }
     case "difendi":
       return "nessunAlleato";
-    case "fondi":
-      return ist?.fusione?.motivo ? "fusionePresto" : "compagnoOrdinato";
     case "trasforma":
       if (stato.risveglio) return "risveglio";
       if (ist?.forma && stato.turno - ist.entrata < ist.forma.attesa) return "presto";
@@ -460,8 +438,6 @@ export function ordinePossibile(
   const ist = trovaIstanza(stato, uid);
   if (!d || !ist || d.lato !== 0) return false;
   if (piano.ordini.some((o) => o.uid === uid)) return false;
-  // chi sta per fondersi con un'altra carta non riceve altri ordini
-  if (piano.ordini.some((o) => o.tipo === "fondi" && o.bersaglio === uid)) return false;
   if (piano.ordini.length >= stato.ordini_max) return false;
   const posti = stato.corsie[d.corsia].posti;
   const alleati = posti[0].filter((x) => x && x.uid !== uid).length;
@@ -477,10 +453,6 @@ export function ordinePossibile(
       return true;
     case "trasforma":
       return formaPossibile(stato, piano, ist);
-    case "fondi": {
-      const f = ist.fusione;
-      return !!f && !f.motivo && !piano.ordini.some((o) => o.uid === f.con);
-    }
     case "abilita": {
       const c = ist.carta;
       if (!c.attiva || c.costo_attiva > energiaRimasta(stato, piano)) return false;
@@ -545,13 +517,6 @@ export function nomiCarte(stato: StatoBasi, eventi: EventoBasi[]): Record<number
     if (e.t === "schiera" && e.carta_view) nomi[e.uid as number] = (e.carta_view as CartaBasi).nome;
   for (const c of stato.corsie)
     for (const l of c.posti) for (const x of l) if (x) nomi[x.uid] = x.carta.nome;
-  // una fusione finita in questo turno: nel racconto del turno ha ancora il suo nome
-  for (const e of eventi)
-    if (e.t === "scissione") {
-      nomi[e.uid as number] = String(e.nome ?? "");
-      if (e.uid_altra != null && e.altra_view)
-        nomi[e.uid_altra as number] = (e.altra_view as CartaBasi).nome;
-    }
   return nomi;
 }
 
@@ -762,22 +727,6 @@ export function raccontoRicco(
           Number(e.lato),
         );
         break;
-      case "fusione":
-        r(
-          "forma",
-          fmt(E.fusione, { nome: String(e.nome ?? ""), vita: Number(e.vita), di: di(e.lato) }),
-          Number(e.lato),
-        );
-        break;
-      case "scissione": {
-        const due = {
-          nome: String(e.nome ?? ""),
-          a: (e.carta_view as CartaBasi | undefined)?.nome ?? "",
-          b: (e.altra_view as CartaBasi | undefined)?.nome ?? "",
-        };
-        r("forma", fmt(e.dove === "campo" ? E.scissione : E.scissioneMano, due), Number(e.lato));
-        break;
-      }
       case "trappola":
         r(
           "trappola",
@@ -919,7 +868,7 @@ export function passiTurno(
   for (const e of eventi) {
     const uid = Number(e.uid);
     // prima dei colpi: le carte entrano, si spostano, si trasformano (la plancia le mostra già)
-    if (e.t === "schiera" || e.t === "trasforma" || e.t === "fusione") {
+    if (e.t === "schiera" || e.t === "trasforma") {
       vita[uid] = Number(e.vita);
       continue;
     }

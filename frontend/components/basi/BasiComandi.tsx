@@ -9,7 +9,6 @@ import it from "@/i18n/it.json";
 import type {
   CartaBasi,
   FormaBasi,
-  FusioneBasi,
   MotivoOrdine,
   PianoBasi,
   StatoBasi,
@@ -311,70 +310,6 @@ export function PannelloArena({
       </div>
       <div className="min-h-0 overflow-y-auto pr-1">{children}</div>
     </div>
-  );
-}
-
-/** L'ordine «Fusione»: la carta che nasce, i suoi numeri e quanto dura. Azzurro, non oro: il
- * Risveglio resta un'altra cosa. */
-export function IconaFusione({
-  fusione,
-  motivo,
-  max,
-  onClick,
-  onSpiega,
-}: {
-  fusione: FusioneBasi;
-  motivo: MotivoOrdine | null;
-  max: number;
-  onClick: () => void;
-  onSpiega: (testo: string) => void;
-}) {
-  const F = U.fusione;
-  const c = fusione.carta;
-  const spenta = motivo !== null;
-  const testo = spenta
-    ? spiegazione("fondi", motivo, max)
-    : fmt(F.spiega, { mossa: c.attiva, testo: c.testo_attiva, n: fusione.turni });
-  return (
-    <button
-      type="button"
-      className={`pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border-2 px-1.5 py-1 text-left text-[0.62rem] font-black leading-tight shadow-[0_3px_8px_#000b] transition active:translate-y-px md:text-xs ${
-        spenta
-          ? "border-[#ffffff1f] bg-[#0b151bf0] text-[#8b9792] opacity-80"
-          : "border-[#7fe9ff] bg-[linear-gradient(120deg,#0b3a47,#06161c)] text-[#fff3d4]"
-      }`}
-      aria-disabled={spenta}
-      aria-label={`${B.ordini.fondi}: ${fusione.nome}. ${testo}`}
-      title={testo}
-      data-testid="basi-ordine-fondi"
-      onClick={() => (spenta ? onSpiega(testo) : onClick())}
-    >
-      <span
-        className="grid size-10 shrink-0 place-items-center rounded-full border-2 md:size-12"
-        style={{
-          borderColor: spenta ? "#5b6461" : "#7fe9ff",
-          color: spenta ? "#8b9792" : "#b9f6ff",
-        }}
-      >
-        <Icona nome="fondi" className="size-5" />
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-[0.75rem] md:text-sm">
-          {fmt(F.pronta, { nome: fusione.nome })}
-        </span>
-        <span className="mt-0.5 flex flex-wrap gap-1">
-          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#b9f6ff]">{F.gratis}</span>
-          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#ffd21f]">
-            {fmt(F.turni, { n: fusione.turni })}
-          </span>
-          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#e8e2cf]">
-            {fmt(F.numeri, { att: c.att, dif: c.dif })}
-          </span>
-          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#a3f4db]">{F.vita}</span>
-        </span>
-        {spenta && <span className="block text-[#ff9a8a]">{testo}</span>}
-      </span>
-    </button>
   );
 }
 

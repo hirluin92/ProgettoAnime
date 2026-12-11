@@ -384,7 +384,7 @@
     "OrdineIn": {
       "properties": {
         "tipo": {
-          "enum": ["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma", "fondi"],
+          "enum": ["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma"],
           "title": "Tipo",
           "type": "string"
         },

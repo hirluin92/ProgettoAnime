@@ -47,8 +47,6 @@ class CartaBasiView(Model):
     costo_attiva: int
     bersaglio_attiva: BersaglioAttiva
     immagine_url: str | None
-    # una fusione non ha un ritratto suo: la plancia affianca quelli delle due carte
-    immagini: list[str] = []
     rating: int
     forma: str | None
     # la passiva cambia i colpi che dà ("att") o quelli che riceve ("dif") in un modo che i numeri
@@ -87,14 +85,6 @@ class CampioneView(Model):
     forme: list[FormaView]
 
 
-class FusioneView(Model):
-    con: int  # uid della compagna, nella stessa pista
-    nome: str
-    carta: CartaBasiView  # la carta della fusione (la Vita vera è la somma delle due)
-    turni: int
-    motivo: str | None = None  # perché non ancora (None = pronta)
-
-
 class TrappolaView(Model):
     tipo: str
     nome: str
@@ -116,9 +106,6 @@ class IstanzaView(Model):
     # milestone 90: perché adesso non può prendere la forma (None = può), e se ha già usato la mossa
     forma_motivo: str | None = None
     mossa_usata: bool = False
-    # milestone 93, fusione. Si vede anche sulle carte del rivale: è il segnale «fusione pronta»
-    fusione: FusioneView | None = None  # con chi può fondersi e in cosa
-    fusa_fino: int | None = None  # è una fusione: l'ultimo turno in cui resta fusa
 
 
 class BaseView(Model):
@@ -210,9 +197,6 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
         costo_attiva=c.attiva.costo,
         bersaglio_attiva=_bersaglio(c.attiva),
         immagine_url=immagine_di(c.id),
-        immagini=[
-            u for f in B.FUSIONI if f.carta.id == c.id for x in (f.a, f.b) if (u := immagine_di(x))
-        ],
         rating=cat[0].rating if cat else 0,
         forma=c.forma,
         segno_passiva=_PASSIVE_SUI_COLPI.get(c.passiva.tipo),  # type: ignore[arg-type]
@@ -265,22 +249,7 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
         trasformata=i.base is not None,
         forma_motivo=B.motivo_forma(s, i) if f else None,
         mossa_usata=s.regole.mossa_una and i.mossa_usata,
-        fusione=_vista_fusione(s, i),
-        fusa_fino=i.fusa_fino if i.fusa is not None else None,
     )
-
-
-def _vista_fusione(s: B.Stato, i: B.Istanza) -> FusioneView | None:
-    """Con chi può fondersi `i`: solo finché la fusione è ancora possibile in questa partita."""
-    cf = B.compagno_di_fusione(s, i)
-    if cf is None:
-        return None
-    b, f = cf
-    motivo = B.motivo_fusione(s, i, b)
-    if motivo is not None and not motivo.startswith("devono essere in campo"):
-        return None  # già usata o una delle due si è risvegliata: non è più una possibilità
-    return FusioneView(con=b.uid, nome=f.carta.nome, carta=vista_carta_basi(f.carta),
-                       turni=s.regole.fusione, motivo=motivo)  # fmt: skip
 
 
 def forme_per(carte: list[B.Carta2], scelte: dict[str, str] | None = None) -> dict[str, B.Forma2]:
@@ -362,7 +331,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
-             "abilita", "abilita_persa", "ripara", "turno", "fusione", "scissione", "trappola",
+             "abilita", "abilita_persa", "ripara", "turno", "trappola",
              "scatta")  # fmt: skip
 
 
@@ -381,12 +350,10 @@ def eventi_basi(
             e["iniziativa"] = 0 if e["iniziativa"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
-        if e["t"] in ("schiera", "trasforma", "cade", "fusione", "scissione") and carte is not None:
+        if e["t"] in ("schiera", "trasforma", "cade") and carte is not None:
             cid = e["forma"] if e["t"] == "trasforma" else e["carta"]
             if cid in carte:
                 e["carta_view"] = vista_carta_basi(carte[cid]).model_dump()
-            if e["t"] == "scissione" and e["altra"] in carte:
-                e["altra_view"] = vista_carta_basi(carte[e["altra"]]).model_dump()
         out.append(e)
     return out
 
@@ -400,12 +367,6 @@ def carte_note(s: B.Stato) -> dict[str, B.Carta2]:
             out[c.id] = c
         for f in s.forme[lato].values():
             out[f.carta.id] = f.carta
-        for i in B.carte_in_campo(s, lato):
-            for c in B.originali(i):  # le due carte dentro una fusione
-                out[c.id] = c
-    if s.regole.fusione:
-        for fu in B.FUSIONI:
-            out[fu.carta.id] = fu.carta
     return out
 
 
@@ -498,7 +459,7 @@ class SchieraIn(Model):
 
 
 class OrdineIn(Model):
-    tipo: Literal["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma", "fondi"]
+    tipo: Literal["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma"]
     uid: int
     bersaglio: int | None = None
     corsia: int | None = None
