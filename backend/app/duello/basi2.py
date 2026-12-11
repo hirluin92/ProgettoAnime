@@ -118,6 +118,11 @@ class Regole:
     asso: int = 0
     # milestone 93: si piazzano trappole coperte sulle piste
     trappole: bool = False
+    # milestone 95: chi difende un alleato può parare tutto il colpo (0 danni se la sua Difesa
+    # arriva all'Attacco); in tutti gli altri colpi resta «almeno 1»
+    parata_piena: bool = False
+    # milestone 95: la ritirata rende metà del costo della carta, arrotondata in su (invece di 1)
+    ritirata_meta: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -125,7 +130,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
-    base_semplice=True, piste=True, asso=5, trappole=True,
+    base_semplice=True, piste=True, asso=5, trappole=True, parata_piena=True, ritirata_meta=True,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -307,7 +312,7 @@ def entrata_energia(turno: int, regole: Regole = CLASSICHE) -> int:
 FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
     "attaccante": ((2, 0, 1), (3, 0, 3), (5, 0, 4), (6, 0, 7), (7, 0, 8), (8, 0, 11)),
     "lottatore": ((1, 0, 2), (2, 0, 5), (3, 1, 6), (4, 1, 9), (5, 1, 11), (6, 1, 14)),
-    "tank": ((1, 1, 1), (2, 1, 3), (3, 2, 4), (4, 2, 6), (5, 2, 8), (6, 3, 9)),
+    "tank": ((1, 2, 1), (1, 2, 3), (2, 3, 4), (3, 3, 6), (4, 3, 8), (5, 4, 9)),
     "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
     "supporto": ((1, 0, 3), (1, 0, 7), (2, 1, 8), (3, 1, 11), (4, 1, 13), (5, 1, 16)),
 }
@@ -331,7 +336,7 @@ RISVEGLIO_FORMA: dict[str, tuple[int, int, int]] = {
 RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
     "attaccante": (9, 0, 12),
     "lottatore": (7, 1, 16),
-    "tank": (7, 3, 11),
+    "tank": (6, 4, 11),
     "veloce": (8, 0, 13),
     "supporto": (6, 1, 18),
 }
@@ -611,6 +616,12 @@ def danno_colpo(s: Stato, i: Istanza, b: Istanza) -> int:
 
 def originale(i: Istanza) -> Carta2:
     return i.base or i.carta
+
+
+def resa_ritirata(s: Stato, i: Istanza) -> int:
+    """L'energia che torna al turno dopo a chi ritira la carta: 1, oppure metà del suo costo
+    arrotondata in su (`Regole.ritirata_meta`)."""
+    return (originale(i).costo + 1) // 2 if s.regole.ritirata_meta else 1
 
 
 def forma_di(s: Stato, i: Istanza) -> Forma2 | None:
@@ -933,8 +944,9 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 s.campo[i.corsia][lato][i.posto] = None
                 L = s.lati[lato]
                 (L.mano if len(L.mano) < MANO_MAX else L.mazzo).append(originale(i))
-                L.bonus += 1
-                ev.append({"t": "ritirata", "uid": i.uid, "lato": lato})
+                resa = resa_ritirata(s, i)
+                L.bonus += resa
+                ev.append({"t": "ritirata", "uid": i.uid, "lato": lato, "n": resa})
             elif o.tipo == "sposta" or balzo:
                 assert o.corsia is not None and o.posto is not None
                 s.campo[i.corsia][lato][i.posto] = None
@@ -1017,11 +1029,13 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         if i.vita <= 0:
             continue
         b = _bersaglio(s, i, trova(s, mira.get(i.uid)))
+        minimo = 1  # un colpo fa almeno 1 danno; chi difende un alleato può pararlo tutto
         if b is not None and b.uid in difese:
             d = trova(s, difese[b.uid])
             if d is not None and d.corsia == b.corsia and d.vita > 0:
                 ev.append({"t": "difende", "uid": d.uid, "per": b.uid})
                 b = d
+                minimo = 0 if s.regole.parata_piena else 1
         sua_base = s.lati[altro(i.lato)].basi[i.corsia]
         if b is None:
             if sua_base.caduta:
@@ -1035,7 +1049,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             continue
         a = forza[i.uid]
         dif_b = 0 if i.carta.passiva.tipo == "perfora" else difesa(s, b)
-        pieno = n = max(1, a - dif_b)
+        pieno = n = max(minimo, a - dif_b)
         if b.schiva:
             ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False})
             ev.append({"t": "schiva", "uid": b.uid})
