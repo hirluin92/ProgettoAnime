@@ -5,13 +5,20 @@ dalla CPU e sempre più forti (Vita in più su ogni carta, ogni 4 gradini un bos
 più). Dopo ogni vittoria si sceglie 1 potenziamento su 3 per una propria carta, valido solo per
 la corsa: +Vita, +Attacco o +Difesa. Si perde (o si pareggia) e la corsa finisce; il premio
 (XP e monete) si paga alla fine. Le corse vivono in memoria per 2 ore, come le partite.
+
+Dalla milestone 94 si gioca con le regole del gioco (le «nuove»): i numeri in più si sommano in
+partita, dopo che le carte hanno preso i numeri del loro ruolo. Lì la Vita è più bassa, quindi i
+numeri della Scala sono stati rimisurati (200 partite fra CPU per gradino): con +2 Vita di
+potenziamento, +1 Vita ai rivali ogni 3 gradini e i primi due rivali a −1 Vita, la CPU che ragiona
+vince in media 2 gradini, come con le regole di prima (prima 83-81% ai primi due gradini e
+20-29% ai boss; adesso 83-79% e 16-24%).
 """
 
 import random
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
@@ -19,6 +26,7 @@ from pydantic import Field
 from app.basi_api import (
     BasiState,
     CartaBasiView,
+    carta_del_gioco,
     carte_di,
     crea_partita,
     stato_di,
@@ -36,7 +44,7 @@ MAX_GRADINI = 12
 BOSS_OGNI = 4
 RUN_TTL = 2 * 3600
 # potenziamenti: (tipo, quanto); uno per tipo a ogni vittoria, su carte diverse
-POTENZIAMENTI = (("vita", 3), ("attacco", 1), ("difesa", 1))
+POTENZIAMENTI = (("vita", 2), ("attacco", 1), ("difesa", 1))
 NOMI_TIPO = {"vita": "Vita", "attacco": "Attacco", "difesa": "Difesa"}
 
 
@@ -50,8 +58,9 @@ def livello_cpu(gradino: int) -> str:
 
 
 def vita_rivale(gradino: int) -> int:
-    """Vita in più su ogni carta avversaria: +1 ogni 2 gradini (da 0 a 5)."""
-    return (gradino - 1) // 2
+    """Vita in più su ogni carta avversaria: +1 ogni 3 gradini (da 0 a 3). I primi due rivali,
+    guidati dalla CPU facile, ne hanno 1 in meno: sono i gradini per imparare."""
+    return (gradino - 1) // 3 - (1 if gradino <= 2 else 0)
 
 
 def attacco_rivale(gradino: int) -> int:
@@ -66,16 +75,16 @@ def rivale_di(seed: int, gradino: int) -> str:
     return ordine[(gradino - 1) % len(ordine)]
 
 
-def potenzia(c: B.Carta2, bonus: tuple[int, int, int]) -> B.Carta2:
-    att, dif, pv = bonus
-    if not (att or dif or pv):
-        return c
-    return replace(c, att=c.att + att, dif=c.dif + dif, pv=c.pv + pv)
+def bonus_rivale(seed: int, gradino: int) -> dict[str, tuple[int, int, int]]:
+    """Attacco, Difesa e Vita in più di ogni carta del rivale del gradino. Si sommano in
+    partita, dopo che le carte hanno preso i numeri delle regole del gioco."""
+    b = (attacco_rivale(gradino), 0, vita_rivale(gradino))
+    return {i: b for i in MAZZI_PRONTI_BASI[rivale_di(seed, gradino)][1]} if any(b) else {}
 
 
 def mazzo_rivale(seed: int, gradino: int) -> list[B.Carta2]:
-    b = (attacco_rivale(gradino), 0, vita_rivale(gradino))
-    return [potenzia(c, b) for c in carte_di(MAZZI_PRONTI_BASI[rivale_di(seed, gradino)][1])]
+    """Il mazzo del rivale com'è scritto (i suoi numeri in più sono in `bonus_rivale`)."""
+    return carte_di(MAZZI_PRONTI_BASI[rivale_di(seed, gradino)][1])
 
 
 # ---------- modelli ----------
@@ -142,7 +151,8 @@ def _pulisci() -> None:
 
 
 def mie_carte(c: Corsa) -> list[B.Carta2]:
-    return [potenzia(x, c.bonus.get(x.id, (0, 0, 0))) for x in carte_di(c.mazzo)]
+    """Le mie carte come entrano in partita: i numeri del gioco più i potenziamenti presi."""
+    return [B.potenziata(carta_del_gioco(x), c.bonus.get(x.id)) for x in carte_di(c.mazzo)]
 
 
 def offerte_per(c: Corsa) -> list[tuple[str, str, int]]:
@@ -229,8 +239,9 @@ def gioca(run_id: str) -> BasiState:
         seed = c.seed * 31 + c.gradino
         rivale = rivale_di(c.seed, c.gradino)
         p = crea_partita(
-            seed, mie_carte(c), mazzo_rivale(c.seed, c.gradino), c.forme, livello_cpu(c.gradino),
-            [c.nome_mazzo, rivale], random.Random(f"scala-cpu:{seed}"), scala=run_id,
+            seed, carte_di(c.mazzo), mazzo_rivale(c.seed, c.gradino), c.forme,
+            livello_cpu(c.gradino), [c.nome_mazzo, rivale], random.Random(f"scala-cpu:{seed}"),
+            bonus=[dict(c.bonus), bonus_rivale(c.seed, c.gradino)], scala=run_id,
         )  # fmt: skip
         c.partita_id = p.id
     return stato_di(p, MAZZI_PRONTI_BASI[rivale][0])

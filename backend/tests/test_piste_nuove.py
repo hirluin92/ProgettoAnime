@@ -107,9 +107,10 @@ def test_la_luna_rossa_premia_la_carta_con_piu_attacco_di_ogni_lato() -> None:
     assert B.attacco(u, in_campo(u, "c1")) == F["tank"][3][0] + B.LUNA
     # a parità vale quella più a sinistra
     t = partita(["luna", "-", "-"])
-    B.gioca_turno(t, B.Piano((B.Schiera("b0", 0, 1), B.Schiera("c0", 0, 0))), FERMO)
-    assert F["tank"][3][0] == F["lottatore"][3][0]
-    assert B.attacco(t, in_campo(t, "c0")) == F["tank"][3][0] + B.LUNA
+    pari = t.lati[0].mazzo.pop()  # un altro equilibrato da 4: stesso Attacco di b0
+    t.lati[0].mano.append(pari)
+    B.gioca_turno(t, B.Piano((B.Schiera("b0", 0, 1), B.Schiera(pari.id, 0, 0))), FERMO)
+    assert B.attacco(t, in_campo(t, pari.id)) == F["lottatore"][3][0] + B.LUNA
     assert B.attacco(t, in_campo(t, "b0")) == F["lottatore"][3][0]
 
 
@@ -171,7 +172,7 @@ def test_l_api_dice_regola_e_ruolo_favorito_di_ogni_pista() -> None:
     corsie = st.json()["stato"]["corsie"]
     assert all(c["potere"] in B.PISTE and c["testo_potere"] == B.PISTE[c["potere"]] for c in corsie)
     assert all(c["favorito"] in CINQUE for c in corsie)
-    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4, "regole": "classiche"})
     corsie = st.json()["stato"]["corsie"]
     assert all(c["potere"] in B.POTERI and c["favorito"] is None for c in corsie)
 

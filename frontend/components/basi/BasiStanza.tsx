@@ -12,7 +12,7 @@ import BasiBoard, { fmt } from "./BasiBoard";
 import SegnalaProblema from "./SegnalaProblema";
 import { RegoleBasi } from "./BasiGame";
 import SceltaForme from "./SceltaForme";
-import { EtichettaRegoleNuove, RegoleNuove } from "./regole";
+import { EtichettaRegoleClassiche, RegoleNuove } from "./regole";
 
 const B = it.basi;
 
@@ -155,7 +155,7 @@ export default function BasiStanza({ socket }: { room: RoomView; socket: RoomSoc
       <p className="text-sm font-bold" data-testid="basi-mazzi">
         {fmt(B.mazzoDi, { nome: B.tu, mazzo: basi.mazzi[0] })} ·{" "}
         {fmt(B.mazzoDi, { nome: basi.avversario, mazzo: basi.mazzi[1] })}
-        {nuove && <EtichettaRegoleNuove />}
+        {!nuove && <EtichettaRegoleClassiche />}
       </p>
       {stato.finita && (
         <div className="panel space-y-3 p-5 text-center" data-testid="basi-esito">

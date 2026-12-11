@@ -44,19 +44,22 @@ def test_ogni_ruolo_ha_una_forma_di_numeri_che_si_riconosce() -> None:
     assert set(F) == set(CINQUE) and all(len(v) == 6 for v in F.values())
     for costo in range(3, 7):
         a, t, lo, v, s = (F[r][costo - 1] for r in CINQUE)
-        assert a[0] > v[0] > lo[0] == t[0] > s[0]  # Attacco: attaccante, veloce, gli altri
-        assert t[1] > lo[1] == s[1] > a[1] == v[1] == 0  # Difesa: tank > lottatore > attaccante
+        # Attacco: attaccante, veloce, equilibrato; tank e supporto colpiscono poco (milestone 95)
+        assert a[0] > v[0] > lo[0] > t[0] == s[0]
+        assert t[1] >= lo[1] + 2 and lo[1] == s[1] > a[1] == v[1] == 0  # Difesa: il tank stacca
         assert a[2] < lo[2] and t[2] < lo[2] < s[2]  # Vita: la più alta è del supporto
-    # nessun muro senza fine: fra due carte di pari costo un tank cade in 6 colpi al più
+    # nessun muro senza fine: contro chi combatte (attaccante, equilibrato, veloce) un tank di
+    # pari costo cade in 6 colpi al più
     for costo in range(1, 7):
         _, dif, pv = F["tank"][costo - 1]
-        for r in CINQUE:
+        for r in ("attaccante", "lottatore", "veloce"):
             assert -(-pv // max(1, F[r][costo - 1][0] - dif)) <= 6, (r, costo)
-    # i numeri crescono col costo, e la Difesa va davvero da 0 a 3
+    # i numeri crescono col costo, e la Difesa va davvero da 0 a 4
     for r in CINQUE:
         assert [x[0] for x in F[r]] == sorted(x[0] for x in F[r])
         assert [x[2] for x in F[r]] == sorted(x[2] for x in F[r])
-    assert {x[1] for v in F.values() for x in v} == {0, 1, 2, 3}
+    assert {x[1] for v in F.values() for x in v} == {0, 1, 2, 3, 4}
+    assert [x[1] for x in F["tank"]] == sorted(x[1] for x in F["tank"])
 
 
 def test_la_carta_normale_prende_i_numeri_del_ruolo_e_perde_la_passiva() -> None:
@@ -141,7 +144,7 @@ def test_con_le_regole_nuove_la_partita_usa_solo_la_forma_piu_forte() -> None:
             assert f.carta.id in B.RISVEGLIO_FORMA
     assert s.forme[0]["son-goku"].carta.id == "son-goku--ultra-istinto"
     # con le classiche la scelta resta di chi gioca
-    r = client.post("/api/basi/start", json=corpo).json()
+    r = client.post("/api/basi/start", json=corpo | {"regole": "classiche"}).json()
     assert PARTITE[r["id"]].stato.forme[0]["son-goku"].carta.id == "son-goku--super-saiyan"
 
 
@@ -222,6 +225,6 @@ def test_partite_intere_e_api_con_la_base_semplice() -> None:
         if c["id"] not in ("monkey-d-luffy", "roronoa-zoro"):
             assert (c["att"], c["dif"], c["vita"]) == B.FORMA_RUOLO[c["ruolo"]][c["costo"] - 1]
     # con le classiche i numeri restano quelli scritti
-    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4, "regole": "classiche"})
     scritte = {c.id: c for c in _mazzo("ciurma")}
     assert all(c["vita"] == scritte[c["id"]].pv for c in st.json()["stato"]["mano"])

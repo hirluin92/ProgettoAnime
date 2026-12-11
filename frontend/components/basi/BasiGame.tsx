@@ -14,10 +14,11 @@ import { RegoleNuove } from "./regole";
 const B = it.basi;
 
 const R = B.sceltaRegole;
-const CHIAVE_REGOLE = "basi-regole";
+// chiave nuova dalla milestone 94: tutti ripartono dalle regole del gioco
+const CHIAVE_REGOLE = "basi-regole-94";
 
-/** Le regole complete; `nuove`: quelle di prova della milestone 90. */
-export function RegoleBasi({ nuove = false }: { nuove?: boolean }) {
+/** Le regole complete: quelle del gioco, oppure (`nuove` falso) le classiche. */
+export function RegoleBasi({ nuove = true }: { nuove?: boolean }) {
   return (
     <details className="panel p-4" data-testid="basi-regole">
       <summary className="cursor-pointer text-lg font-bold">{B.regoleBreve}</summary>
@@ -33,9 +34,9 @@ export function RegoleBasi({ nuove = false }: { nuove?: boolean }) {
 /** Duello a basi contro la CPU, con il proprio mazzo (milestone 78). */
 export default function BasiGame() {
   const [livello, setLivello] = useState("normale");
-  // regole classiche o nuove di prova: la scelta resta sul dispositivo
-  const [nuove, setNuove] = useState(false);
-  useEffect(() => setNuove(localStorage.getItem(CHIAVE_REGOLE) === "nuove"), []);
+  // le regole del gioco, o le classiche se si scelgono: la scelta resta sul dispositivo
+  const [nuove, setNuove] = useState(true);
+  useEffect(() => setNuove(localStorage.getItem(CHIAVE_REGOLE) !== "classiche"), []);
   const scegliRegole = (v: boolean) => {
     setNuove(v);
     localStorage.setItem(CHIAVE_REGOLE, v ? "nuove" : "classiche");

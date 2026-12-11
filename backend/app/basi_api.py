@@ -26,6 +26,9 @@ from app.esiti_basi import RankedEsito, ScalaEsito
 router = APIRouter(prefix="/api/basi")
 RUN_TTL = 2 * 3600
 LIVELLI_BASI = ("facile", "normale")
+# Le regole del gioco (milestone 94): Classificata e Scala usano solo queste; nel Duello libero e
+# nelle stanze sono quelle già scelte, e le classiche restano dietro l'interruttore.
+REGOLE_DEL_GIOCO = "nuove"
 
 BersaglioAttiva = Literal["nemico", "nemico_ovunque", "alleato", "posto", "nessuno"]
 
@@ -268,6 +271,12 @@ def forme_forti(carte: list[B.Carta2]) -> dict[str, B.Forma2]:
     return {c.id: max(fs, key=lambda f: f.supplemento) for c in carte if (fs := forme2(c))}
 
 
+def carta_del_gioco(c: B.Carta2, regole: str = REGOLE_DEL_GIOCO) -> B.Carta2:
+    """La carta come si gioca con queste regole, per le schermate fuori dalla partita: è un
+    campione (costo e passiva da campione) se ha una forma da prendere."""
+    return B.adatta(c, B.REGOLE[regole], campione=bool(forme2(c)))
+
+
 def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma2]:
     return {c.id: rng.choice(fs) for c in carte if (fs := forme2(c))}
 
@@ -442,11 +451,12 @@ def carte_di(ids: list[str]) -> list[B.Carta2]:
 
 
 def mazzi_pronti() -> list[MazzoBasiView]:
+    """I mazzi pronti, con le carte come si giocano con le regole del gioco."""
     out = []
     for k in ORDINE_MAZZI_BASI:
         carte = carte_di(MAZZI_PRONTI_BASI[k][1])
         out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0],
-                                 carte=[vista_carta_basi(c) for c in carte],
+                                 carte=[vista_carta_basi(carta_del_gioco(c)) for c in carte],
                                  campioni=campioni_di(carte)))  # fmt: skip
     return out
 
@@ -536,7 +546,7 @@ class StartBasiIn(Model):
     livello: str = "normale"
     seed: int | None = None
     forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
-    regole: Literal["classiche", "nuove"] = "classiche"  # milestone 90: regole di prova
+    regole: Literal["classiche", "nuove"] = "nuove"  # le classiche: solo se si chiedono
 
 
 class BasiState(Model):
@@ -597,19 +607,23 @@ def crea_partita(
     livello: str,
     nomi: list[str],
     rng: random.Random,
-    regole: str = "classiche",
+    regole: str = REGOLE_DEL_GIOCO,
+    bonus: list[dict[str, tuple[int, int, int]]] | None = None,
     **campi: Any,
 ) -> PartitaBasi:
     """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro.
-    `regole`: "classiche", oppure "nuove" per le regole di prova (solo il Duello libero)."""
+    `regole`: quelle del gioco, oppure "classiche" (solo il Duello libero). `bonus`: per lato, i
+    potenziamenti delle carte (la Scala); i mazzi si passano come sono scritti."""
     if B.REGOLE[regole].base_semplice:
         forme = [forme_forti(mio), forme_forti(suo)]
     else:
         forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
-    stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole])
+    stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole], bonus=bonus)
     _pulisci()
-    extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole,
-             "piste": B.REGOLE[regole].piste}  # fmt: skip
+    extra: dict[str, Any] = {"livello": livello, "mazzi_nomi": nomi, "regole": regole,
+                             "piste": B.REGOLE[regole].piste}  # fmt: skip
+    if bonus and any(bonus):
+        extra["bonus"] = [{k: list(v) for k, v in b.items()} for b in bonus]
     registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
     p = PartitaBasi(secrets.token_urlsafe(9), stato, livello, rng,
                     basi_registro.nuovo_codice(), registro, **campi)  # fmt: skip

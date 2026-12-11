@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { joinRoom } from "./helpers";
 
-// Milestone 90: le regole nuove di prova del Duello a basi, accanto alle classiche.
+// Le regole del gioco (le «nuove» della milestone 90, di tutti dalla 94) e le classiche accanto.
 test.use({ reducedMotion: "reduce" });
 /** una partita in cui le carte si scontrano presto: serve alla prova del conto del colpo */
 const SEME_CONTO = 7;
@@ -28,7 +28,7 @@ async function schieraUna(page: Page): Promise<boolean> {
   return false;
 }
 
-test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta ricordata", async ({
+test("Duello a basi con le regole del gioco: 9 turni, mossa gratis una volta, scelta ricordata", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -38,8 +38,10 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   await page.getByTestId("basi-regalo-saiyan").click();
   await expect(page.getByTestId("basi-inizia")).toBeEnabled();
 
-  // le classiche sono il predefinito; scelte le nuove cambiano le regole scritte e le forme
-  await expect(page.getByTestId("regole-basi-no")).toHaveAttribute("aria-pressed", "true");
+  // milestone 94: le regole del gioco sono già scelte; con le classiche cambiano regole e forme
+  await expect(page.getByTestId("regole-basi-si")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("regole-basi-si")).toContainText("Regole del gioco");
+  await page.getByTestId("regole-basi-no").click();
   await expect(page.getByTestId("basi-regole")).toContainText("Energia: 3 al primo turno");
   await expect(page.getByTestId("basi-scelta-forme")).toContainText("⚡");
   await page.getByTestId("regole-basi-si").click();
@@ -50,7 +52,7 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 9");
-  await expect(page.getByTestId("basi-regole-nuove")).toBeVisible();
+  await expect(page.getByTestId("basi-regole-classiche")).toHaveCount(0);
   await expect(page.getByTestId("basi-guida")).toContainText("2 ora, poi una in più");
   await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23]\b/);
   // milestone 92: le piste hanno le regole del primo Duello e un ruolo favorito ciascuna
@@ -74,6 +76,15 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   if ((await mie.count()) > 0) {
     await mie.first().click();
     await expect(page.getByTestId("basi-mossa-costo")).toHaveText(/Gratis · 1 volta|Già usata/);
+    // milestone 95: la ritirata rende metà del costo, chi difende può parare tutto
+    await expect(page.getByTestId("basi-ordine-ritirata")).toHaveAttribute(
+      "title",
+      /ti rende metà del suo costo in energia/,
+    );
+    await expect(page.getByTestId("basi-ordine-difendi")).toHaveAttribute(
+      "title",
+      /lo para tutto: nessun danno|Nessun alleato in questa pista/, // da sola non ha chi difendere
+    );
     await page.getByRole("button", { name: "Annulla" }).click();
   }
 
@@ -94,13 +105,13 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   await page.getByTestId("regole-basi-no").click();
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
-  await expect(page.getByTestId("basi-regole-nuove")).toHaveCount(0);
+  await expect(page.getByTestId("basi-regole-classiche")).toBeVisible();
   // con le classiche le piste restano quelle di sempre, senza ruolo favorito
   await expect(page.getByTestId("basi-targa-0")).toBeVisible();
   await expect(page.getByTestId("basi-favorito-0")).toHaveCount(0);
 });
 
-test("Duello a basi fra amici: chi ospita sceglie le regole nuove, valgono per tutti e due", async ({
+test("Duello a basi fra amici: chi ospita sceglie le regole, valgono per tutti e due", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -114,17 +125,20 @@ test("Duello a basi fra amici: chi ospita sceglie le regole nuove, valgono per t
   const guest = await joinRoom(browser, code, "Bruno");
 
   await page.getByTestId("basi-si").click();
+  await expect(guest.page.getByTestId("regole-basi-stato")).toContainText("Regole del gioco");
+  await expect(guest.page.getByTestId("regole-basi-no")).toHaveCount(0); // sceglie chi ospita
+  await page.getByTestId("regole-basi-no").click();
   await expect(guest.page.getByTestId("regole-basi-stato")).toContainText("Regole classiche");
-  await expect(guest.page.getByTestId("regole-basi-si")).toHaveCount(0); // sceglie chi ospita
+  await expect(guest.page.getByTestId("basi-regole")).toContainText("Energia: 3 al primo turno");
   await page.getByTestId("regole-basi-si").click();
-  await expect(guest.page.getByTestId("regole-basi-stato")).toContainText("Regole nuove");
+  await expect(guest.page.getByTestId("regole-basi-stato")).toContainText("Regole del gioco");
   await expect(guest.page.getByTestId("basi-regole")).toContainText("Energia a crescendo");
 
   await page.getByTestId("avvia").click();
   for (const p of [page, guest.page]) {
     await expect(p.getByTestId("basi-gioco")).toBeVisible();
     await expect(p.getByTestId("basi-turno")).toContainText("Turno 1 di 9");
-    await expect(p.getByTestId("basi-regole-nuove")).toBeVisible();
+    await expect(p.getByTestId("basi-regole-classiche")).toHaveCount(0);
   }
 });
 
@@ -176,7 +190,7 @@ test.describe("base semplice", () => {
         .catch(() => false);
     }
     expect(visto).toBe(true);
-    await expect(conto).toHaveText(/^\d+ − \d+(: almeno 1| = \d+)$/);
+    await expect(conto).toHaveText(/^\d+ − \d+(: almeno 1|: parato| = \d+)$/);
     await page.getByTestId("basi-salta").click();
 
     // il racconto dice lo stesso conto, e la scheda di una carta dice il ruolo con i nomi nuovi

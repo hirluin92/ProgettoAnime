@@ -16,7 +16,11 @@ test("la Scala a basi: col proprio mazzo, primo gradino, poi potenziamento o fin
 
   await expect(page.getByTestId("scala-hub")).toBeVisible();
   await expect(page.getByTestId("scala-gradino")).toContainText("Gradino 1 di 12");
+  // milestone 94: i primi rivali sono più deboli, e si gioca con le regole del gioco (9 turni)
+  await expect(page.getByTestId("scala-hub")).toContainText("Le sue carte: −1 Vita");
   await page.getByTestId("scala-combatti").click();
+  await expect(page.getByTestId("basi-turno")).toContainText("di 9");
+  await expect(page.getByTestId("basi-apri-trappole")).toBeVisible();
   await finisciPartitaBasi(page);
   await expect(page.getByTestId("scala-esito")).toBeVisible();
 

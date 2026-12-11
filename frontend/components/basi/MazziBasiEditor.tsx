@@ -192,7 +192,10 @@ export default function MazziBasiEditor() {
   const animeMazzo = [...new Set(nelMazzoCarte.map((c) => c.anime))]
     .map((a) => [a, nelMazzoCarte.filter((c) => c.anime === a).length] as const)
     .sort((a, b) => b[1] - a[1]);
-  const formeDettaglio = dettaglio ? (forme.get(dettaglio.id) ?? []) : [];
+  // con le regole del gioco il campione ha una sola forma: la più forte (quella che costava di più)
+  const formeDettaglio = dettaglio
+    ? [...(forme.get(dettaglio.id) ?? [])].sort((a, b) => b.supplemento - a.supplemento).slice(0, 1)
+    : [];
 
   return (
     <main
@@ -520,10 +523,9 @@ export default function MazziBasiEditor() {
                   <p key={f.id} className="text-sm">
                     {fmt(E.formaRiga, {
                       nome: f.nome,
-                      supplemento: f.supplemento,
-                      att: f.att,
-                      dif: f.dif,
-                      vita: f.vita,
+                      att: f.att_nuove ?? f.att,
+                      dif: f.dif_nuove ?? f.dif,
+                      vita: f.vita_nuove ?? f.vita,
                     })}
                   </p>
                 ))}

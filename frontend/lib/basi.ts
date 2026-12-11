@@ -603,7 +603,9 @@ export function raccontoRicco(
           const testo = conto
             ? att - dif >= 1
               ? E.colpoConto
-              : E.colpoMinimo
+              : v.n === 0
+                ? E.colpoParato // chi difende un alleato può parare tutto
+                : E.colpoMinimo
             : !motivi
               ? E.colpo
               : v.n > 0
@@ -697,7 +699,13 @@ export function raccontoRicco(
         );
         break;
       case "ritirata":
-        r("movimento", fmt(E.ritirata, { carta: nome(e.uid) }), latoDi(e.uid));
+        r(
+          "movimento",
+          e.n != null
+            ? fmt(E.ritirataEnergia, { carta: nome(e.uid), n: Number(e.n) })
+            : fmt(E.ritirata, { carta: nome(e.uid) }),
+          latoDi(e.uid),
+        );
         break;
       case "caduta_base":
         r("cadutaBase", fmt(E.caduta_base, { di: di(e.lato), corsia }), Number(e.lato));
@@ -792,6 +800,8 @@ export interface PassoBasi {
   conto?: string;
   /** la carta colpita su cui il conto si può scrivere al posto del solo «−3» */
   contoSu?: number;
+  /** il colpo è stato parato del tutto da chi difendeva un alleato: nessun danno */
+  parato?: boolean;
   /** numeri da far comparire sulle carte: uid → «−4» o «+3» */
   segni: Record<number, string>;
   colpiti: number[];
@@ -877,8 +887,13 @@ export function passiTurno(
       corrente = nuovo(uid);
       if (e.t === "colpo" && e.att != null && !e.motivi) {
         const v = { att: Number(e.att), dif: Number(e.dif), n: Number(e.n) };
+        corrente.parato = v.att - v.dif < 1 && v.n === 0;
         corrente.conto = fmt(
-          v.att - v.dif >= 1 ? it.basi.ui.contoColpo : it.basi.ui.contoMinimo,
+          v.att - v.dif >= 1
+            ? it.basi.ui.contoColpo
+            : corrente.parato
+              ? it.basi.ui.contoParato
+              : it.basi.ui.contoMinimo,
           v,
         );
         if (v.att - v.dif === v.n && e.bersaglio != null) sulla = { uid: Number(e.bersaglio) };
@@ -911,10 +926,12 @@ export function passiTurno(
     }
   }
   chiudi();
-  // passi senza niente da vedere (un'abilità che non tocca nessuno) non meritano una pausa
+  // passi senza niente da vedere (un'abilità che non tocca nessuno) non meritano una pausa;
+  // un colpo parato del tutto sì: si vede chi colpisce e la barra dice «parato»
   return {
     passi: passi.filter(
-      (p) => p.colpiti.length + p.curati.length + p.basi.flat().filter(Boolean).length > 0,
+      (p) =>
+        p.parato || p.colpiti.length + p.curati.length + p.basi.flat().filter(Boolean).length > 0,
     ),
     cadute,
   };

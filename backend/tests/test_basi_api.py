@@ -87,7 +87,8 @@ def test_eventi_dal_punto_di_vista_di_chi_guarda() -> None:
 
 
 def test_anteprima_del_turno_non_cambia_la_partita() -> None:
-    g = client.post("/api/basi/start", json={"mazzo": "saiyan", "seed": 11}).json()
+    corpo = {"mazzo": "saiyan", "seed": 11, "regole": "classiche"}
+    g = client.post("/api/basi/start", json=corpo).json()
     st = g["stato"]
     carta = min(st["mano"], key=lambda c: c["costo"])
     assert carta["costo"] <= st["energia"]
@@ -112,8 +113,17 @@ def test_anteprima_del_turno_non_cambia_la_partita() -> None:
 
 
 def test_la_forma_non_promette_vita_che_non_da() -> None:
+    from app.basi_api import carte_di
+    from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+
     for m in client.get("/api/basi/mazzi").json():
+        # i mazzi pronti mostrano le carte come si giocano con le regole del gioco (milestone 94)
         carte = {c["id"]: c for c in m["carte"]}
+        scritte = {c.id: c for c in carte_di(MAZZI_PRONTI_BASI[m["id"]][1])}
         for camp in m["campioni"]:
+            assert carte[camp["id"]]["costo"] >= 5  # un campione è un asso
             for f in camp["forme"]:
-                assert f["vita"] == carte[camp["id"]]["vita"] + f["aumento"]
+                # regole del gioco: il Risveglio non ha meno Vita del campione
+                assert f["vita_nuove"] >= carte[camp["id"]]["vita"]
+                # regole classiche: la Vita promessa è quella scritta più l'aumento
+                assert f["vita"] == scritte[camp["id"]].pv + f["aumento"]

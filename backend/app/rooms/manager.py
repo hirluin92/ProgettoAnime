@@ -178,7 +178,7 @@ class Room:
     basi: bool = False  # prova: Duello a basi (milestone 62)
     mazzi_basi: dict[str, str] = field(default_factory=dict)  # giocatore -> mazzo pronto
     forme_basi: dict[str, dict[str, str]] = field(default_factory=dict)  # segrete: non in view()
-    regole_basi: str = "classiche"  # milestone 90: "nuove" = regole di prova
+    regole_basi: str = "nuove"  # le regole del gioco; "classiche" = quelle di prima
 
     def view(self) -> RoomView:
         a = self.auction
