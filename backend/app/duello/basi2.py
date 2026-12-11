@@ -60,14 +60,15 @@ NESSUN_POTERE = "-"
 # Milestone 92, regole nuove: le piste come nel primo Duello. Una regola per pista, uguale per
 # i due lati e valida per tutta la partita (non dipende dalla base), più un ruolo favorito tirato
 # a sorte. Sostituiscono i poteri delle basi qui sopra.
-LUNA = 2
+LUNA = 1
 FAVORITO = 1
+PALESTRA = 2
 PISTE: dict[str, str] = {
     "torneo": "La prima carta che schieri qui ti dà +1 energia al turno dopo.",
     "lava": "Fine turno: ogni carta qui perde 1 Vita (mai sotto 1).",
     "luna": f"La tua carta con più Attacco qui ha +{LUNA} Attacco.",
     "fonte": "Fine turno: ogni carta qui recupera 1 Vita.",
-    "palestra": "Chi entra qui ha +2 Vita.",
+    "palestra": f"Chi entra qui ha +{PALESTRA} Vita.",
 }
 
 # attive con un bersaglio: nemico della corsia, nemico ovunque, alleato della corsia
@@ -115,6 +116,8 @@ class Regole:
     # costo (0: il suo costo scritto). Tanjiro e Zenitsu, scritti a costo 3, cadevano prima del
     # Risveglio; col solo corpo da 5 a costo 3 sarebbero stati uno sconto
     asso: int = 0
+    # milestone 93: si piazzano trappole coperte sulle piste
+    trappole: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -122,7 +125,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
-    base_semplice=True, piste=True, asso=5,
+    base_semplice=True, piste=True, asso=5, trappole=True,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -163,6 +166,34 @@ class Forma2:
 
 
 @dataclass(frozen=True)
+class TipoTrappola:
+    nome: str
+    costo: int
+    n: int
+    testo: str
+
+
+# Milestone 93: trappole coperte. Non sono carte del mazzo: ognuno le ha tutte, una volta a
+# partita ciascuna, una per pista. Il rivale vede che c'è, non quale è. Scattano dal turno dopo.
+TRAPPOLE: dict[str, TipoTrappola] = {
+    "imboscata": TipoTrappola(
+        "Imboscata", 2, 3, "Il primo nemico che entra in questa pista perde 3 Vita."
+    ),
+    "sostituzione": TipoTrappola(
+        "Sostituzione", 1, 0, "La prima tua carta che cadrebbe in questa pista resta a 1 Vita."
+    ),
+    "muro": TipoTrappola("Muro", 2, 0, "Il primo colpo alla tua base di questa pista è annullato."),
+    "finta": TipoTrappola("Finta", 0, 0, "Non fa niente, ma il rivale non lo sa."),
+}
+
+
+@dataclass(frozen=True)
+class Trappola:
+    tipo: str
+    corsia: int
+
+
+@dataclass(frozen=True)
 class Schiera:
     carta: str
     corsia: int
@@ -182,6 +213,7 @@ class Ordine:
 class Piano:
     schiera: tuple[Schiera, ...] = ()
     ordini: tuple[Ordine, ...] = ()
+    trappole: tuple[Trappola, ...] = ()
 
 
 @dataclass
@@ -250,6 +282,12 @@ class Stato:
     # il Torneo ha già dato la sua energia
     favoriti: list[str] = field(default_factory=list)
     torneo: list[set[int]] = field(default_factory=lambda: [set(), set()])
+    # milestone 93: per lato e per pista la trappola coperta (tipo, turno in cui è stata messa),
+    # e per lato le trappole già piazzate in questa partita
+    trappole: list[list[tuple[str, int] | None]] = field(
+        default_factory=lambda: [[None] * CORSIE for _ in range(2)]
+    )
+    trappole_usate: list[set[str]] = field(default_factory=lambda: [set(), set()])
 
 
 def altro(lato: int) -> int:
@@ -589,6 +627,7 @@ def costo_ordine(s: Stato, o: Ordine) -> int:
 def costo_piano(s: Stato, lato: int, piano: Piano) -> int:
     mano = {c.id: c for c in s.lati[lato].mano}
     n = sum(mano[x.carta].costo for x in piano.schiera if x.carta in mano)
+    n += sum(TRAPPOLE[t.tipo].costo for t in piano.trappole if t.tipo in TRAPPOLE)
     return n + sum(costo_ordine(s, o) for o in piano.ordini)
 
 
@@ -661,6 +700,16 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
         if (x.corsia, x.posto) in occupati:
             raise MossaNonValida("posto occupato")
         occupati.add((x.corsia, x.posto))
+    if piano.trappole and not s.regole.trappole:
+        raise MossaNonValida("con queste regole non ci sono trappole")
+    for k, tr in enumerate(piano.trappole):
+        prima = piano.trappole[:k]
+        if tr.tipo not in TRAPPOLE or not (0 <= tr.corsia < CORSIE):
+            raise MossaNonValida("trappola non valida")
+        if tr.tipo in s.trappole_usate[lato] or any(y.tipo == tr.tipo for y in prima):
+            raise MossaNonValida("ogni trappola si piazza una volta a partita")
+        if s.trappole[lato][tr.corsia] is not None or any(y.corsia == tr.corsia for y in prima):
+            raise MossaNonValida("in questa pista hai già una trappola")
     if costo_piano(s, lato, piano) > L.energia:
         raise MossaNonValida("energia insufficiente")
 
@@ -690,9 +739,31 @@ def _ferisci(s: Stato, b: Istanza, n: int, ev: list[dict[str, Any]], fonte: str)
         b.resiste_usata = True
         n = b.vita - 1
         ev.append({"t": "resiste", "uid": b.uid})
+    if b.vita - n <= 0 and _scatta(s, b.lato, b.corsia, "sostituzione", ev, b.uid):
+        n = b.vita - 1
     b.vita -= n
     ev.append({"t": "danno", "uid": b.uid, "n": n, "vita": b.vita, "fonte": fonte})
     return n
+
+
+def _scatta(
+    s: Stato, lato: int, corsia: int, tipo: str, ev: list[dict[str, Any]], uid: int | None = None
+) -> bool:
+    """Se `lato` ha in quella pista la trappola `tipo`, messa prima di questo turno, la fa
+    scattare (e la toglie): vero se è scattata."""
+    t = s.trappole[lato][corsia]
+    if t is None or t[0] != tipo or t[1] >= s.turno:
+        return False
+    s.trappole[lato][corsia] = None
+    ev.append({"t": "scatta", "lato": lato, "corsia": corsia, "tipo": tipo, "uid": uid})
+    return True
+
+
+def _imboscata(s: Stato, i: Istanza, ev: list[dict[str, Any]]) -> None:
+    """`i` è appena entrata in una pista: se il rivale ci ha un'imboscata, la prende."""
+    if _scatta(s, altro(i.lato), i.corsia, "imboscata", ev, i.uid):
+        _ferisci(s, i, TRAPPOLE["imboscata"].n, ev, "imboscata")
+        _morti(s, ev)
 
 
 def _cura(i: Istanza, n: int, ev: list[dict[str, Any]]) -> None:
@@ -705,6 +776,8 @@ def _cura(i: Istanza, n: int, ev: list[dict[str, Any]]) -> None:
 def _danno_base(s: Stato, lato: int, corsia: int, n: int, ev: list[dict[str, Any]]) -> None:
     base = s.lati[lato].basi[corsia]
     if base.caduta or n <= 0:
+        return
+    if _scatta(s, lato, corsia, "muro", ev):
         return
     n *= _assedio(s)
     base.vita -= n
@@ -816,6 +889,13 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
     primo = iniziativa(s)
     ordine_lati = (primo, altro(primo))
 
+    # 0. trappole: si mettono coperte, scattano dal turno dopo
+    for lato in ordine_lati:
+        for tr in piani[lato].trappole:
+            s.trappole[lato][tr.corsia] = (tr.tipo, s.turno)
+            s.trappole_usate[lato].add(tr.tipo)
+            ev.append({"t": "trappola", "lato": lato, "corsia": tr.corsia, "tipo": tr.tipo})
+
     # 1. trasformazioni
     for lato in ordine_lati:
         for o in piani[lato].ordini:
@@ -848,6 +928,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                     i.mossa_usata = True
                 elif i.carta.passiva.tipo != "fulmineo" and not libera:
                     ferme.add(i.uid)
+                _imboscata(s, i, ev)
 
     # 3. entrate
     for lato in ordine_lati:
@@ -856,7 +937,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             carta = next(c for c in L.mano if c.id == x.carta)
             L.mano.remove(carta)
             dojo = s.poteri[x.corsia] == "dojo" and not L.basi[x.corsia].caduta
-            vita = carta.pv + (2 if dojo or s.poteri[x.corsia] == "palestra" else 0)
+            vita = carta.pv + (2 if dojo else PALESTRA if s.poteri[x.corsia] == "palestra" else 0)
             i = Istanza(s.prossimo_uid, carta, lato, x.corsia, x.posto, vita, vita, s.turno)
             s.prossimo_uid += 1
             s.campo[x.corsia][lato][x.posto] = i
@@ -871,6 +952,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 L.bonus += 1
             elif p == "pesca" and L.mazzo and len(L.mano) < MANO_MAX:
                 L.mano.append(L.mazzo.pop(0))
+            _imboscata(s, i, ev)
 
     # 4. abilità, prima chi ha l'iniziativa
     for lato in ordine_lati:
@@ -1153,4 +1235,13 @@ def clona(s: Stato) -> Stato:
     ]
     return Stato(s.seed, lati, list(s.poteri), campo, s.turno, s.finita, s.vincitore,
                  s.prossimo_uid, s.forme, [set(u) for u in s.usate], s.regole,
-                 list(s.favoriti), [set(t) for t in s.torneo])  # fmt: skip
+                 list(s.favoriti), [set(t) for t in s.torneo],
+                 [list(t) for t in s.trappole], [set(t) for t in s.trappole_usate])  # fmt: skip
+
+
+def senza_trappole_rivali(s: Stato, lato: int) -> Stato:
+    """La partita come la conosce `lato`: le trappole del rivale ci sono ma non si sa quali
+    siano, quindi qui spariscono. La CPU ragiona su questa copia, così non sbircia."""
+    t = clona(s)
+    t.trappole[altro(lato)] = [None] * CORSIE
+    return t

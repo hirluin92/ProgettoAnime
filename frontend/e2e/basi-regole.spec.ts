@@ -177,3 +177,45 @@ test.describe("base semplice", () => {
     await page.getByTestId("basi-chiudi-pannello").click();
   });
 });
+
+// Milestone 93: trappole coperte (la fusione, provata, è stata tolta su richiesta dell'utente).
+test("Duello a basi con le regole nuove: trappole coperte", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-nome").fill("Trappole");
+  await page.getByTestId("basi-crea-profilo").click();
+  await page.getByTestId("basi-regalo-saiyan").click();
+  await page.getByTestId("regole-basi-si").click();
+  await expect(page.getByTestId("basi-regole")).toContainText("Trappole coperte");
+  await expect(page.getByTestId("basi-regole")).not.toContainText("Fusione");
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 9");
+  const chiudi = () =>
+    page.getByTestId("basi-pannello-trappole").getByRole("button", { name: "Chiudi" }).click();
+
+  // turno 1: due trappole coperte; costano energia, una per tipo e una per pista
+  await page.getByTestId("basi-apri-trappole").click();
+  const energia = page.getByTestId("basi-energia");
+  await expect(energia).toContainText("Energia 2");
+  await page.getByTestId("basi-trappola-finta-0").click();
+  await expect(page.getByTestId("basi-trappola-imboscata-0")).toBeDisabled(); // pista occupata
+  await page.getByTestId("basi-trappola-sostituzione-2").click();
+  await expect(energia).toContainText("Energia 1");
+  await expect(page.getByTestId("basi-trappola-imboscata-1")).toBeDisabled(); // costa 2
+  // una trappola messa si può togliere prima di confermare
+  await page.getByTestId("basi-trappola-togli-sostituzione").click();
+  await expect(energia).toContainText("Energia 2");
+  await page.getByTestId("basi-trappola-sostituzione-2").click();
+  await chiudi();
+  await expect(page.getByTestId("basi-trappola-mia-0")).toContainText("Finta");
+  await confermaTurno(page);
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 9");
+
+  // dal turno dopo sono in campo, e non si piazzano una seconda volta
+  await expect(page.getByTestId("basi-trappola-mia-2")).toHaveText("Sostituzione");
+  await page.getByTestId("basi-apri-trappole").click();
+  await expect(page.getByTestId("basi-trappola-finta")).toContainText("Già piazzata");
+  await chiudi();
+  // nessun segno e nessun ordine di fusione
+  await expect(page.locator("[data-testid^='basi-fusione-']")).toHaveCount(0);
+});

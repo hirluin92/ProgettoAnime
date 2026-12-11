@@ -85,6 +85,14 @@ class CampioneView(Model):
     forme: list[FormaView]
 
 
+class TrappolaView(Model):
+    tipo: str
+    nome: str
+    testo: str
+    costo: int
+    usata: bool  # già piazzata in questa partita
+
+
 class IstanzaView(Model):
     uid: int
     carta: CartaBasiView
@@ -110,6 +118,9 @@ class CorsiaView(Model):
     potere: str
     testo_potere: str
     favorito: str | None = None  # regole nuove: il ruolo che in questa pista ha +1 Attacco
+    # milestone 93: la mia trappola coperta qui (il tipo) e se il rivale ne ha una (non quale)
+    trappola_mia: str | None = None
+    trappola_sua: bool = False
     basi: list[BaseView]  # [mia, sua]
     posti: list[list[IstanzaView | None]]  # [mia, sua][posto]
 
@@ -120,6 +131,7 @@ class StatoBasiView(Model):
     risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
     energia_prossima: int = 0  # quanta ne arriva al prossimo turno
     riserva: int | None = None  # quanta energia non spesa resta (None = tutta)
+    trappole: list[TrappolaView] = Field(default_factory=list)  # le mie (vuoto: non si usano)
     turno: int
     turni_max: int
     assedio_dal: int
@@ -284,7 +296,16 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         p = s.poteri[c]
         corsie.append(CorsiaView(potere=p, testo_potere=B.POTERI.get(p) or B.PISTE.get(p, ""),
                                  favorito=s.favoriti[c] if s.favoriti else None,
+                                 trappola_mia=(tm := s.trappole[lato][c]) and tm[0],
+                                 trappola_sua=s.trappole[B.altro(lato)][c] is not None,
                                  basi=basi, posti=posti))  # fmt: skip
+    trappole = [
+        TrappolaView(
+            tipo=k, nome=t.nome, testo=t.testo, costo=t.costo, usata=k in s.trappole_usate[lato]
+        )  # fmt: skip
+        for k, t in B.TRAPPOLE.items()
+        if s.regole.trappole
+    ]
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
         regole=s.regole.nome,
@@ -292,6 +313,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         risveglio=s.regole.risveglio,
         energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
         riserva=s.regole.riserva,
+        trappole=trappole,
         turno=s.turno,
         turni_max=s.regole.turni_max,
         assedio_dal=s.regole.assedio_dal,
@@ -309,7 +331,8 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
-             "abilita", "abilita_persa", "ripara", "turno")  # fmt: skip
+             "abilita", "abilita_persa", "ripara", "turno", "trappola",
+             "scatta")  # fmt: skip
 
 
 def eventi_basi(
@@ -319,6 +342,8 @@ def eventi_basi(
     out = []
     for e in eventi:
         e = dict(e)
+        if e["t"] == "trappola" and e["lato"] != lato:
+            del e["tipo"]  # la trappola del rivale è coperta: si sa dov'è, non quale è
         if e["t"] in _CON_LATO and "lato" in e:
             e["lato"] = 0 if e["lato"] == lato else 1
         if e["t"] == "turno":
@@ -372,7 +397,7 @@ class AnteprimaView(Model):
 def anteprima_basi(s: B.Stato, lato: int, piano: B.Piano) -> AnteprimaView:
     """Simula il turno con il piano di `lato` e il rivale fermo. Non usa niente di nascosto: la mano
     e le forme del rivale non entrano in un piano vuoto."""
-    ev = B.anteprima(s, lato, piano)
+    ev = B.anteprima(B.senza_trappole_rivali(s, lato), lato, piano)
     danni: dict[int, int] = {}
     cadono: list[int] = []
     nuove: dict[int, list[int]] = {}
@@ -441,15 +466,22 @@ class OrdineIn(Model):
     posto: int | None = None
 
 
+class TrappolaIn(Model):
+    tipo: str = Field(max_length=20)
+    corsia: int
+
+
 class PianoIn(Model):
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.ORDINI_PER_TURNO)
+    trappole: list[TrappolaIn] = Field(default_factory=list, max_length=B.CORSIE)
 
 
 def piano_da(p: PianoIn) -> B.Piano:
     return B.Piano(
         tuple(B.Schiera(x.carta, x.corsia, x.posto) for x in p.schiera),
         tuple(B.Ordine(o.tipo, o.uid, o.bersaglio, o.corsia, o.posto) for o in p.ordini),
+        tuple(B.Trappola(t.tipo, t.corsia) for t in p.trappole),
     )
 
 

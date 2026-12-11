@@ -46,6 +46,7 @@ import {
   IconaAbilita,
   IconaForma,
   IconaOrdine,
+  SchedeTrappole,
   ManoCoperta,
   PannelloArena,
   TastoBarra,
@@ -333,7 +334,9 @@ export default function BasiBoard({
   const [avviso, setAvviso] = useState(false);
   // partita a tutto schermo (milestone 69): si può tornare alla pagina con il sito intorno
   const [grandePref, setGrandePref] = useState(true);
-  const [pannello, setPannello] = useState<null | "racconto" | "piste" | "carta">(null);
+  const [pannello, setPannello] = useState<null | "racconto" | "piste" | "carta" | "trappole">(
+    null,
+  );
   const [menu, setMenu] = useState(false);
   const [suggerimento, setSuggerimento] = useState<string | null>(null);
   const [intero, setIntero] = useState(false);
@@ -633,6 +636,14 @@ export default function BasiBoard({
   // le carte che si sono appena trasformate (lampo dorato sull'arena)
   const trasformate = new Set(eventi.filter((e) => e.t === "trasforma").map((e) => Number(e.uid)));
   const assedio = stato.turno >= stato.assedio_dal;
+  /** la mia trappola in una pista: quella già coperta, o quella che sto piazzando adesso */
+  const trappolaMia = (c: number): string | undefined => {
+    const nomi = B.trappole.nomi as Record<string, string>;
+    const mia = stato.corsie[c].trappola_mia;
+    if (mia) return nomi[mia] ?? mia;
+    const nuova = (piano.trappole ?? []).find((t) => t.corsia === c);
+    return nuova ? `${nomi[nuova.tipo] ?? nuova.tipo} …` : undefined;
+  };
   /** proprietà del posto (lato 0 = mio), uguali per la plancia piatta e per quella 3D */
   const infoPosto = (lato: number, c: number, p: number): PostoProps => {
     const ist = stato.corsie[c].posti[lato][p];
@@ -691,6 +702,7 @@ export default function BasiBoard({
   const turnoVuoto =
     piano.ordini.length === 0 &&
     piano.schiera.length === 0 &&
+    (piano.trappole ?? []).length === 0 &&
     stato.mano.some((c) => c.costo <= stato.energia) &&
     stato.corsie.some((_, c) => [0, 1, 2].some((p) => postoLibero(stato, piano, c, p)));
   const conferma = () => {
@@ -764,6 +776,8 @@ export default function BasiBoard({
           nome={nomePotere(c.potere)}
           effetto={effettoPotere(c.potere)}
           favorito={favoritoBreve(c.favorito)}
+          trappolaMia={trappolaMia(k)}
+          trappolaSua={c.trappola_sua}
           corsia={k}
         />
       ),
@@ -927,6 +941,18 @@ export default function BasiBoard({
                 {fmt(B.tempo, { s: Math.max(0, Math.ceil(secondi)) })}
               </span>
             )}
+            {(stato.trappole ?? []).length > 0 && !stato.finita && (
+              <TastoBarra
+                icona="trappola"
+                etichetta={B.trappole.apri}
+                attivo={pannello === "trappole"}
+                testId="basi-apri-trappole"
+                onClick={() => {
+                  setSel(null);
+                  setPannello(pannello === "trappole" ? null : "trappole");
+                }}
+              />
+            )}
             <TastoBarra
               icona="info"
               etichetta={S.piste}
@@ -1043,6 +1069,8 @@ export default function BasiBoard({
                       nome={nomePotere(corsia.potere)}
                       effetto={effettoPotere(corsia.potere)}
                       favorito={favoritoBreve(corsia.favorito)}
+                      trappolaMia={trappolaMia(c)}
+                      trappolaSua={corsia.trappola_sua}
                       corsia={c}
                     />
                   </div>
@@ -1262,6 +1290,28 @@ export default function BasiBoard({
                 <div className="mt-2 border-t border-[#e6d6a92e] pt-2">
                   <SegnalaProblema codice={codice} />
                 </div>
+              </PannelloArena>
+            )}
+            {pannello === "trappole" && (
+              <PannelloArena
+                titolo={B.trappole.titolo}
+                onChiudi={() => setPannello(null)}
+                testId="basi-pannello-trappole"
+              >
+                <SchedeTrappole
+                  stato={stato}
+                  piano={piano}
+                  fermo={bloccato}
+                  onMetti={(tipo, corsia) =>
+                    setPiano((x) => ({ ...x, trappole: [...(x.trappole ?? []), { tipo, corsia }] }))
+                  }
+                  onTogli={(tipo) =>
+                    setPiano((x) => ({
+                      ...x,
+                      trappole: (x.trappole ?? []).filter((t) => t.tipo !== tipo),
+                    }))
+                  }
+                />
               </PannelloArena>
             )}
             {pannello === "carta" && cartaInfo && (

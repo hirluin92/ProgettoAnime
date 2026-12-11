@@ -36,6 +36,7 @@ const TRATTI: Record<string, string> = {
   schiera: "M10 3v14M3 10h14",
   fine: "M5 17V3m0 1h9l-2 3 2 3H5",
   trasforma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
+  trappola: "M5 2.5h10v15H5zM10 6.5 12.5 10 10 13.5 7.5 10z",
   annuncia:
     "M10 4.5c-4 0-6.8 3.4-7.5 5.5.7 2.1 3.5 5.5 7.5 5.5s6.8-3.4 7.5-5.5c-.7-2.1-3.5-5.5-7.5-5.5zm0 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
   forma: "M11.5 2 4.5 11h5l-1 7 7-9.5h-5z",
@@ -265,7 +266,12 @@ export function TargaPista({
   effetto,
   favorito,
   corsia,
+  trappolaMia,
+  trappolaSua,
 }: {
+  /** la mia trappola coperta in questa pista, già scritta; e se il rivale ne ha una */
+  trappolaMia?: string;
+  trappolaSua?: boolean;
   nome: string;
   /** cosa fa il potere, in poche parole: sempre scritto, non dietro un tasto */
   effetto?: string;
@@ -276,7 +282,9 @@ export function TargaPista({
   const t = TERRENI[corsia] ?? TERRENI[0];
   return (
     <span
-      className="flex max-w-[max(6.2rem,calc(var(--u,30px)*4.4))] flex-col items-center rounded-[5px] border border-[#e6d6a966] bg-[#101d26e6] px-1.5 py-0.5 text-center shadow-[0_2px_5px_#000b]"
+      className={`relative flex max-w-[max(6.2rem,calc(var(--u,30px)*4.4))] flex-col items-center rounded-[5px] border border-[#e6d6a966] bg-[#101d26e6] px-1.5 pt-0.5 text-center shadow-[0_2px_5px_#000b] ${
+        trappolaMia ? "pb-2.5" : "pb-0.5"
+      }`}
       data-testid={`basi-targa-${corsia}`}
     >
       <span className="flex items-center gap-1 whitespace-nowrap">
@@ -298,6 +306,26 @@ export function TargaPista({
           data-testid={`basi-favorito-${corsia}`}
         >
           ★ {favorito}
+        </span>
+      )}
+      {/* le trappole coperte, a cavallo del bordo: in alto quella del rivale, in basso la mia */}
+      {trappolaSua && (
+        <span
+          className="absolute -top-2.5 right-1 flex items-center gap-0.5 rounded-[3px] border border-[#ffb494] bg-[#3a1512] px-1 text-[0.62rem] font-black leading-[1.3] text-[#ffb494] md:text-xs"
+          title={it.basi.trappole.suaTitolo}
+          data-testid={`basi-trappola-sua-${corsia}`}
+        >
+          <Icona nome="trappola" className="size-3" />?
+          <span className="sr-only">{it.basi.trappole.sua}</span>
+        </span>
+      )}
+      {trappolaMia && (
+        <span
+          className="absolute -bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-[3px] border border-[#a3f4db] bg-[#0f2f2a] px-1 text-[0.62rem] font-black leading-[1.3] text-[#a3f4db] md:text-xs"
+          data-testid={`basi-trappola-mia-${corsia}`}
+        >
+          <Icona nome="trappola" className="size-3" />
+          {trappolaMia}
         </span>
       )}
     </span>
@@ -735,6 +763,7 @@ const ICONA_RIGA: Record<RigaRacconto["tipo"], string> = {
   abilita: "abilita",
   cura: "cura",
   turno: "turno",
+  trappola: "trappola",
   fine: "fine",
 };
 

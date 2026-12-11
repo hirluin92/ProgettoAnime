@@ -26,6 +26,7 @@ from app.duello.basi2 import (
     Piano,
     Schiera,
     Stato,
+    Trappola,
     alleati,
     altro,
     attacco,
@@ -57,7 +58,7 @@ def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> fl
     li = replace(
         c,
         att=c.att + B.bonus_pista(s, c, lato, corsia),
-        pv=c.pv + (2 if p == "palestra" else 0),
+        pv=c.pv + (B.PALESTRA if p == "palestra" else 0),
     )
     torneo = PESO_TORNEO if p == "torneo" and corsia not in s.torneo[lato] else 0.0
     return _valore_base(s, lato, li, corsia, posto) + torneo
@@ -227,6 +228,42 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
     return scelti
 
 
+def trappole_cpu(s: Stato, lato: int, piano: Piano, rng: random.Random) -> tuple[Trappola, ...]:
+    """Al più una trappola a turno, con l'energia che avanza dal piano. Guarda solo il campo:
+    Muro dove il rivale preme sulla base, Sostituzione dove sta la carta più preziosa sotto
+    tiro, Imboscata dove il rivale ha posti liberi davanti alle mie carte, Finta ogni tanto."""
+    if not s.regole.trappole or s.finita:
+        return ()
+    avanzo = s.lati[lato].energia - B.costo_piano(s, lato, piano)
+    libera = max(0, avanzo - (s.regole.riserva or 0))  # questa andrebbe persa comunque
+    nem = altro(lato)
+    entrano = {x.corsia for x in piano.schiera}
+    scelte: list[tuple[float, str, int]] = []
+    for c in range(CORSIE):
+        if s.trappole[lato][c] is not None or s.lati[lato].basi[c].caduta:
+            continue
+        mie = [x for x in s.campo[c][lato] if x is not None]
+        sue = [x for x in s.campo[c][nem] if x is not None]
+        ho = len(mie) + (c in entrano)
+        valori = {
+            "muro": 2.0 + len(sue) if len(sue) > ho else 0.0,
+            "sostituzione": max((x.carta.costo for x in mie), default=0) * 0.6 if sue else 0.0,
+            "imboscata": 2.5 if ho and len(sue) < POSTI and not s.lati[nem].basi[c].caduta else 0.0,
+            "finta": 1.6 if ho else 0.6,
+        }
+        for tipo, v in valori.items():
+            costo = B.TRAPPOLE[tipo].costo
+            if tipo in s.trappole_usate[lato] or costo > avanzo or v <= 0:
+                continue
+            if costo > libera:  # intacca la riserva: deve valerne la pena
+                v -= 1.5 * (costo - libera)
+            scelte.append((v * rng.uniform(0.8, 1.2), tipo, c))
+    if not scelte:
+        return ()
+    v, tipo, c = max(scelte)
+    return (Trappola(tipo, c),) if v > 1.2 else ()
+
+
 def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) -> Piano:
     riserva = sum(B.costo_ordine(s, o) for o in ordini)
     presi = {(o.corsia, o.posto) for o in ordini if o.corsia is not None}
@@ -235,7 +272,9 @@ def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) 
 
 
 def piano_cpu(s: Stato, lato: int, rng: random.Random) -> Piano:
-    return _piano(s, lato, rng, tuple(_semplici(s, lato, rng)))
+    s = B.senza_trappole_rivali(s, lato)
+    p = _piano(s, lato, rng, tuple(_semplici(s, lato, rng)))
+    return replace(p, trappole=trappole_cpu(s, lato, p, rng))
 
 
 def valuta(s: Stato, lato: int) -> float:
@@ -287,6 +326,7 @@ def cio_che_vede(s: Stato, lato: int) -> Stato:
 
 def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
     nem = altro(lato)
+    s = B.senza_trappole_rivali(s, lato)  # le trappole del rivale sono coperte: non le conosce
     r2 = random.Random(rng.random())
     vista = cio_che_vede(s, lato)
     # due ipotesi sul rivale, fatte solo con ciò che è in campo: sta fermo, o dà ordini semplici
@@ -313,4 +353,4 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
         v = _prova(s, lato, p, suoi)
         if v > valore:
             valore, migliore = v, p
-    return migliore
+    return replace(migliore, trappole=trappole_cpu(s, lato, migliore, rng))

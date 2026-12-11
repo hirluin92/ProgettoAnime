@@ -346,6 +346,12 @@ export type MossaUna = boolean;
 export type Risveglio1 = boolean;
 export type EnergiaProssima = number;
 export type Riserva1 = number | null;
+export type Tipo2 = string;
+export type Nome11 = string;
+export type Testo1 = string;
+export type Costo4 = number;
+export type Usata = boolean;
+export type Trappole = TrappolaView[];
 export type Turno5 = number;
 export type TurniMax = number;
 export type AssedioDal = number;
@@ -354,10 +360,10 @@ export type EnergiaRivale = number;
 export type OrdiniMax = number;
 export type Iniziativa = number;
 export type Id10 = string;
-export type Nome11 = string;
+export type Nome12 = string;
 export type Anime3 = string;
 export type Ruolo = string;
-export type Costo4 = number;
+export type Costo5 = number;
 export type Att = number;
 export type Dif = number;
 export type Vita = number;
@@ -377,6 +383,8 @@ export type Mazzo1 = number[];
 export type Potere = string;
 export type TestoPotere = string;
 export type Favorito = string | null;
+export type TrappolaMia = string | null;
+export type TrappolaSua = boolean;
 export type Vita1 = number;
 export type VitaMax = number;
 export type Caduta = boolean;
@@ -388,7 +396,7 @@ export type Att1 = number;
 export type Dif1 = number;
 export type Entrata = number;
 export type Id11 = string;
-export type Nome12 = string;
+export type Nome13 = string;
 export type Supplemento = number;
 export type Aumento = number;
 export type Att2 = number;
@@ -1005,6 +1013,7 @@ export interface StatoBasiView {
   risveglio: Risveglio1;
   energia_prossima: EnergiaProssima;
   riserva: Riserva1;
+  trappole: Trappole;
   turno: Turno5;
   turni_max: TurniMax;
   assedio_dal: AssedioDal;
@@ -1019,12 +1028,19 @@ export interface StatoBasiView {
   finita: Finita2;
   vincitore: Vincitore4;
 }
+export interface TrappolaView {
+  tipo: Tipo2;
+  nome: Nome11;
+  testo: Testo1;
+  costo: Costo4;
+  usata: Usata;
+}
 export interface CartaBasiView {
   id: Id10;
-  nome: Nome11;
+  nome: Nome12;
   anime: Anime3;
   ruolo: Ruolo;
-  costo: Costo4;
+  costo: Costo5;
   att: Att;
   dif: Dif;
   vita: Vita;
@@ -1043,6 +1059,8 @@ export interface CorsiaView {
   potere: Potere;
   testo_potere: TestoPotere;
   favorito: Favorito;
+  trappola_mia: TrappolaMia;
+  trappola_sua: TrappolaSua;
   basi: Basi1;
   posti: Posti;
 }
@@ -1069,7 +1087,7 @@ export interface IstanzaView1 {
  */
 export interface FormaView {
   id: Id11;
-  nome: Nome12;
+  nome: Nome13;
   supplemento: Supplemento;
   aumento: Aumento;
   att: Att2;

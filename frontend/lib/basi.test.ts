@@ -5,6 +5,7 @@ import {
   danniBasi,
   colpoPrevisto,
   motivoOrdine,
+  motivoTrappola,
   previstoDi,
   raccontoRicco,
   uidNuova,
@@ -379,5 +380,45 @@ describe("Duello a basi: capire il turno (milestone 87)", () => {
     expect(uidNuova(a, 0, 0)).toBeUndefined();
     expect(colpoPrevisto(a, 9)).toEqual({ uid: 9, bersaglio: null, corsia: 1, n: 4 });
     expect(colpoPrevisto(a, 2)).toBeUndefined(); // non colpisce
+  });
+});
+
+describe("Duello a basi: trappole coperte (milestone 93)", () => {
+  test("le trappole costano energia, una volta a partita e una per pista", () => {
+    const s = stato();
+    const t = (tipo: string, costo: number, usata = false) => ({
+      tipo,
+      nome: tipo,
+      testo: "",
+      costo,
+      usata,
+    });
+    s.trappole = [t("imboscata", 2), t("muro", 2), t("finta", 0), t("sostituzione", 1, true)];
+    s.corsie[2].trappola_mia = "sostituzione";
+    expect(motivoTrappola(s, PIANO_VUOTO, "imboscata", 0)).toBeNull();
+    expect(motivoTrappola(s, PIANO_VUOTO, "sostituzione", 0)).toBe("usata");
+    expect(motivoTrappola(s, PIANO_VUOTO, "imboscata", 2)).toBe("pista");
+    const p = { ...PIANO_VUOTO, trappole: [{ tipo: "imboscata", corsia: 0 }] };
+    expect(energiaRimasta(s, p)).toBe(1);
+    expect(motivoTrappola(s, p, "imboscata", 1)).toBe("usata");
+    expect(motivoTrappola(s, p, "finta", 0)).toBe("pista");
+    expect(motivoTrappola(s, p, "muro", 1)).toBe("energia");
+    expect(motivoTrappola(s, p, "finta", 1)).toBeNull();
+  });
+
+  test("il racconto dice le trappole senza svelare quella del rivale", () => {
+    const s = stato();
+    const righe = racconto(s, [
+      { t: "trappola", lato: 0, corsia: 1, tipo: "muro" },
+      { t: "trappola", lato: 1, corsia: 2 },
+      { t: "scatta", lato: 1, corsia: 0, tipo: "imboscata", uid: 1 },
+      { t: "scatta", lato: 0, corsia: 1, tipo: "muro" },
+    ]);
+    expect(righe).toEqual([
+      "Metti una trappola coperta in pista 2: Muro.",
+      "Il rivale mette una carta coperta in pista 3.",
+      "Scatta la trappola del rivale in pista 1: Imboscata! MIA ci cade dentro.",
+      "Scatta la tua trappola in pista 2: Muro! Il colpo alla base è annullato.",
+    ]);
   });
 });

@@ -91,6 +91,15 @@ export interface IstanzaBasi {
   mossa_usata?: boolean;
 }
 
+export interface TrappolaBasi {
+  tipo: string;
+  nome: string;
+  testo: string;
+  costo: number;
+  /** già piazzata in questa partita */
+  usata: boolean;
+}
+
 export interface BaseBasi {
   vita: number;
   vita_max: number;
@@ -102,6 +111,9 @@ export interface CorsiaBasi {
   testo_potere: string;
   /** regole nuove: il ruolo che in questa pista ha +1 Attacco */
   favorito?: string | null;
+  /** la mia trappola coperta in questa pista (il tipo) e se il rivale ne ha una (non quale) */
+  trappola_mia?: string | null;
+  trappola_sua?: boolean;
   basi: BaseBasi[]; // [mia, sua]
   posti: (IstanzaBasi | null)[][]; // [mia, sua][posto]
 }
@@ -117,6 +129,8 @@ export interface StatoBasi {
   energia_prossima?: number;
   /** quanta energia non spesa resta al turno dopo (null = tutta) */
   riserva?: number | null;
+  /** le mie trappole (vuoto o assente: con queste regole non si usano) */
+  trappole?: TrappolaBasi[];
   turno: number;
   turni_max: number;
   assedio_dal: number;
@@ -158,9 +172,15 @@ export interface OrdineBasi {
   corsia?: number | null;
   posto?: number | null;
 }
+export interface TrappolaPiano {
+  tipo: string;
+  corsia: number;
+}
 export interface PianoBasi {
   schiera: SchieraBasi[];
   ordini: OrdineBasi[];
+  /** le trappole coperte piazzate in questo turno */
+  trappole?: TrappolaPiano[];
 }
 
 /** Un mazzo a basi del profilo (milestone 78): 14 carte possedute; `errori` vuoto = giocabile. */
@@ -243,7 +263,7 @@ export interface RunBasi {
   premio: Premio | null;
 }
 
-export const PIANO_VUOTO: PianoBasi = { schiera: [], ordini: [] };
+export const PIANO_VUOTO: PianoBasi = { schiera: [], ordini: [], trappole: [] };
 
 export function trovaIstanza(stato: StatoBasi, uid: number): IstanzaBasi | null {
   for (const c of stato.corsie)
@@ -275,7 +295,26 @@ export function costoOrdine(stato: StatoBasi, o: OrdineBasi): number {
 export function energiaRimasta(stato: StatoBasi, piano: PianoBasi): number {
   const costo = (id: string) => stato.mano.find((c) => c.id === id)?.costo ?? 0;
   const ordini = piano.ordini.reduce((s, o) => s + costoOrdine(stato, o), 0);
-  return stato.energia - ordini - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
+  const trappole = (piano.trappole ?? []).reduce(
+    (s, t) => s + (stato.trappole?.find((x) => x.tipo === t.tipo)?.costo ?? 0),
+    0,
+  );
+  return stato.energia - ordini - trappole - piano.schiera.reduce((s, x) => s + costo(x.carta), 0);
+}
+
+/** Perché questa trappola non si può mettere in questa pista (chiave di `it.basi.trappole.no`). */
+export function motivoTrappola(
+  stato: StatoBasi,
+  piano: PianoBasi,
+  tipo: string,
+  corsia: number,
+): "usata" | "pista" | "energia" | null {
+  const t = stato.trappole?.find((x) => x.tipo === tipo);
+  const messe = piano.trappole ?? [];
+  if (!t || t.usata || messe.some((x) => x.tipo === tipo)) return "usata";
+  if (stato.corsie[corsia]?.trappola_mia || messe.some((x) => x.corsia === corsia)) return "pista";
+  if (t.costo > energiaRimasta(stato, piano)) return "energia";
+  return null;
 }
 
 /** Il mio posto è libero, tenendo conto del piano (chi esce o si sposta lo libera; chi arriva lo
@@ -504,6 +543,7 @@ export interface RigaRacconto {
     | "abilita"
     | "cura"
     | "turno"
+    | "trappola"
     | "fine";
   lato: number | null;
 }
@@ -521,7 +561,11 @@ export function raccontoRicco(
   // di chi è una carta: dal campo di adesso o dagli eventi che lo dicono
   const lati: Record<number, number> = {};
   for (const e of eventi)
-    if (typeof e.uid === "number" && typeof e.lato === "number") lati[e.uid] = e.lato;
+    // una trappola che scatta porta il lato di chi l'ha messa, non quello della carta colpita
+    if (typeof e.uid === "number" && typeof e.lato === "number" && e.t !== "scatta")
+      lati[e.uid] = e.lato;
+  const nomeTrappola = (tipo: unknown) =>
+    (it.basi.trappole.nomi as Record<string, string>)[String(tipo)] ?? String(tipo);
   const latoDi = (uid: unknown): number | null =>
     lati[uid as number] ?? dove(stato, uid as number)?.lato ?? null;
   const out: RigaRacconto[] = [];
@@ -679,6 +723,28 @@ export function raccontoRicco(
             carta: nome(e.uid),
             forma: String(e.nome ?? ""),
             n: Number(e.n),
+          }),
+          Number(e.lato),
+        );
+        break;
+      case "trappola":
+        r(
+          "trappola",
+          e.tipo
+            ? fmt(E.trappolaMia, { nome: nomeTrappola(e.tipo), corsia })
+            : fmt(E.trappolaSua, { corsia }),
+          Number(e.lato),
+        );
+        break;
+      case "scatta":
+        r(
+          "trappola",
+          fmt(e.lato === 0 ? E.scattaTua : E.scattaSua, {
+            corsia,
+            nome: nomeTrappola(e.tipo),
+            effetto: fmt((E.scatta as Record<string, string>)[String(e.tipo)] ?? "", {
+              carta: e.uid != null ? nome(e.uid) : "",
+            }),
           }),
           Number(e.lato),
         );

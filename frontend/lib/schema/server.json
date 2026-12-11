@@ -876,6 +876,23 @@
           "default": null,
           "title": "Favorito"
         },
+        "trappola_mia": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trappola Mia"
+        },
+        "trappola_sua": {
+          "default": false,
+          "title": "Trappola Sua",
+          "type": "boolean"
+        },
         "basi": {
           "items": {
             "$ref": "#/$defs/BaseView"
@@ -901,7 +918,15 @@
           "type": "array"
         }
       },
-      "required": ["potere", "testo_potere", "favorito", "basi", "posti"],
+      "required": [
+        "potere",
+        "testo_potere",
+        "favorito",
+        "trappola_mia",
+        "trappola_sua",
+        "basi",
+        "posti"
+      ],
       "title": "CorsiaView",
       "type": "object"
     },
@@ -2972,6 +2997,13 @@
           "default": null,
           "title": "Riserva"
         },
+        "trappole": {
+          "items": {
+            "$ref": "#/$defs/TrappolaView"
+          },
+          "title": "Trappole",
+          "type": "array"
+        },
         "turno": {
           "title": "Turno",
           "type": "integer"
@@ -3047,6 +3079,7 @@
         "risveglio",
         "energia_prossima",
         "riserva",
+        "trappole",
         "turno",
         "turni_max",
         "assedio_dal",
@@ -3390,6 +3423,33 @@
       },
       "required": ["giornate", "classifica", "missioni", "formato", "campione"],
       "title": "TournamentView",
+      "type": "object"
+    },
+    "TrappolaView": {
+      "properties": {
+        "tipo": {
+          "title": "Tipo",
+          "type": "string"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "testo": {
+          "title": "Testo",
+          "type": "string"
+        },
+        "costo": {
+          "title": "Costo",
+          "type": "integer"
+        },
+        "usata": {
+          "title": "Usata",
+          "type": "boolean"
+        }
+      },
+      "required": ["tipo", "nome", "testo", "costo", "usata"],
+      "title": "TrappolaView",
       "type": "object"
     },
     "app__basi_api__IstanzaView": {
