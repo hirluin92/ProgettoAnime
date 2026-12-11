@@ -103,6 +103,9 @@ def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> flo
         suo = 0 if fronte.guardia else max(0, attacco(s, fronte) - c.att)
         v = 0.0 if mia_base.caduta or fronte.guardia else attacco(s, fronte) * 1.0
         v += fronte.carta.costo * 1.5 if mio >= fronte.vita else mio * 0.4
+        if s.regole.rimbalzo and fronte.guardia and not perf:
+            suo = max(0, B.scudo(s, fronte) - c.att)  # contro un muro il colpo le torna addosso
+            v -= suo * 0.6
         return v - (c.costo if suo >= c.pv else 0)
     if fronte is not None:
         mio = _danno_stima(c.att, B.difesa(s, fronte), perf)
@@ -262,7 +265,16 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
             # in difesa se lì regge di più e sta per prendere danni; di nuovo in attacco se
             # nessuno la minaccia
             arrivo = _in_arrivo(s, i)
-            if o.tipo == "difendi" and arrivo > 0 and B.difesa(s, i) > attacco(s, i):
+            muro = bersaglio_naturale(s, i)
+            if (
+                o.tipo == "difendi"
+                and s.regole.rimbalzo
+                and muro is not None
+                and muro.guardia
+                and B.scudo(s, muro) > attacco(s, i)
+            ):
+                v = 1.5 + (B.scudo(s, muro) - attacco(s, i)) * 0.5  # smette di farsi male
+            elif o.tipo == "difendi" and arrivo > 0 and B.difesa(s, i) > attacco(s, i):
                 v = 1.0 + min(arrivo, i.vita) * 0.5
             elif o.tipo == "attacca" and arrivo == 0:
                 v = 1.0 + attacco(s, i) * 0.3

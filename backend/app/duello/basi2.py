@@ -131,8 +131,9 @@ class Regole:
     posizioni: bool = False
     # milestone 98: nessun tetto agli ordini del turno (resta uno per carta)
     ordini_liberi: bool = False
-    # milestone 98, da decidere: chi colpisce una carta in difesa senza superarne lo scudo
-    # prende lui la differenza (il «rimbalzo» dei giochi di carte coi mostri in difesa)
+    # milestone 98: chi colpisce una carta in difesa senza superarne lo scudo prende lui la
+    # differenza (il «rimbalzo» dei giochi di carte coi mostri in difesa). Approvato dall'utente:
+    # è ciò che dà valore ai difensori (senza, un mazzo stava meglio senza di loro)
     rimbalzo: bool = False
 
 
@@ -145,7 +146,9 @@ NUOVE = Regole(
 )  # fmt: skip
 # regole di prova (milestone 98): le nuove, con le posizioni e senza il tetto agli ordini
 # Vita e danni delle mosse più bassi: con lo scudo i colpi fanno meno danni
-POSIZIONI = replace(NUOVE, nome="posizioni", posizioni=True, ordini_liberi=True, mosse_pct=35)
+POSIZIONI = replace(
+    NUOVE, nome="posizioni", posizioni=True, ordini_liberi=True, rimbalzo=True, mosse_pct=35
+)
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE, POSIZIONI)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
 MOSSE_A_DANNO = ("colpo", "cecchino", "raffica", "stordisci", "assorbi", "esegui", "sacrificio")

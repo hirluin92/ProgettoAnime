@@ -54,7 +54,8 @@ def pronti(s: B.Stato) -> None:
 
 def test_le_regole_del_gioco_non_cambiano() -> None:
     assert not B.NUOVE.posizioni and not B.NUOVE.ordini_liberi and not B.CLASSICHE.posizioni
-    assert B.REGOLE["posizioni"] is P and P.posizioni and P.ordini_liberi and not P.rimbalzo
+    assert B.REGOLE["posizioni"] is P and P.posizioni and P.ordini_liberi and P.rimbalzo
+    assert not B.NUOVE.rimbalzo
     assert B.ordini_max(B.NUOVE) == 2 and B.ordini_max(P) == B.CORSIE * B.POSTI
     (gaara,) = carte_di(["gaara"])
     assert B.adatta(gaara, B.NUOVE).dif == 3  # i numeri delle regole del gioco restano quelli
@@ -102,11 +103,12 @@ def test_in_difesa_lo_scudo_e_la_difesa_e_non_si_colpisce() -> None:
     assert (B.attacco(s, muro), B.difesa(s, muro), B.scudo(s, muro)) == (4, 8, 8)
     assert next(e for e in ev if e["t"] == "schiera" and e["uid"] == muro.uid)["guardia"] is True
     colpi = [e for e in ev if e["t"] == "colpo"]
-    # colpisce solo l'attaccante: 7 contro scudo 8, nessun danno; il muro non colpisce
+    # colpisce solo l'attaccante: 7 contro scudo 8, nessun danno (e il colpo le rimbalza
+    # addosso: 8 − 7 = 1); il muro non colpisce
     assert [(e["uid"], e["att"], e["dif"], e["n"], e["guardia"]) for e in colpi] == [
         (a.uid, 7, 8, 0, True)
     ]
-    assert muro.vita == muro.vita_max and a.vita == a.vita_max
+    assert muro.vita == muro.vita_max and a.vita == a.vita_max - 1
     # la posizione resta al turno dopo, senza ordini
     ev = B.gioca_turno(s, FERMO, FERMO)
     assert muro.guardia and [e["uid"] for e in ev if e["t"] == "colpo"] == [a.uid]
@@ -255,9 +257,9 @@ def test_api_partita_di_prova_con_le_posizioni() -> None:
     assert client.post(f"/api/basi/{d['id']}/turno", json=piano).status_code in (400, 422)
 
 
-def test_il_rimbalzo_e_solo_una_variante_spenta() -> None:
-    # da decidere con l'utente: chi colpisce una carta in difesa senza superarne lo scudo prende
-    # la differenza. Nelle regole di prova è spento; qui si accende a mano
+def test_il_colpo_che_non_supera_un_muro_rimbalza() -> None:
+    # approvato dall'utente («il rimbalzo di Yu-Gi-Oh va bene»): chi colpisce una carta in difesa
+    # senza superarne lo scudo prende lui la differenza
     from dataclasses import replace
 
     def scontro(regole: B.Regole) -> tuple[B.Istanza, list[dict[str, object]]]:
@@ -267,7 +269,16 @@ def test_il_rimbalzo_e_solo_una_variante_spenta() -> None:
         return in_campo(s, "a"), ev
 
     a, ev = scontro(P)
-    assert a.vita == a.vita_max and not any(e.get("fonte") == "rimbalzo" for e in ev)
-    a, ev = scontro(replace(P, rimbalzo=True))
     assert a.vita == a.vita_max - (8 - 7)  # Difesa 8 contro Attacco 7
-    assert any(e["t"] == "danno" and e.get("fonte") == "rimbalzo" for e in ev)
+    danno = next(e for e in ev if e["t"] == "danno")
+    assert (danno["uid"], danno["n"], danno["fonte"]) == (a.uid, 1, "rimbalzo")
+    colpo = next(e for e in ev if e["t"] == "colpo")
+    assert (colpo["n"], colpo["att"], colpo["dif"], colpo["guardia"]) == (0, 7, 8, True)
+    # senza la regola il colpo si ferma e basta
+    a, ev = scontro(replace(P, rimbalzo=False))
+    assert a.vita == a.vita_max and not any(e.get("fonte") == "rimbalzo" for e in ev)
+    # contro una carta in attacco non rimbalza niente: 4 contro scudo 7
+    s = partita([carta("x", "lottatore", 4)], [carta("a", "attaccante", 6)])
+    ev = B.gioca_turno(s, B.Piano((B.Schiera("x", 0, 0),)), B.Piano((B.Schiera("a", 0, 0),)))
+    assert not any(e.get("fonte") == "rimbalzo" for e in ev)
+    assert in_campo(s, "x").vita == in_campo(s, "x").vita_max - (7 - 4)
