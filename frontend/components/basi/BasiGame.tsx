@@ -17,13 +17,24 @@ const R = B.sceltaRegole;
 // chiave nuova dalla milestone 94: tutti ripartono dalle regole del gioco
 const CHIAVE_REGOLE = "basi-regole-94";
 
-/** Le regole complete: quelle del gioco, oppure (`nuove` falso) le classiche. */
-export function RegoleBasi({ nuove = true }: { nuove?: boolean }) {
+// milestone 98: la prova delle posizioni si accende a parte, e resta sul dispositivo
+const CHIAVE_PROVA = "basi-prova-posizioni";
+
+/** Le regole complete: quelle del gioco, oppure (`nuove` falso) le classiche. Con `posizioni`
+ * prima vengono le differenze della prova. */
+export function RegoleBasi({
+  nuove = true,
+  posizioni = false,
+}: {
+  nuove?: boolean;
+  posizioni?: boolean;
+}) {
+  const righe = nuove ? B.regoleNuove : B.regole;
   return (
-    <details className="panel p-4" data-testid="basi-regole">
+    <details className="panel p-4" data-testid="basi-regole" open={posizioni}>
       <summary className="cursor-pointer text-lg font-bold">{B.regoleBreve}</summary>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-        {(nuove ? B.regoleNuove : B.regole).map((r) => (
+        {(posizioni ? [...B.posizioni.regole, ...righe] : righe).map((r) => (
           <li key={r}>{r}</li>
         ))}
       </ul>
@@ -41,6 +52,14 @@ export default function BasiGame() {
     setNuove(v);
     localStorage.setItem(CHIAVE_REGOLE, v ? "nuove" : "classiche");
   };
+  // la prova delle posizioni: le regole del gioco con attacco e difesa (solo qui, contro la CPU)
+  const [prova, setProva] = useState(false);
+  useEffect(() => setProva(localStorage.getItem(CHIAVE_PROVA) === "si"), []);
+  const scegliProva = (v: boolean) => {
+    setProva(v);
+    localStorage.setItem(CHIAVE_PROVA, v ? "si" : "no");
+  };
+  const posizioni = nuove && prova;
   const {
     dati: partita,
     setDati: setPartita,
@@ -97,7 +116,7 @@ export default function BasiGame() {
                   profile_id: profilo.id,
                   livello,
                   forme,
-                  regole: nuove ? "nuove" : "classiche",
+                  regole: posizioni ? "posizioni" : nuove ? "nuove" : "classiche",
                 }),
               }),
             );
@@ -115,6 +134,19 @@ export default function BasiGame() {
                 isHost
                 onCambia={scegliRegole}
               />
+              {nuove && (
+                <Interruttore
+                  nome="prova-posizioni"
+                  titolo={B.posizioni.scelta.titolo}
+                  spiega={B.posizioni.scelta.spiega}
+                  si={B.posizioni.scelta.si}
+                  no={B.posizioni.scelta.no}
+                  stato={B.posizioni.scelta.stato}
+                  attivo={prova}
+                  isHost
+                  onCambia={scegliProva}
+                />
+              )}
               <label className="flex items-center gap-2 text-sm font-bold">
                 {B.livello}
                 <select
@@ -133,7 +165,7 @@ export default function BasiGame() {
           }
         />
       </RegoleNuove.Provider>
-      <RegoleBasi nuove={nuove} />
+      <RegoleBasi nuove={nuove} posizioni={posizioni} />
     </main>
   );
 }

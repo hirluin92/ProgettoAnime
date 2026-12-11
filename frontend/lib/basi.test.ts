@@ -8,6 +8,7 @@ import {
   motivoTrappola,
   previstoDi,
   raccontoRicco,
+  senzaBersaglio,
   uidNuova,
   energiaRimasta,
   manoRimasta,
@@ -428,6 +429,65 @@ describe("Duello a basi: trappole coperte (milestone 93)", () => {
       "Il rivale mette una carta coperta in pista 3.",
       "Scatta la trappola del rivale in pista 1: Imboscata! MIA ci cade dentro.",
       "Scatta la tua trappola in pista 2: Muro! Il colpo alla base è annullato.",
+    ]);
+  });
+});
+
+describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
+  const prova = (): StatoBasi => ({ ...stato(), posizioni: true, ordini_max: 9 });
+
+  test("mettersi in difesa e tornare in attacco sono ordini anche senza bersaglio", () => {
+    const s = prova();
+    // la carta 1 è in attacco, con un'alleata nella pista e un solo nemico
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "difendi")).toBe(true);
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "attacca")).toBe(false); // lo colpisce già
+    // c'è un'alleata da coprire: si sceglie toccando lei, o la carta stessa per stare solo in difesa
+    expect(senzaBersaglio(s, 1, "difendi")).toBe(false);
+    const io = { uid: 1, corsia: 0, posto: 0, lato: 0 };
+    expect(bersaglioValido(s, PIANO_VUOTO, 1, "difendi", io)).toBe(true);
+    expect(bersaglioValido(stato(), PIANO_VUOTO, 1, "difendi", io)).toBe(false);
+    // in difesa: «Attacca» la riporta in attacco, subito se c'è al più un nemico
+    s.corsie[0].posti[0][0]!.guardia = true;
+    expect(ordinePossibile(s, PIANO_VUOTO, 1, "attacca")).toBe(true);
+    expect(senzaBersaglio(s, 1, "attacca")).toBe(true);
+    expect(bersaglioValido(s, PIANO_VUOTO, 1, "difendi", io)).toBe(false);
+    // una carta sola nella sua pista si mette in difesa senza toccare altro
+    s.corsie[1].posti[0][0] = ist(9, "sola");
+    expect(senzaBersaglio(s, 9, "difendi")).toBe(true);
+    // con le regole del gioco niente di tutto questo
+    expect(senzaBersaglio(stato(), 1, "difendi")).toBe(false);
+  });
+
+  test("gli ordini non hanno più il tetto di due", () => {
+    const s = prova();
+    const due = {
+      ...PIANO_VUOTO,
+      ordini: [
+        { tipo: "ritirata" as const, uid: 2 },
+        { tipo: "ritirata" as const, uid: 7 },
+      ],
+    };
+    expect(ordinePossibile(s, due, 1, "ritirata")).toBe(true);
+    expect(ordinePossibile(stato(), due, 1, "ritirata")).toBe(false);
+  });
+
+  test("il racconto dice la posizione, lo scudo e il colpo fermato", () => {
+    const s = prova();
+    const righe = racconto(s, [
+      { t: "schiera", uid: 1, lato: 0, guardia: true },
+      { t: "posizione", uid: 2, guardia: true },
+      { t: "posizione", uid: 2, guardia: false },
+      { t: "colpo", uid: 3, bersaglio: 1, n: 0, base: false, att: 5, dif: 7, scudo: 7 },
+      { t: "colpo", uid: 3, bersaglio: 1, n: 3, base: false, att: 5, dif: 2, scudo: 7 },
+      { t: "argine", uid: 1, n: 2, corsia: 0 },
+    ]);
+    expect(righe).toEqual([
+      "Tu schiera MIA in difesa.",
+      "ALLEATA si mette in difesa.",
+      "ALLEATA torna in attacco.",
+      "NEMICA colpisce MIA: 5 contro scudo 7. Nessun danno.",
+      "NEMICA colpisce MIA: 5 contro scudo 2 = 3 danni. Lo scudo del turno era 7: altri colpi lo avevano già consumato.",
+      "MIA cade in difesa: 2 di avanzo non passano alla base.",
     ]);
   });
 });

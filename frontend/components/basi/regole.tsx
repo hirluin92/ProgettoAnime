@@ -8,6 +8,18 @@ import it from "@/i18n/it.json";
 export const RegoleNuove = createContext(true);
 export const useRegoleNuove = () => useContext(RegoleNuove);
 
+/** Il cartellino che ricorda, in partita, che si provano le posizioni (milestone 98). */
+export function EtichettaPosizioni() {
+  return (
+    <span
+      className="ml-2 rounded-full border border-[#5fb6ff] px-2 py-px text-xs font-black text-[#5fb6ff]"
+      data-testid="basi-regole-posizioni"
+    >
+      {it.basi.posizioni.inPartita}
+    </span>
+  );
+}
+
 /** Il cartellino che ricorda, in partita, che si gioca con le regole classiche. */
 export function EtichettaRegoleClassiche() {
   return (
