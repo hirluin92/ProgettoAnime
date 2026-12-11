@@ -26,6 +26,7 @@ export type Client =
   | AreneProva
   | StaffettaProva
   | BasiProva
+  | BasiRegole
   | MazzoBasi
   | BasiPiano
   | BasiAnteprima
@@ -118,9 +119,11 @@ export type Type18 = "staffetta_prova";
 export type Attiva = boolean;
 export type Type19 = "basi_prova";
 export type Attivo1 = boolean;
-export type Type20 = "mazzo_basi";
+export type Type20 = "basi_regole";
+export type Regole = "classiche" | "nuove";
+export type Type21 = "mazzo_basi";
 export type Mazzo = string;
-export type Type21 = "basi_piano";
+export type Type22 = "basi_piano";
 /**
  * @maxItems 7
  */
@@ -146,7 +149,7 @@ export type Bersaglio = number | null;
 export type Corsia2 = number | null;
 export type Posto1 = number | null;
 export type Turno = number | null;
-export type Type22 = "basi_anteprima";
+export type Type23 = "basi_anteprima";
 /**
  * @maxItems 7
  */
@@ -164,10 +167,10 @@ export type Schiera1 =
  */
 export type Ordini1 = [] | [OrdineIn] | [OrdineIn, OrdineIn];
 export type Rid = number;
-export type Type23 = "cambio_mercato";
+export type Type24 = "cambio_mercato";
 export type Tolta = string | null;
 export type Presa = string | null;
-export type Type24 = "update_settings";
+export type Type25 = "update_settings";
 export type Budget = number;
 export type Timer = number;
 export type RoleTimeout = number;
@@ -179,7 +182,7 @@ export type Modalita = "asta" | "specchio" | "raid" | "quiz";
 export type PickTimeout = number;
 export type Boss = string;
 export type Difficolta = "normale" | "difficile" | "epico";
-export type Regole = "classico" | "duello";
+export type Regole1 = "classico" | "duello";
 export type Prova = boolean;
 export type InvertiMazzi = boolean;
 export type TurnoDuello = number;
@@ -320,10 +323,17 @@ export interface BasiProva {
   attivo: Attivo1;
 }
 /**
+ * Duello a basi, in lobby (host): regole classiche o regole nuove di prova (milestone 90).
+ */
+export interface BasiRegole {
+  type: Type20;
+  regole: Regole;
+}
+/**
  * Duello a basi, in lobby: il mio mazzo pronto.
  */
 export interface MazzoBasi {
-  type: Type20;
+  type: Type21;
   mazzo: Mazzo;
   forme: Forme;
 }
@@ -334,7 +344,7 @@ export interface Forme {
  * Duello a basi: il mio piano del turno (segreto fino alla risoluzione).
  */
 export interface BasiPiano {
-  type: Type21;
+  type: Type22;
   schiera: Schiera;
   ordini: Ordini;
   turno: Turno;
@@ -355,7 +365,7 @@ export interface OrdineIn {
  * Duello a basi: cosa succederebbe con questo piano se il rivale non facesse nulla.
  */
 export interface BasiAnteprima {
-  type: Type22;
+  type: Type23;
   schiera: Schiera1;
   ordini: Ordini1;
   rid: Rid;
@@ -365,12 +375,12 @@ export interface BasiAnteprima {
  * (entrambi None). Vale anche come «pronto per la partita dopo».
  */
 export interface CambioMercato {
-  type: Type23;
+  type: Type24;
   tolta: Tolta;
   presa: Presa;
 }
 export interface UpdateSettings {
-  type: Type24;
+  type: Type25;
   settings: RoomSettings;
 }
 export interface RoomSettings {
@@ -385,7 +395,7 @@ export interface RoomSettings {
   pick_timeout: PickTimeout;
   boss: Boss;
   difficolta: Difficolta;
-  regole: Regole;
+  regole: Regole1;
   prova: Prova;
   inverti_mazzi: InvertiMazzi;
   turno_duello: TurnoDuello;

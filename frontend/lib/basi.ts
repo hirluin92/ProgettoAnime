@@ -60,6 +60,11 @@ export interface FormaBasi {
   testo_attiva: string;
   /** ritratto della forma (milestone 68), servito dal sito */
   immagine_url?: string | null;
+  /** la stessa forma con le regole nuove: solo nella scelta prima della partita */
+  att_nuove?: number | null;
+  dif_nuove?: number | null;
+  vita_nuove?: number | null;
+  testo_attiva_nuove?: string | null;
 }
 
 export interface CampioneBasi {
@@ -80,6 +85,10 @@ export interface IstanzaBasi {
   /** solo per le mie carte: la forma che può ancora prendere */
   forma?: FormaBasi | null;
   trasformata?: boolean;
+  /** regole nuove: perché adesso non può prendere la forma (null = può) */
+  forma_motivo?: string | null;
+  /** regole nuove: ha già usato la sua mossa */
+  mossa_usata?: boolean;
 }
 
 export interface BaseBasi {
@@ -96,6 +105,16 @@ export interface CorsiaBasi {
 }
 
 export interface StatoBasi {
+  /** "classiche" o "nuove" (regole di prova, milestone 90) */
+  regole?: string;
+  /** la mossa è gratis, ma ogni carta la usa una volta sola */
+  mossa_una?: boolean;
+  /** la forma non si paga: si prende quando la carta ha perso metà della Vita */
+  risveglio?: boolean;
+  /** energia che arriva al prossimo turno */
+  energia_prossima?: number;
+  /** quanta energia non spesa resta al turno dopo (null = tutta) */
+  riserva?: number | null;
   turno: number;
   turni_max: number;
   assedio_dal: number;
@@ -313,6 +332,8 @@ export type MotivoOrdine =
   | "nessunAlleato"
   | "nessunPosto"
   | "presto"
+  | "mossaUsata"
+  | "risveglio"
   | "energia"
   | "inutile";
 
@@ -335,9 +356,11 @@ export function motivoOrdine(
     case "difendi":
       return "nessunAlleato";
     case "trasforma":
+      if (stato.risveglio) return "risveglio";
       if (ist?.forma && stato.turno - ist.entrata < ist.forma.attesa) return "presto";
       return "energia";
     case "abilita":
+      if (stato.mossa_una && ist?.mossa_usata) return "mossaUsata";
       if (ist && ist.carta.costo_attiva > energiaRimasta(stato, piano)) return "energia";
       return ist?.carta.bersaglio_attiva === "posto" ? "nessunPosto" : "nessunNemico";
     default:
@@ -349,6 +372,7 @@ export function motivoOrdine(
 export function formaPossibile(stato: StatoBasi, piano: PianoBasi, ist: IstanzaBasi): boolean {
   const f = ist.forma;
   if (!f) return false;
+  if (stato.risveglio) return !ist.forma_motivo; // lo dice il server: metà della Vita persa
   if (stato.turno - ist.entrata < f.attesa) return false;
   return f.supplemento <= energiaRimasta(stato, piano);
 }
@@ -391,6 +415,7 @@ export function ordinePossibile(
     case "abilita": {
       const c = ist.carta;
       if (!c.attiva || c.costo_attiva > energiaRimasta(stato, piano)) return false;
+      if (stato.mossa_una && ist.mossa_usata) return false;
       switch (c.bersaglio_attiva) {
         case "nemico":
           return posti[1].some(Boolean);
@@ -525,8 +550,20 @@ export function raccontoRicco(
             pieno: Number(e.pieno ?? e.n),
             motivi,
           };
-          const testo = !motivi ? E.colpo : v.n > 0 ? E.colpoRidotto : E.colpoNullo;
-          r("colpo", unDanno(fmt(testo, v)), latoDi(e.uid));
+          // base semplice: il colpo porta Attacco e Difesa, e il racconto mostra il conto
+          const conto = e.att != null && !motivi;
+          const att = Number(e.att);
+          const dif = Number(e.dif);
+          const testo = conto
+            ? att - dif >= 1
+              ? E.colpoConto
+              : E.colpoMinimo
+            : !motivi
+              ? E.colpo
+              : v.n > 0
+                ? E.colpoRidotto
+                : E.colpoNullo;
+          r("colpo", unDanno(fmt(testo, { ...v, att, dif })), latoDi(e.uid));
         }
         break;
       case "abilita_persa":
@@ -681,6 +718,10 @@ export interface CadutaBasi {
 export interface PassoBasi {
   /** chi colpisce o usa l'abilità */
   attacca: number | null;
+  /** base semplice: il conto del colpo, «5 − 2 = 3» */
+  conto?: string;
+  /** la carta colpita su cui il conto si può scrivere al posto del solo «−3» */
+  contoSu?: number;
   /** numeri da far comparire sulle carte: uid → «−4» o «+3» */
   segni: Record<number, string>;
   colpiti: number[];
@@ -742,8 +783,13 @@ export function passiTurno(
     passi.push(p);
     return p;
   };
+  /** base semplice: il conto del colpo va sulla carta colpita, al posto del solo «−3» */
+  let sulla: { uid: number; segno?: string } | null = null;
   const chiudi = () => {
     if (!corrente) return;
+    // solo se su quella carta non è arrivato altro nello stesso passo
+    if (sulla?.segno && corrente.segni[sulla.uid] === sulla.segno) corrente.contoSu = sulla.uid;
+    sulla = null;
     corrente.vita = { ...vita };
     corrente.basiVita = basiVita.map((b) => [...b]);
     corrente.basiCadute = basiCadute.map((b) => [...b]);
@@ -759,6 +805,14 @@ export function passiTurno(
     if (APRE_PASSO.has(e.t)) {
       chiudi();
       corrente = nuovo(uid);
+      if (e.t === "colpo" && e.att != null && !e.motivi) {
+        const v = { att: Number(e.att), dif: Number(e.dif), n: Number(e.n) };
+        corrente.conto = fmt(
+          v.att - v.dif >= 1 ? it.basi.ui.contoColpo : it.basi.ui.contoMinimo,
+          v,
+        );
+        if (v.att - v.dif === v.n && e.bersaglio != null) sulla = { uid: Number(e.bersaglio) };
+      }
       continue;
     }
     if (!NEL_PASSO.has(e.t)) continue;
@@ -767,6 +821,8 @@ export function passiTurno(
     if (e.t === "danno") {
       const prec = p.segni[uid]?.startsWith("−") ? Number(p.segni[uid].slice(1)) : 0;
       p.segni[uid] = `−${prec + Number(e.n)}`;
+      if (sulla && sulla.uid === uid && e.fonte === "colpo" && sulla.segno === undefined)
+        sulla.segno = p.segni[uid];
       if (!p.colpiti.includes(uid)) p.colpiti.push(uid);
       vita[uid] = Number(e.vita);
     } else if (e.t === "cura") {

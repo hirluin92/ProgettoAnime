@@ -147,6 +147,25 @@
       "title": "BasiProva",
       "type": "object"
     },
+    "BasiRegole": {
+      "description": "Duello a basi, in lobby (host): regole classiche o regole nuove di prova (milestone 90).",
+      "properties": {
+        "type": {
+          "const": "basi_regole",
+          "default": "basi_regole",
+          "title": "Type",
+          "type": "string"
+        },
+        "regole": {
+          "enum": ["classiche", "nuove"],
+          "title": "Regole",
+          "type": "string"
+        }
+      },
+      "required": ["type", "regole"],
+      "title": "BasiRegole",
+      "type": "object"
+    },
     "Bid": {
       "properties": {
         "type": {
@@ -815,6 +834,7 @@
       "basi_anteprima": "#/$defs/BasiAnteprima",
       "basi_piano": "#/$defs/BasiPiano",
       "basi_prova": "#/$defs/BasiProva",
+      "basi_regole": "#/$defs/BasiRegole",
       "bid": "#/$defs/Bid",
       "cambio_mercato": "#/$defs/CambioMercato",
       "duello_mosse": "#/$defs/DuelloMosse",
@@ -897,6 +917,9 @@
     },
     {
       "$ref": "#/$defs/BasiProva"
+    },
+    {
+      "$ref": "#/$defs/BasiRegole"
     },
     {
       "$ref": "#/$defs/MazzoBasi"

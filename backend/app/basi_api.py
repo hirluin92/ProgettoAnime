@@ -70,6 +70,11 @@ class FormaView(Model):
     attiva: str
     testo_attiva: str
     immagine_url: str | None = None  # ritratto della forma (milestone 68)
+    # la stessa forma con le regole nuove (base semplice): solo nella scelta prima della partita
+    att_nuove: int | None = None
+    dif_nuove: int | None = None
+    vita_nuove: int | None = None
+    testo_attiva_nuove: str | None = None
 
 
 class CampioneView(Model):
@@ -90,6 +95,9 @@ class IstanzaView(Model):
     entrata: int
     forma: FormaView | None = None  # solo per le proprie carte: la forma che può ancora prendere
     trasformata: bool = False
+    # milestone 90: perché adesso non può prendere la forma (None = può), e se ha già usato la mossa
+    forma_motivo: str | None = None
+    mossa_usata: bool = False
 
 
 class BaseView(Model):
@@ -106,6 +114,11 @@ class CorsiaView(Model):
 
 
 class StatoBasiView(Model):
+    regole: str = "classiche"  # "classiche" o "nuove" (milestone 90)
+    mossa_una: bool = False  # la mossa è gratis ma ogni carta la usa una volta
+    risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
+    energia_prossima: int = 0  # quanta ne arriva al prossimo turno
+    riserva: int | None = None  # quanta energia non spesa resta (None = tutta)
     turno: int
     turni_max: int
     assedio_dal: int
@@ -177,9 +190,20 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
     )
 
 
-def vista_forma(f: B.Forma2, base: B.Carta2) -> FormaView:
+def vista_forma(f: B.Forma2, base: B.Carta2, anche_nuove: bool = False) -> FormaView:
+    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri delle regole nuove."""
     c = f.carta
+    nuove: dict[str, Any] = {}
+    if anche_nuove:
+        n, b = B.adatta_forma(f, B.NUOVE, base).carta, B.adatta(base, B.NUOVE, campione=True)
+        nuove = {
+            "att_nuove": n.att,
+            "dif_nuove": n.dif,
+            "vita_nuove": max(n.pv, b.pv),
+            "testo_attiva_nuove": B.testo_attiva(n.attiva),
+        }
     return FormaView(
+        **nuove,
         id=c.id,
         nome=c.forma or c.nome,
         supplemento=f.supplemento,
@@ -210,6 +234,8 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
         entrata=i.entrata,
         forma=vista_forma(f, i.carta) if f else None,
         trasformata=i.base is not None,
+        forma_motivo=B.motivo_forma(s, i) if f else None,
+        mossa_usata=s.regole.mossa_una and i.mossa_usata,
     )
 
 
@@ -223,13 +249,19 @@ def forme_per(carte: list[B.Carta2], scelte: dict[str, str] | None = None) -> di
     return out
 
 
+def forme_forti(carte: list[B.Carta2]) -> dict[str, B.Forma2]:
+    """Regole nuove: ogni campione ha una sola forma, la sua trasformazione più forte (quella
+    che con le regole classiche costa di più). Le forme inferiori lì non si usano."""
+    return {c.id: max(fs, key=lambda f: f.supplemento) for c in carte if (fs := forme2(c))}
+
+
 def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma2]:
     return {c.id: rng.choice(fs) for c in carte if (fs := forme2(c))}
 
 
 def campioni_di(carte: list[B.Carta2]) -> list[CampioneView]:
     return [
-        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c) for f in fs])
+        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c, True) for f in fs])
         for c in carte
         if (fs := forme2(c))
     ]
@@ -252,9 +284,14 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
                                  basi=basi, posti=posti))  # fmt: skip
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
+        regole=s.regole.nome,
+        mossa_una=s.regole.mossa_una,
+        risveglio=s.regole.risveglio,
+        energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
+        riserva=s.regole.riserva,
         turno=s.turno,
-        turni_max=B.TURNI_MAX,
-        assedio_dal=B.ASSEDIO_DAL,
+        turni_max=s.regole.turni_max,
+        assedio_dal=s.regole.assedio_dal,
         energia=io.energia,
         energia_rivale=lui.energia,
         ordini_max=B.ORDINI_PER_TURNO,
@@ -464,6 +501,7 @@ class StartBasiIn(Model):
     livello: str = "normale"
     seed: int | None = None
     forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
+    regole: Literal["classiche", "nuove"] = "classiche"  # milestone 90: regole di prova
 
 
 class BasiState(Model):
@@ -511,7 +549,8 @@ def start(body: StartBasiIn) -> BasiState:
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
     suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
-    p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng)
+    p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng,
+                     regole=body.regole)  # fmt: skip
     return stato_di(p, MAZZI_PRONTI_BASI[cpu][0])
 
 
@@ -523,13 +562,18 @@ def crea_partita(
     livello: str,
     nomi: list[str],
     rng: random.Random,
+    regole: str = "classiche",
     **campi: Any,
 ) -> PartitaBasi:
-    """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro."""
-    forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
-    stato = B.nuovo(seed, mio, suo, forme=forme)
+    """Una partita contro la CPU (anche di Classificata e Scala), con il suo registro.
+    `regole`: "classiche", oppure "nuove" per le regole di prova (solo il Duello libero)."""
+    if B.REGOLE[regole].base_semplice:
+        forme = [forme_forti(mio), forme_forti(suo)]
+    else:
+        forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
+    stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole])
     _pulisci()
-    extra = {"livello": livello, "mazzi_nomi": nomi}
+    extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole}
     registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
     p = PartitaBasi(secrets.token_urlsafe(9), stato, livello, rng,
                     basi_registro.nuovo_codice(), registro, **campi)  # fmt: skip

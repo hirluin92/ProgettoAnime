@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Interruttore } from "@/components/auction/SerieProva";
 import { usePartitaSalvata } from "@/lib/usePartitaSalvata";
 import it from "@/i18n/it.json";
 import { api } from "@/lib/api";
@@ -8,15 +9,20 @@ import type { BasiState } from "@/lib/basi";
 import PartitaBasi from "./PartitaBasi";
 import SceltaMazzoBasi from "./SceltaMazzoBasi";
 import SegnalaProblema from "./SegnalaProblema";
+import { RegoleNuove } from "./regole";
 
 const B = it.basi;
 
-export function RegoleBasi() {
+const R = B.sceltaRegole;
+const CHIAVE_REGOLE = "basi-regole";
+
+/** Le regole complete; `nuove`: quelle di prova della milestone 90. */
+export function RegoleBasi({ nuove = false }: { nuove?: boolean }) {
   return (
     <details className="panel p-4" data-testid="basi-regole">
       <summary className="cursor-pointer text-lg font-bold">{B.regoleBreve}</summary>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-        {B.regole.map((r) => (
+        {(nuove ? B.regoleNuove : B.regole).map((r) => (
           <li key={r}>{r}</li>
         ))}
       </ul>
@@ -27,6 +33,13 @@ export function RegoleBasi() {
 /** Duello a basi contro la CPU, con il proprio mazzo (milestone 78). */
 export default function BasiGame() {
   const [livello, setLivello] = useState("normale");
+  // regole classiche o nuove di prova: la scelta resta sul dispositivo
+  const [nuove, setNuove] = useState(false);
+  useEffect(() => setNuove(localStorage.getItem(CHIAVE_REGOLE) === "nuove"), []);
+  const scegliRegole = (v: boolean) => {
+    setNuove(v);
+    localStorage.setItem(CHIAVE_REGOLE, v ? "nuove" : "classiche");
+  };
   const {
     dati: partita,
     setDati: setPartita,
@@ -71,35 +84,55 @@ export default function BasiGame() {
     <main className="mx-auto max-w-3xl space-y-4 p-4 pt-10">
       <h1 className="text-4xl">{B.titolo}</h1>
       <p className="muted">{B.sottotitolo}</p>
-      <SceltaMazzoBasi
-        onInizia={async ({ profilo, indice, forme }) => {
-          setPartita(
-            await api<BasiState>("/api/basi/start", {
-              method: "POST",
-              body: JSON.stringify({
-                mazzo: "personale",
-                indice,
-                profile_id: profilo.id,
-                livello,
-                forme,
+      <RegoleNuove.Provider value={nuove}>
+        <SceltaMazzoBasi
+          onInizia={async ({ profilo, indice, forme }) => {
+            setPartita(
+              await api<BasiState>("/api/basi/start", {
+                method: "POST",
+                body: JSON.stringify({
+                  mazzo: "personale",
+                  indice,
+                  profile_id: profilo.id,
+                  livello,
+                  forme,
+                  regole: nuove ? "nuove" : "classiche",
+                }),
               }),
-            }),
-          );
-        }}
-        extra={
-          <label className="flex items-center gap-2 text-sm font-bold">
-            {B.livello}
-            <select className="field" value={livello} onChange={(e) => setLivello(e.target.value)}>
-              {Object.entries(B.livelli).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-        }
-      />
-      <RegoleBasi />
+            );
+          }}
+          extra={
+            <>
+              <Interruttore
+                nome="regole-basi"
+                titolo={R.titolo}
+                spiega={R.spiega}
+                si={R.nuove}
+                no={R.classiche}
+                stato={R.stato}
+                attivo={nuove}
+                isHost
+                onCambia={scegliRegole}
+              />
+              <label className="flex items-center gap-2 text-sm font-bold">
+                {B.livello}
+                <select
+                  className="field"
+                  value={livello}
+                  onChange={(e) => setLivello(e.target.value)}
+                >
+                  {Object.entries(B.livelli).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          }
+        />
+      </RegoleNuove.Provider>
+      <RegoleBasi nuove={nuove} />
     </main>
   );
 }

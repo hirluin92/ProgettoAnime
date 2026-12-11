@@ -60,6 +60,7 @@ export type ClientMsg =
   | { type: "mazzo_proprio"; profile_id?: string; indice: number | null; tieni?: string | null }
   | { type: "duello_mosse"; mosse: { carta: string; corsia: number }[] }
   | { type: "basi_prova"; attivo: boolean }
+  | { type: "basi_regole"; regole: "classiche" | "nuove" }
   | { type: "mazzo_basi"; mazzo: string; forme?: Record<string, string> }
   | ({ type: "basi_piano"; turno?: number } & import("./basi").PianoBasi)
   | ({ type: "basi_anteprima"; rid: number } & import("./basi").PianoBasi)

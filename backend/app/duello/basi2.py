@@ -17,11 +17,17 @@ regole del combattimento rifatte perché si capiscano a colpo d'occhio:
   assedio e poteri di corsia come nel Duello a basi.
 
 Tutti i numeri sono valori di prova, da misurare con `scripts/misura_basi2.py`.
+
+Milestone 90: le regole che cambiano fra «classiche» e «nuove» stanno in `Regole` (dentro lo
+stato). Le nuove, di prova: energia a crescendo con poca riserva, 9 turni, carte più fragili, mossa
+gratis una volta per carta, pista conquistata, risveglio al posto della trasformazione comprata.
 """
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
+
+from app.duello.ruoli_basi import ruolo_di
 
 CORSIE = 3
 POSTI = 3
@@ -59,6 +65,49 @@ SU_ALLEATO = ("cura", "scudo", "ripristina")
 
 class MossaNonValida(ValueError):
     pass
+
+
+@dataclass(frozen=True)
+class Regole:
+    """Le regole che una partita può cambiare (milestone 90). I valori predefiniti sono le regole
+    classiche; `NUOVE` sono quelle di prova."""
+
+    nome: str = "classiche"
+    # energia: a crescendo arriva turno + 1 (2, 3, 4… fino a ENERGIA_TETTO) invece di 3 e poi +2
+    crescendo: bool = False
+    # quanta energia non spesa resta al turno dopo (None = tutta)
+    riserva: int | None = None
+    turni_max: int = TURNI_MAX
+    assedio_dal: int = ASSEDIO_DAL
+    # Vita delle carte e danni (o soglie) delle mosse, in percentuale di quelli scritti
+    vita_pct: int = 100
+    mosse_pct: int = 100
+    # la mossa (l'attiva) non costa energia, ma ogni carta la usa una volta sola finché resta in
+    # campo; trasformandosi ne prende una nuova
+    mossa_una: bool = False
+    # da una pista dove la base nemica è caduta ci si sposta senza perdere il colpo
+    pista_conquistata: bool = False
+    # la forma non si paga e non aspetta i turni: si prende quando la carta ha perso metà Vita
+    risveglio: bool = False
+    # chi ha l'iniziativa al primo turno lo decide il seme della partita (altrimenti il lato 0),
+    # così il piccolo vantaggio di chi comincia (51% su 4.800 partite) non va sempre a chi gioca
+    # contro la CPU
+    iniziativa_a_sorte: bool = False
+    # milestone 91, «base semplice»: ogni carta prende i numeri del suo ruolo (`semplice`) e perde
+    # la passiva; campioni e forme restano com'erano
+    base_semplice: bool = False
+
+
+ENERGIA_TETTO = 9
+CLASSICHE = Regole()
+NUOVE = Regole(
+    nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
+    mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
+    base_semplice=True,
+)  # fmt: skip
+REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
+# le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
+MOSSE_A_DANNO = ("colpo", "cecchino", "raffica", "stordisci", "assorbi", "esegui", "sacrificio")
 
 
 @dataclass(frozen=True)
@@ -128,6 +177,7 @@ class Istanza:
     entrata: int
     base: Carta2 | None = None
     resiste_usata: bool = False
+    mossa_usata: bool = False  # regola «mossa una volta»: l'attiva è già stata usata
     # solo nel turno in corso
     att_extra: int = 0
     dif_extra: int = 0
@@ -176,20 +226,108 @@ class Stato:
     prossimo_uid: int = 1
     forme: list[dict[str, Forma2]] = field(default_factory=lambda: [{}, {}])
     usate: list[set[str]] = field(default_factory=lambda: [set(), set()])
+    regole: Regole = CLASSICHE
 
 
 def altro(lato: int) -> int:
     return 1 - lato
 
 
-def entrata_energia(turno: int) -> int:
-    """L'energia che arriva a inizio turno: 3 al primo, poi +2. Quella non spesa resta tutta."""
+def entrata_energia(turno: int, regole: Regole = CLASSICHE) -> int:
+    """L'energia che arriva a inizio turno. Classiche: 3 al primo, poi +2. A crescendo: 2 al
+    primo, poi una in più a ogni turno, fino a `ENERGIA_TETTO`."""
+    if regole.crescendo:
+        return min(turno + 1, ENERGIA_TETTO)
     return ENERGIA_INIZIALE if turno == 1 else ENERGIA_PER_TURNO
 
 
+# Base semplice: Attacco, Difesa e Vita di ogni ruolo, per costo da 1 a 6. I numeri sono già
+# quelli che si giocano (non si riducono con `vita_pct`). Misurati con `revisione_misure`.
+FORMA_RUOLO: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "attaccante": ((2, 0, 1), (3, 0, 3), (5, 0, 4), (6, 0, 7), (7, 0, 8), (8, 0, 11)),
+    "lottatore": ((1, 0, 2), (2, 0, 5), (3, 1, 6), (4, 1, 9), (5, 1, 11), (6, 1, 14)),
+    "tank": ((1, 1, 1), (2, 1, 3), (3, 2, 4), (4, 2, 6), (5, 2, 8), (6, 3, 9)),
+    "veloce": ((1, 0, 1), (3, 0, 3), (4, 0, 5), (5, 0, 8), (6, 0, 9), (7, 0, 12)),
+    "supporto": ((1, 0, 3), (1, 0, 7), (2, 1, 8), (3, 1, 11), (4, 1, 13), (5, 1, 16)),
+}
+# Il campione risvegliato. Con la base semplice ogni campione ha una sola forma, la sua
+# trasformazione più forte (le inferiori non si usano: un Ultra Istinto non può valere meno di
+# un Super Saiyan). I numeri sono scritti a mano sul personaggio e l'Attacco segue la scala
+# degli anime: in cima Goku e Vegeta, in fondo Tanjiro e Zenitsu. La Vita di una forma non è
+# mai sotto quella del campione. Il Risveglio non si paga: con i numeri classici delle forme i
+# campioni cari valevano troppo (Saiyan 62%, Cacciatori 34%).
+RISVEGLIO_FORMA: dict[str, tuple[int, int, int]] = {
+    "son-goku--ultra-istinto": (10, 2, 14),
+    "vegeta--ultra-ego": (10, 0, 10),
+    "roronoa-zoro--re-degli-inferi": (9, 1, 9),
+    "sasuke-uchiha--rinnegan": (9, 0, 12),
+    "monkey-d-luffy--gear-5": (8, 1, 14),
+    "naruto-uzumaki--modalita-kurama": (8, 2, 11),
+    "zenitsu-agatsuma--dio-del-tuono": (7, 1, 13),
+    "tanjiro-kamado--segno": (6, 2, 15),
+}
+# una forma che non è nella tabella prende i numeri del suo ruolo «a costo 7»
+RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
+    "attaccante": (9, 0, 12),
+    "lottatore": (7, 1, 16),
+    "tank": (7, 3, 11),
+    "veloce": (8, 0, 13),
+    "supporto": (6, 1, 18),
+}
+# l'unica regola di ruolo: il veloce si sposta e colpisce nello stesso turno
+PASSIVA_RUOLO: dict[str, Abilita] = {"veloce": Abilita("fulmineo")}
+
+
+def semplice(c: Carta2) -> Carta2:
+    """La carta con la base semplice: ruolo dall'anime, numeri del ruolo, nessuna passiva (solo
+    il veloce ha la regola del suo ruolo). La mossa resta la sua."""
+    ruolo = ruolo_di(c.id, c.ruolo)
+    att, dif, pv = FORMA_RUOLO[ruolo][max(1, min(6, c.costo)) - 1]
+    passiva = PASSIVA_RUOLO.get(ruolo, NESSUNA)
+    return replace(c, ruolo=ruolo, att=att, dif=dif, pv=pv, passiva=passiva)
+
+
+def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
+    """La carta come si gioca con queste regole: Vita e danni delle mosse in percentuale, mossa
+    gratis se si usa una volta sola. Con le regole classiche è la carta com'è. Con la base
+    semplice la carta prende i numeri del suo ruolo e perde la passiva; un campione
+    (`campione`) prende i numeri del ruolo ma tiene la sua passiva; una forma tiene i suoi
+    numeri (con la base semplice glieli dà `adatta_forma`)."""
+    if regole.base_semplice and c.forma is None:
+        c = replace(semplice(c), passiva=c.passiva) if campione else semplice(c)
+    elif regole.vita_pct != 100:
+        if regole.base_semplice:
+            c = replace(c, ruolo=ruolo_di(c.id, c.ruolo))
+        c = replace(c, pv=max(1, round(c.pv * regole.vita_pct / 100)))
+    a = c.attiva
+    if a.tipo != "-":
+        n = a.n
+        if regole.mosse_pct != 100 and a.tipo in MOSSE_A_DANNO:
+            n = max(1, round(a.n * regole.mosse_pct / 100))
+        costo = 0 if regole.mossa_una else a.costo
+        if (n, costo) != (a.n, a.costo):
+            c = replace(c, attiva=replace(a, n=n, costo=costo))
+    return c
+
+
+def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma2:
+    """La forma con queste regole; col risveglio non costa energia e non aspetta i turni.
+    `base`: la carta del campione com'è scritta. Con la base semplice la forma ha i suoi numeri
+    del Risveglio (`RISVEGLIO_FORMA`), la sua passiva e la sua mossa."""
+    carta = adatta(f.carta, regole)
+    if regole.base_semplice and base is not None:
+        ruolo = ruolo_di(base.id, base.ruolo)
+        att, dif, pv = RISVEGLIO_FORMA.get(f.carta.id) or RISVEGLIO_RUOLO[ruolo]
+        carta = replace(carta, ruolo=ruolo, att=att, dif=dif, pv=pv)
+    f = replace(f, carta=carta)
+    return replace(f, supplemento=0, attesa=0) if regole.risveglio else f
+
+
 def iniziativa(s: Stato) -> int:
-    """Chi usa per primo le abilità in questo turno: si alterna, il lato 0 comincia."""
-    return (s.turno + 1) % 2
+    """Chi usa per primo le abilità in questo turno: si alterna; comincia il lato 0, oppure
+    quello che esce dal seme della partita (`Regole.iniziativa_a_sorte`)."""
+    primo = s.seed % 2 if s.regole.iniziativa_a_sorte else 0
+    return (s.turno + 1 + primo) % 2
 
 
 # ---------------------------------------------------------------- creazione
@@ -217,10 +355,22 @@ def nuovo(
     poteri: list[str] | None = None,
     forme: list[dict[str, Forma2]] | None = None,
     disegno: bool = True,
+    regole: Regole = CLASSICHE,
 ) -> Stato:
-    """`disegno` falso: i poteri restano nell'ordine del sorteggio (registri di prima)."""
+    """`disegno` falso: i poteri restano nell'ordine del sorteggio (registri di prima).
+    `regole`: mazzi e forme si passano come sono scritti; li adatta questa funzione."""
     if len(mazzo0) != MAZZO or len(mazzo1) != MAZZO:
         raise MossaNonValida(f"servono mazzi da {MAZZO} carte")
+    if regole != CLASSICHE:
+        forme = forme or [{}, {}]
+        # un campione è una carta che in questa partita ha una forma da prendere
+        scritte = [{c.id: c for c in m} for m in (mazzo0, mazzo1)]
+        mazzo0 = [adatta(c, regole, c.id in forme[0]) for c in mazzo0]
+        mazzo1 = [adatta(c, regole, c.id in forme[1]) for c in mazzo1]
+        forme = [
+            {k: adatta_forma(f, regole, scritte[lato].get(k)) for k, f in fs.items()}
+            for lato, fs in enumerate(forme)
+        ]
     rng = random.Random(seed)
     if poteri is None:
         poteri = rng.sample(sorted(POTERI), CORSIE)
@@ -238,6 +388,7 @@ def nuovo(
         poteri=list(poteri),
         campo=[[[None] * POSTI for _ in range(2)] for _ in range(CORSIE)],
         forme=[dict(f) for f in forme] if forme else [{}, {}],
+        regole=regole,
     )
     for lato in (0, 1):
         s.lati[lato].energia = _energia_del_turno(s, lato, 0)
@@ -247,7 +398,9 @@ def nuovo(
 def _energia_del_turno(s: Stato, lato: int, avanzo: int) -> int:
     L = s.lati[lato]
     tempio = sum(1 for b in L.basi if b.potere == "tempio" and not b.caduta)
-    return entrata_energia(s.turno) + avanzo + L.bonus + tempio
+    if s.regole.riserva is not None:
+        avanzo = min(avanzo, s.regole.riserva)
+    return entrata_energia(s.turno, s.regole) + avanzo + L.bonus + tempio
 
 
 # ---------------------------------------------------------------- lettura
@@ -362,6 +515,10 @@ def motivo_forma(s: Stato, i: Istanza) -> str | None:
     f = forma_di(s, i)
     if f is None:
         return "questa carta non ha una forma da prendere"
+    if s.regole.risveglio:
+        if i.vita * 2 > i.vita_max:
+            return "si risveglia quando ha perso metà della Vita"
+        return None
     if s.turno - i.entrata < f.attesa:
         return f"serve stare in campo da {f.attesa} turni"
     return None
@@ -403,6 +560,8 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
         if i is None or i.lato != lato:
             raise MossaNonValida("gli ordini si danno alle proprie carte in campo")
         b = trova(s, o.bersaglio)
+        if o.tipo == "abilita" and s.regole.mossa_una and i.mossa_usata:
+            raise MossaNonValida("questa carta ha già usato la sua mossa")
         if o.tipo == "trasforma":
             if (m := motivo_forma(s, i)) is not None:
                 raise MossaNonValida(m)
@@ -518,6 +677,7 @@ def _trasforma(s: Stato, i: Istanza, f: Forma2, ev: list[dict[str, Any]]) -> Non
     s.usate[i.lato].add(i.carta.id)
     aumento = max(0, f.carta.pv - i.carta.pv)
     i.base, i.carta = i.carta, f.carta
+    i.mossa_usata = False  # la forma porta una mossa nuova
     i.vita += aumento
     i.vita_max += aumento
     ev.append({"t": "trasforma", "uid": i.uid, "lato": i.lato, "forma": f.carta.id,
@@ -528,6 +688,7 @@ def _abilita(s: Stato, i: Istanza, o: Ordine, ev: list[dict[str, Any]]) -> None:
     a = i.carta.attiva
     t, n = a.tipo, a.n
     b = trova(s, o.bersaglio)
+    i.mossa_usata = True
     ev.append({"t": "abilita", "uid": i.uid, "lato": i.lato, "tipo": t, "nome": a.nome,
                "bersaglio": o.bersaglio})  # fmt: skip
     if a.k:
@@ -628,9 +789,13 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 assert o.corsia is not None and o.posto is not None
                 s.campo[i.corsia][lato][i.posto] = None
                 ev.append({"t": "sposta", "uid": i.uid, "da": i.corsia, "a": o.corsia})
+                # pista conquistata: di là non c'è più niente da colpire, il colpo non si perde
+                libera = s.regole.pista_conquistata and s.lati[altro(lato)].basi[i.corsia].caduta
                 i.corsia, i.posto = o.corsia, o.posto
                 s.campo[i.corsia][lato][i.posto] = i
-                if not balzo and i.carta.passiva.tipo != "fulmineo":
+                if balzo:
+                    i.mossa_usata = True
+                elif i.carta.passiva.tipo != "fulmineo" and not libera:
                     ferme.add(i.uid)
 
     # 3. entrate
@@ -713,7 +878,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 _ferisci(s, i, 1, ev, "vulcano")
             continue
         a = forza[i.uid]
-        pieno = n = a if i.carta.passiva.tipo == "perfora" else max(1, a - difesa(s, b))
+        dif_b = 0 if i.carta.passiva.tipo == "perfora" else difesa(s, b)
+        pieno = n = max(1, a - dif_b)
         if b.schiva:
             ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False})
             ev.append({"t": "schiva", "uid": b.uid})
@@ -737,6 +903,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                                  "base": False}  # fmt: skip
         if motivi:
             colpo |= {"pieno": pieno, "motivi": motivi}
+        if s.regole.base_semplice:  # il conto si mostra: Attacco − Difesa = danni
+            colpo |= {"att": a, "dif": dif_b}
         ev.insert(qui, colpo)
         if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
             ev.append({"t": "sfonda", "uid": i.uid, "n": (n - prima) * _assedio(s),
@@ -805,7 +973,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                     L.mano.append(L.mazzo.pop(0))
                 ev.append({"t": "caduta_base", "lato": lato, "corsia": c})
     cadute = [sum(b.caduta for b in s.lati[lato].basi) for lato in (0, 1)]
-    if max(cadute) >= 2 or s.turno >= TURNI_MAX:
+    if max(cadute) >= 2 or s.turno >= s.regole.turni_max:
         _fine(s, cadute, ev)
         return ev
 
@@ -820,7 +988,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
 
 def _assedio(s: Stato) -> int:
     """Per quanto si moltiplicano i danni alle basi in questo turno."""
-    return 2 if s.turno >= ASSEDIO_DAL else 1
+    return 2 if s.turno >= s.regole.assedio_dal else 1
 
 
 def anteprima(s: Stato, lato: int, piano: Piano) -> list[dict[str, Any]]:
@@ -923,4 +1091,4 @@ def clona(s: Stato) -> Stato:
         for L in s.lati
     ]
     return Stato(s.seed, lati, list(s.poteri), campo, s.turno, s.finita, s.vincitore,
-                 s.prossimo_uid, s.forme, [set(u) for u in s.usate])  # fmt: skip
+                 s.prossimo_uid, s.forme, [set(u) for u in s.usate], s.regole)  # fmt: skip

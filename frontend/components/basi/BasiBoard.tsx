@@ -86,6 +86,8 @@ const U = it.basi.ui;
 const VISTA = "inkiri-basi-vista";
 /** quanto dura ogni colpo del turno a fasi */
 const PASSO_MS = 750;
+/** un colpo col conto «5 − 2 = 3» resta un po' di più: va letto */
+const PASSO_CONTO_MS = 1100;
 const GRANDE = "inkiri-basi-grande";
 /** l'avviso sul turno vuoto si vede una volta sola, poi mai più */
 const AVVISO = "inkiri-basi-avviso";
@@ -109,6 +111,8 @@ interface PostoProps {
   /** turno a fasi: chi colpisce, chi è colpito o curato, e il numero che compare */
   colpo?: "attacca" | "colpito" | "curato";
   segno?: string;
+  /** base semplice: il conto del colpo, «5 − 2 = 3», scritto sulla carta colpita */
+  conto?: string;
   /** carta caduta in questo turno: in piedi finché il colpo non arriva (vita), poi «KO» */
   caduta?: { carta: CartaBasi | null; vita: number | null };
   /** numero del passo: rifà partire le animazioni quando la stessa carta è colpita di nuovo */
@@ -124,11 +128,13 @@ interface PostoProps {
 function EffettiColpo({
   colpo,
   segno,
+  conto,
   ko,
   passo,
 }: {
   colpo?: PostoProps["colpo"];
   segno?: string;
+  conto?: string;
   ko?: boolean;
   passo?: number;
 }) {
@@ -141,7 +147,15 @@ function EffettiColpo({
           className={`basi-segno num ${segno.startsWith("+") ? "bg-[#0f6b3a]" : "bg-[#b3180a]"}`}
           data-testid="basi-segno"
         >
-          {segno}
+          {/* sul telefono le carte sono strette: il conto resta nella barra in alto */}
+          {conto ? (
+            <>
+              <span className="sm:hidden">{segno}</span>
+              <span className="hidden sm:inline">{conto}</span>
+            </>
+          ) : (
+            segno
+          )}
         </span>
       )}
       {ko && (
@@ -166,6 +180,7 @@ function Posto3D({
   lampo,
   colpo,
   segno,
+  conto,
   caduta,
   passo,
   previsto,
@@ -239,7 +254,7 @@ function Posto3D({
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
-      <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
+      <EffettiColpo colpo={colpo} segno={segno} conto={conto} ko={ko} passo={passo} />
       {etichetta && (
         <span
           className="absolute bottom-full left-1/2 mb-2.5 w-max max-w-[max(5.5rem,calc(var(--u,30px)*4))] -translate-x-1/2 rounded-[3px] border border-black bg-[#fff3d4] px-1 text-center text-[0.62rem] font-black uppercase leading-[1.15] text-[#12282b] shadow md:text-[0.7rem]"
@@ -428,7 +443,7 @@ export default function BasiBoard({
     if (passo === null) return;
     const t = setTimeout(
       () => setPasso((p) => (p === null || p + 1 >= turnoRivisto.passi.length ? null : p + 1)),
-      PASSO_MS,
+      turnoRivisto.passi[passo]?.conto ? PASSO_CONTO_MS : PASSO_MS,
     );
     return () => clearTimeout(t);
   }, [passo, turnoRivisto]);
@@ -465,7 +480,7 @@ export default function BasiBoard({
     c: number,
     p: number,
     ist: IstanzaBasi | null,
-  ): Pick<PostoProps, "ist" | "colpo" | "segno" | "caduta" | "passo"> => {
+  ): Pick<PostoProps, "ist" | "colpo" | "segno" | "conto" | "caduta" | "passo"> => {
     const morta = ist ? undefined : cadutaIn(lato, c, p);
     const uid = ist?.uid ?? morta?.uid;
     const caduta = morta
@@ -481,6 +496,7 @@ export default function BasiBoard({
       caduta,
       passo: passo ?? undefined,
       segno: fase.segni[uid],
+      conto: fase.contoSu === uid ? fase.conto : undefined,
       colpo:
         fase.attacca === uid
           ? "attacca"
@@ -583,7 +599,11 @@ export default function BasiBoard({
     if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
     const nomeOrdine =
-      o.tipo === "abilita" ? (trovaIstanza(stato, uid)?.carta.attiva ?? "") : B.ordini[o.tipo];
+      o.tipo === "abilita"
+        ? (trovaIstanza(stato, uid)?.carta.attiva ?? "")
+        : o.tipo === "trasforma" && stato.risveglio
+          ? B.ordiniNuove.trasforma
+          : B.ordini[o.tipo];
     const dove =
       (o.tipo === "sposta" || o.tipo === "abilita") && o.corsia != null
         ? ` → ${Number(o.corsia) + 1}`
@@ -874,7 +894,7 @@ export default function BasiBoard({
                       ? `${TU}66`
                       : `${RIVALE}66`,
                 }}
-                title={U.iniziativa.spiega}
+                title={stato.regole === "nuove" ? U.iniziativa.spiegaNuove : U.iniziativa.spiega}
                 data-testid="basi-iniziativa"
               >
                 {assedio ? (
@@ -1091,6 +1111,14 @@ export default function BasiBoard({
                   <span className="text-xs font-bold text-[#fff3d4]" data-testid="basi-fase">
                     {fmt(U.turnoInCorso, { n: passo + 1, tot: turnoRivisto.passi.length })}
                   </span>
+                  {fase?.conto && (
+                    <span
+                      className="num rounded-full bg-[#2a1210] px-2 py-0.5 text-xs font-black text-[#ffb494]"
+                      data-testid="basi-conto"
+                    >
+                      {fase.conto}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="rounded-full bg-[#ffd21f] px-3 py-1 text-xs font-black text-black"
@@ -1389,6 +1417,7 @@ function Posto({
   lampo,
   colpo,
   segno,
+  conto,
   caduta,
   passo,
   previsto,
@@ -1410,7 +1439,7 @@ function Posto({
         aria-label={ko ? fmt(U.koDi, { nome: c.nome }) : c.nome}
         onClick={onClick}
       >
-        <EffettiColpo colpo={colpo} segno={segno} ko={ko} passo={passo} />
+        <EffettiColpo colpo={colpo} segno={segno} conto={conto} ko={ko} passo={passo} />
         <Carta
           nome={c.nome}
           anime={c.anime}
@@ -1456,7 +1485,7 @@ function Posto({
       )}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
       {lampo && <span className="basi-lampo" aria-hidden="true" />}
-      <EffettiColpo colpo={colpo} segno={segno} passo={passo} />
+      <EffettiColpo colpo={colpo} segno={segno} conto={conto} passo={passo} />
       {previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
       <AttDif att={ist ? ist.att : carta.att} dif={ist ? ist.dif : carta.dif} piccola />
       <Carta

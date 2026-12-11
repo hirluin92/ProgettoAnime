@@ -122,6 +122,13 @@ class BasiProva(Model):
     attivo: bool
 
 
+class BasiRegole(Model):
+    """Duello a basi, in lobby (host): regole classiche o regole nuove di prova (milestone 90)."""
+
+    type: Literal["basi_regole"] = "basi_regole"
+    regole: Literal["classiche", "nuove"]
+
+
 class MazzoBasi(Model):
     """Duello a basi, in lobby: il mio mazzo pronto."""
 
@@ -213,6 +220,7 @@ ClientMessage = Annotated[
     | AreneProva
     | StaffettaProva
     | BasiProva
+    | BasiRegole
     | MazzoBasi
     | BasiPiano
     | BasiAnteprima

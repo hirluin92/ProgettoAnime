@@ -260,6 +260,27 @@ describe("trasformazioni (milestone 67)", () => {
 });
 
 describe("Duello a basi: turno a fasi", () => {
+  test("base semplice: il conto del colpo va sopra la carta colpita e nel racconto", () => {
+    const prima = stato();
+    const dopo = stato();
+    dopo.turno = 3;
+    const eventi = [
+      { t: "turno", turno: 2, iniziativa: 0 },
+      { t: "colpo", uid: 3, bersaglio: 1, n: 3, base: false, att: 5, dif: 2 },
+      { t: "danno", uid: 1, n: 3, vita: 1, fonte: "colpo" },
+      { t: "colpo", uid: 1, bersaglio: 3, n: 1, base: false, att: 1, dif: 2 },
+      { t: "danno", uid: 3, n: 1, vita: 3, fonte: "colpo" },
+    ];
+    const { passi } = passiTurno(prima, dopo, eventi);
+    expect(passi[0].conto).toBe("5 − 2 = 3");
+    expect(passi[0].segni).toEqual({ 1: "−3" });
+    expect(passi[0].contoSu).toBe(1);
+    // sotto il minimo il conto non torna: sulla carta resta il danno, la barra dice «almeno 1»
+    expect(passi[1].conto).toBe("1 − 2: almeno 1");
+    expect(passi[1].segni).toEqual({ 3: "−1" });
+    expect(passi[1].contoSu).toBeUndefined();
+  });
+
   test("i colpi diventano passi, chi cade lascia il KO dove stava", () => {
     const prima = stato();
     const dopo = stato();

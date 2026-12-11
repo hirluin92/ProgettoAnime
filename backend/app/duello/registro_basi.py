@@ -86,7 +86,10 @@ def stato_iniziale(reg: dict[str, Any]) -> B.Stato:
     # i poteri delle corsie vengono dal seme (passarli cambierebbe il mescolamento dei mazzi):
     # quelli salvati servono solo da controllo
     disegno = int(reg.get("versione", 1)) >= 2
-    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno)
+    # dalla milestone 90 il registro dice con quali regole si è giocato (mazzi e forme sono
+    # salvati come sono scritti: li adatta `nuovo`)
+    regole = B.REGOLE[reg.get("regole", "classiche")]
+    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno, regole=regole)
     if s.poteri != reg["poteri"]:
         raise ValueError("il registro non corrisponde al seme")
     return s

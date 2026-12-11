@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import it from "@/i18n/it.json";
 import type { CartaBasi, FormaBasi, MotivoOrdine, TipoOrdine } from "@/lib/basi";
 import { Icona, ORO, PANNELLO, RIVALE } from "./BasiHud";
+import { useRegoleNuove } from "./regole";
 
 const B = it.basi;
 const U = it.basi.ui;
@@ -15,11 +16,18 @@ const S = it.basi.ui.schermo;
 const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
-/** perché un ordine non si può dare, o cosa fa */
-export function spiegazione(tipo: TipoOrdine, motivo: MotivoOrdine | null, max: number) {
-  return motivo !== null
-    ? fmt((U.motivi as Record<string, string>)[motivo], { max })
-    : (B.spiegaOrdini as Record<string, string>)[tipo];
+/** perché un ordine non si può dare, o cosa fa (`nuove`: con le regole di prova) */
+export function spiegazione(
+  tipo: TipoOrdine,
+  motivo: MotivoOrdine | null,
+  max: number,
+  nuove = false,
+) {
+  if (motivo !== null) return fmt((U.motivi as Record<string, string>)[motivo], { max });
+  const testi: Record<string, string> = nuove
+    ? { ...B.spiegaOrdini, ...B.spiegaOrdiniNuove }
+    : B.spiegaOrdini;
+  return testi[tipo];
 }
 
 const ICONA =
@@ -42,8 +50,9 @@ export function IconaOrdine({
   onClick: () => void;
   onSpiega: (testo: string) => void;
 }) {
+  const nuove = useRegoleNuove();
   const spenta = motivo !== null;
-  const testo = spiegazione(tipo, motivo, max);
+  const testo = spiegazione(tipo, motivo, max, nuove);
   return (
     <button
       type="button"
@@ -80,8 +89,14 @@ export function IconaAbilita({
   onClick: () => void;
   onSpiega: (testo: string) => void;
 }) {
+  const nuove = useRegoleNuove();
   const spenta = motivo !== null;
   const testo = spenta ? spiegazione("abilita", motivo, max) : carta.testo_attiva;
+  const costo = !nuove
+    ? fmt(U.abilitaCosto, { n: carta.costo_attiva })
+    : motivo === "mossaUsata"
+      ? U.abilitaUsata
+      : U.abilitaGratis;
   return (
     <button
       type="button"
@@ -100,7 +115,9 @@ export function IconaAbilita({
         <Icona nome="abilita" className="size-6 md:size-7" />
       </span>
       <span className="line-clamp-1">{carta.attiva}</span>
-      <span className="text-[#ffd21f]">{fmt(U.abilitaCosto, { n: carta.costo_attiva })}</span>
+      <span className="text-[#ffd21f]" data-testid="basi-mossa-costo">
+        {costo}
+      </span>
     </button>
   );
 }
@@ -130,7 +147,9 @@ export function IconaForma({
     : [`${forma.attiva}: ${forma.testo_attiva}`, `${forma.passiva}: ${forma.testo_passiva}`].join(
         " ",
       );
-  const verbo = S.trasformati;
+  const nuove = useRegoleNuove();
+  const verbo = nuove ? S.risvegliati : S.trasformati;
+  const nomeOrdine = nuove ? B.ordiniNuove.trasforma : B.ordini[tipo];
   return (
     <button
       type="button"
@@ -140,7 +159,7 @@ export function IconaForma({
           : "basi-forma-pronta border-[#ffd21f] bg-[linear-gradient(120deg,#4a370a,#1a1606)] text-[#fff3d4]"
       }`}
       aria-disabled={spenta}
-      aria-label={`${B.ordini[tipo]}: ${forma.nome}. ${testo}`}
+      aria-label={`${nomeOrdine}: ${forma.nome}. ${testo}`}
       title={testo}
       data-testid={`basi-ordine-${tipo}`}
       onClick={() => (spenta ? onSpiega(testo) : onClick())}
@@ -167,7 +186,11 @@ export function IconaForma({
         </span>
         <span className="mt-0.5 flex flex-wrap gap-1">
           <span className="rounded-[3px] bg-[#101d26] px-1 text-[#ffd21f]">
-            {fmt(U.forma.supplemento, { n: forma.supplemento })}
+            {!nuove
+              ? fmt(U.forma.supplemento, { n: forma.supplemento })
+              : spenta
+                ? U.forma.risveglio
+                : U.forma.risveglioPronto}
           </span>
           <span className="rounded-[3px] bg-[#101d26] px-1 text-[#a3f4db]">
             {fmt(U.forma.vita, { n: forma.aumento, max: vita + forma.aumento })}

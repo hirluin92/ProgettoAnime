@@ -38,6 +38,8 @@ from app.duello.basi2 import (
 )
 
 PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
+PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
+PESO_CAMPIONE = 3  # col Risveglio: di quanti costi il campione passa avanti quando si schiera
 
 
 def _danno_stima(att: int, dif: int, perfora: bool) -> int:
@@ -76,9 +78,11 @@ def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> fl
 def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[Schiera]:
     L = s.lati[lato]
     budget = L.energia - riserva
-    prossima = entrata_energia(s.turno + 1)
+    prossima = entrata_energia(s.turno + 1, s.regole)
     grosse = [c for c in L.mano if budget < c.costo <= budget + prossima]
-    if grosse and rng.random() < 0.5:  # risparmia quanto basta per la grossa al prossimo turno
+    # risparmia quanto basta per la grossa al prossimo turno; con la riserva piccola (energia a
+    # crescendo) non conviene: i big arrivano da soli
+    if s.regole.riserva is None and grosse and rng.random() < 0.5:
         budget -= max(0, max(c.costo for c in grosse) - prossima)
     liberi = {(c, p) for c in range(CORSIE) for p in range(POSTI) if s.campo[c][lato][p] is None}
     out: list[Schiera] = []
@@ -90,8 +94,15 @@ def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[S
             return 0.0
         return max(_valore_posto(s, lato, carta, c, p) for c, p in liberi) + rng.random() * 2
 
+    # col Risveglio il campione vale più del suo costo: prima entra, prima si risveglia. Senza
+    # questo i campioni che costano poco restavano in mano, scavalcati dalle carte care
+    def peso(carta: Carta2) -> int:
+        return carta.costo + (
+            PESO_CAMPIONE if s.regole.risveglio and carta.id in s.forme[lato] else 0
+        )
+
     rese = {c.id: resa(c) for c in sorted(L.mano, key=lambda c: c.id)}
-    for carta in sorted(L.mano, key=lambda c: (-c.costo, -rese[c.id], c.id)):
+    for carta in sorted(L.mano, key=lambda c: (-peso(c), -rese[c.id], c.id)):
         if carta.costo > budget or not liberi:
             continue
         val, c, p = max(
@@ -120,7 +131,7 @@ def candidati(s: Stato, lato: int) -> list[Ordine]:
         if forma_di(s, i) and motivo_forma(s, i) is None and forma_di(s, i).supplemento <= en:  # type: ignore[union-attr]
             out.append(Ordine("trasforma", i.uid))
         a = i.carta.attiva
-        if a.tipo != "-" and a.costo <= en:
+        if a.tipo != "-" and a.costo <= en and not (s.regole.mossa_una and i.mossa_usata):
             if a.tipo in SU_NEMICO:
                 out += [Ordine("abilita", i.uid, e.uid) for e in nemici(s, i)]
             elif a.tipo in SU_NEMICO_OVUNQUE:
@@ -222,10 +233,13 @@ def valuta(s: Stato, lato: int) -> float:
         v += segno * (i.vita * 0.7 + i.carta.costo * 0.8 + i.carta.att * 0.4)
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
-    if (
-        not s.finita
-    ):  # l'energia non spesa resta: vale, e un'abilità deve rendere più di quanto costa
-        v += PESO_ENERGIA * (s.lati[lato].energia - s.lati[nem].energia)
+    if not s.finita:
+        # l'energia non spesa resta: vale, e un'abilità deve rendere più di quanto costa
+        ris = s.regole.riserva
+        if ris is None:
+            v += PESO_ENERGIA * (s.lati[lato].energia - s.lati[nem].energia)
+        else:  # ne resta poca: vale poco, e solo quella che si può tenere
+            v += PESO_RISERVA * (min(s.lati[lato].energia, ris) - min(s.lati[nem].energia, ris))
     if s.finita:
         v += 0 if s.vincitore is None else (500 if s.vincitore == lato else -500)
     return v
