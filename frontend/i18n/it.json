@@ -1682,7 +1682,8 @@
         "spazza": "colpo di striscio",
         "vulcano": "vulcano",
         "maledetto": "segno maledetto",
-        "torre": "torre"
+        "torre": "torre",
+        "lava": "lava"
       },
       "abilita": "{carta} usa {abilita}{bersaglio}.",
       "su": " su {carta}",
@@ -1703,7 +1704,8 @@
         "caduta": "{carta} è caduta prima di usare l'abilità: {n} energia tornano."
       },
       "colpoConto": "{carta} colpisce {bersaglio}: {att} − {dif} = {n} danni.",
-      "colpoMinimo": "{carta} colpisce {bersaglio}: {att} − {dif}, almeno 1 danno."
+      "colpoMinimo": "{carta} colpisce {bersaglio}: {att} − {dif}, almeno 1 danno.",
+      "potereTorneo": "Torneo, pista {corsia}: {chi} +1 energia al prossimo turno."
     },
     "di": {
       "tu": "tua",
@@ -1726,7 +1728,12 @@
       "accademia": "Accademia",
       "dojo": "Dojo",
       "santuario": "Santuario",
-      "-": "Nessun potere"
+      "-": "Nessun potere",
+      "torneo": "Torneo",
+      "lava": "Lava",
+      "luna": "Luna rossa",
+      "fonte": "Fonte",
+      "palestra": "Palestra"
     },
     "lobby": "Duello a basi",
     "lobbySpiega": "Al posto delle corsie a punti: tre basi per parte, carte che combattono, 2 ordini a turno. Mazzi pronti da 14.",
@@ -1860,7 +1867,12 @@
         "accademia": "Peschi se hai meno di 3 carte",
         "dojo": "Chi entra ha +2 Vita",
         "santuario": "Se cade: rimonta doppia",
-        "-": ""
+        "-": "",
+        "torneo": "Prima carta: +1 energia",
+        "lava": "Fine turno: −1 Vita a tutti",
+        "luna": "La tua più forte: +2 Att",
+        "fonte": "Fine turno: +1 Vita a tutti",
+        "palestra": "Chi entra ha +2 Vita"
       },
       "anteprima": {
         "danno": "prevista −{n} Vita",
@@ -1905,7 +1917,9 @@
         "supporto": "Sostegno"
       },
       "contoColpo": "{att} − {dif} = {n}",
-      "contoMinimo": "{att} − {dif}: almeno 1"
+      "contoMinimo": "{att} − {dif}: almeno 1",
+      "favoritoBreve": "{ruolo} +1 Att",
+      "favoritoLungo": "Ruolo favorito: {ruolo}. Le carte di questo ruolo qui hanno +1 Attacco."
     },
     "segnala": {
       "tasto": "Segnala un problema",
@@ -1992,14 +2006,15 @@
       "Pista conquistata: dove hai abbattuto la base del rivale, le tue carte possono spostarsi in una pista vicina e colpire nello stesso turno.",
       "Risveglio: il campione non paga energia per trasformarsi. Lo fa con un ordine quando ha perso almeno metà della Vita, e può usare di nuovo la mossa. Una volta sola a partita. Ogni campione ha una sola forma, la sua trasformazione più forte (Goku l'Ultra Istinto, Luffy il Gear 5…), con i suoi numeri, la sua passiva e la sua mossa: li vedi prima della partita.",
       "Chi perde una base riceve +2 energia e una carta. Dal turno 7 i danni alle basi raddoppiano (assedio). Se al turno 9 nessuno ha distrutto due basi, vince chi ha più vita in totale nelle sue basi.",
-      "Ogni pista ha un potere, scritto sulla pista, che vale per ciascuna base finché resta in piedi. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
+      "Ogni pista ha una regola, scritta sulla pista: vale per te e per il rivale, per tutta la partita. Torneo: la prima carta che schieri lì ti dà +1 energia al turno dopo. Lava: a fine turno ogni carta lì perde 1 Vita, ma mai sotto 1. Luna rossa: la tua carta con più Attacco lì ha +2 Attacco. Fonte: a fine turno ogni carta lì recupera 1 Vita. Palestra: chi entra lì ha +2 Vita. In ogni partita escono tre di queste cinque.",
+      "Ruolo favorito: ogni pista ha anche un ruolo tirato a sorte, scritto sotto la regola. Le carte di quel ruolo, in quella pista, hanno +1 Attacco. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
     ],
     "sceltaRegole": {
       "titolo": "Regole della partita",
       "nuove": "Regole nuove (di prova)",
       "classiche": "Regole classiche",
       "stato": "Si gioca con: {stato}",
-      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
+      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, piste con una regola per tutti e un ruolo favorito, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
       "inPartita": "Regole nuove di prova"
     },
     "ordiniNuove": {
