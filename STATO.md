@@ -803,7 +803,7 @@ Decisa dall'utente l'11 dicembre: «Chrollo lo metterei equilibrato», Gotenks �
 - **Test**: 611 pytest (nuovi: `test_gotenks_tolto.py`, forme più rare); 53 Vitest; `e2e/negozio.spec.ts` controlla la riga nuova.
 - **Dubbi sui ruoli ancora aperti**: Gyomei, Kaido, Jiren e Muzan difensori; Goten veloce; Tengen attaccante.
 
-## Milestone 98 — Prova delle «posizioni»: attacco e difesa come nei giochi di carte coi mostri (branch `milestone/98-posizioni`, su GitHub ma NON unito a `main`: non è online)
+## Milestone 98 — Prova delle «posizioni»: attacco e difesa come nei giochi di carte coi mostri (ONLINE dal 12 dicembre 2026 come regola di prova, PR #132; server Render sul commit `4ae841c`, verificato: `regole: "posizioni"` risponde con `posizioni: true` e 9 ordini, il gioco normale resta a 2 ordini; interruttore visibile su `/duello/basi`)
 Chiesta dall'utente l'11 dicembre: «chi è in posizione di attacco prende danni in base al valore di attacco e chi in difesa in base al valore di difesa» (esempio suo: Attacco 7, prende 5 e niente, poi altri 5: 5 + 5 − 7 = 3), «come Yu-Gi-Oh», «i tank vanno valorizzati», «se schiero carte in posizione difesa la carta viene distrutta ma i danni non passano», «togliere il limite degli ordini per turno, basta che sia uno a turno per carta». È una **regola di prova accanto a quella del gioco**: il gioco online non cambia.
 - **Motore** (`basi2.py`, `Regole.posizioni`, `Regole.ordini_liberi`, regole `POSIZIONI` = le nuove + queste due, `mosse_pct=35`):
   - ogni carta è in attacco o in difesa (`Istanza.guardia`) e ci resta finché non riceve l'ordine contrario: `difendi` (anche senza bersaglio) la mette in difesa, `attacca` (anche senza bersaglio) la riporta in attacco. Si può entrare in difesa (`Schiera.difesa`);
