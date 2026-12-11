@@ -6,7 +6,16 @@
  */
 import type { ReactNode } from "react";
 import it from "@/i18n/it.json";
-import type { CartaBasi, FormaBasi, MotivoOrdine, TipoOrdine } from "@/lib/basi";
+import type {
+  CartaBasi,
+  FormaBasi,
+  FusioneBasi,
+  MotivoOrdine,
+  PianoBasi,
+  StatoBasi,
+  TipoOrdine,
+} from "@/lib/basi";
+import { motivoTrappola } from "@/lib/basi";
 import { Icona, ORO, PANNELLO, RIVALE } from "./BasiHud";
 import { useRegoleNuove } from "./regole";
 
@@ -301,6 +310,158 @@ export function PannelloArena({
         </button>
       </div>
       <div className="min-h-0 overflow-y-auto pr-1">{children}</div>
+    </div>
+  );
+}
+
+/** L'ordine «Fusione»: la carta che nasce, i suoi numeri e quanto dura. Azzurro, non oro: il
+ * Risveglio resta un'altra cosa. */
+export function IconaFusione({
+  fusione,
+  motivo,
+  max,
+  onClick,
+  onSpiega,
+}: {
+  fusione: FusioneBasi;
+  motivo: MotivoOrdine | null;
+  max: number;
+  onClick: () => void;
+  onSpiega: (testo: string) => void;
+}) {
+  const F = U.fusione;
+  const c = fusione.carta;
+  const spenta = motivo !== null;
+  const testo = spenta
+    ? spiegazione("fondi", motivo, max)
+    : fmt(F.spiega, { mossa: c.attiva, testo: c.testo_attiva, n: fusione.turni });
+  return (
+    <button
+      type="button"
+      className={`pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border-2 px-1.5 py-1 text-left text-[0.62rem] font-black leading-tight shadow-[0_3px_8px_#000b] transition active:translate-y-px md:text-xs ${
+        spenta
+          ? "border-[#ffffff1f] bg-[#0b151bf0] text-[#8b9792] opacity-80"
+          : "border-[#7fe9ff] bg-[linear-gradient(120deg,#0b3a47,#06161c)] text-[#fff3d4]"
+      }`}
+      aria-disabled={spenta}
+      aria-label={`${B.ordini.fondi}: ${fusione.nome}. ${testo}`}
+      title={testo}
+      data-testid="basi-ordine-fondi"
+      onClick={() => (spenta ? onSpiega(testo) : onClick())}
+    >
+      <span
+        className="grid size-10 shrink-0 place-items-center rounded-full border-2 md:size-12"
+        style={{
+          borderColor: spenta ? "#5b6461" : "#7fe9ff",
+          color: spenta ? "#8b9792" : "#b9f6ff",
+        }}
+      >
+        <Icona nome="fondi" className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[0.75rem] md:text-sm">
+          {fmt(F.pronta, { nome: fusione.nome })}
+        </span>
+        <span className="mt-0.5 flex flex-wrap gap-1">
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#b9f6ff]">{F.gratis}</span>
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#ffd21f]">
+            {fmt(F.turni, { n: fusione.turni })}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#e8e2cf]">
+            {fmt(F.numeri, { att: c.att, dif: c.dif })}
+          </span>
+          <span className="rounded-[3px] bg-[#101d26] px-1 text-[#a3f4db]">{F.vita}</span>
+        </span>
+        {spenta && <span className="block text-[#ff9a8a]">{testo}</span>}
+      </span>
+    </button>
+  );
+}
+
+/** Le trappole coperte: per ognuna cosa fa, quanto costa e su quale pista metterla. */
+export function SchedeTrappole({
+  stato,
+  piano,
+  onMetti,
+  onTogli,
+  fermo,
+}: {
+  stato: StatoBasi;
+  piano: PianoBasi;
+  onMetti: (tipo: string, corsia: number) => void;
+  onTogli: (tipo: string) => void;
+  /** piano già inviato o partita finita: si guarda soltanto */
+  fermo: boolean;
+}) {
+  const T = B.trappole;
+  const no = T.no as Record<string, string>;
+  return (
+    <div className="flex flex-col gap-1.5" data-testid="basi-trappole">
+      <p className="text-[0.7rem] leading-snug text-[#c7cabc] md:text-xs">{T.spiega}</p>
+      {(stato.trappole ?? []).map((t) => {
+        const messa = (piano.trappole ?? []).find((x) => x.tipo === t.tipo);
+        return (
+          <div
+            key={t.tipo}
+            className="rounded-[8px] border border-[#e6d6a933] bg-[#0d1a21] p-1.5"
+            data-testid={`basi-trappola-${t.tipo}`}
+          >
+            <div className="flex flex-wrap items-center gap-1 text-xs font-black text-[#fff3d4]">
+              <span className="text-[#a3f4db]">
+                <Icona nome="trappola" className="size-4" />
+              </span>
+              {t.nome}
+              <span className="rounded-[3px] bg-[#101d26] px-1 text-[0.65rem] text-[#ffd21f]">
+                {t.costo > 0 ? fmt(T.costo, { n: t.costo }) : T.gratis}
+              </span>
+              <span className="ml-auto flex items-center gap-1 text-[0.7rem]">
+                {t.usata ? (
+                  <span className="text-[#8b9792]">{T.usata}</span>
+                ) : messa ? (
+                  <>
+                    <span className="text-[#a3f4db]">
+                      {fmt(T.inPista, { n: messa.corsia + 1 })}
+                    </span>
+                    {!fermo && (
+                      <button
+                        type="button"
+                        className="rounded-[6px] border border-[#ff9a8a] px-2 py-0.5 text-[#ffd0c8]"
+                        data-testid={`basi-trappola-togli-${t.tipo}`}
+                        onClick={() => onTogli(t.tipo)}
+                      >
+                        {T.togli}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  stato.corsie.map((_, c) => {
+                    const m = fermo ? "pista" : motivoTrappola(stato, piano, t.tipo, c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`min-w-7 rounded-[6px] border px-2 py-0.5 ${
+                          m
+                            ? "border-[#ffffff1f] text-[#8b9792] opacity-70"
+                            : "border-[#a3f4db] bg-[#0f2f2a] text-[#eafff8]"
+                        }`}
+                        disabled={!!m}
+                        title={m ? no[m] : undefined}
+                        aria-label={fmt(T.pista, { n: c + 1 })}
+                        data-testid={`basi-trappola-${t.tipo}-${c}`}
+                        onClick={() => onMetti(t.tipo, c)}
+                      >
+                        {c + 1}
+                      </button>
+                    );
+                  })
+                )}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[0.7rem] leading-snug text-[#d5dccf] md:text-xs">{t.testo}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }

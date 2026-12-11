@@ -177,3 +177,82 @@ test.describe("base semplice", () => {
     await page.getByTestId("basi-chiudi-pannello").click();
   });
 });
+
+// Milestone 93: trappole coperte e fusione. Il seme è fisso: Goten e Trunks sono in mano dal
+// primo turno e arrivano vivi al quarto, quando si possono fondere.
+test("Duello a basi con le regole nuove: trappole coperte e fusione di tre turni", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.route("**/api/basi/start", async (route) => {
+    const dati = route.request().postDataJSON();
+    await route.continue({ postData: JSON.stringify({ ...dati, seed: 3 }) });
+  });
+  await page.goto("/duello/basi");
+  await page.getByTestId("basi-nome").fill("Fusione");
+  await page.getByTestId("basi-crea-profilo").click();
+  await page.getByTestId("basi-regalo-saiyan").click();
+  await page.getByTestId("regole-basi-si").click();
+  await expect(page.getByTestId("basi-regole")).toContainText("Trappole coperte");
+  await expect(page.getByTestId("basi-regole")).toContainText("Goten e Trunks diventano Gotenks");
+  await page.getByTestId("basi-inizia").click();
+  await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 9");
+
+  const avanti = async (turno: number) => {
+    await confermaTurno(page);
+    await expect(page.getByTestId("basi-turno")).toContainText(`Turno ${turno + 1} di 9`);
+    await expect(page.getByTestId("basi-conferma").and(page.locator(":enabled"))).toBeVisible({
+      timeout: 20_000,
+    });
+  };
+  const schiera = async (nome: string, corsia: number, posto: number) => {
+    await page
+      .locator(`[data-testid^='basi-mano-'][aria-label^='${nome},']`)
+      .first()
+      .click({ position: { x: 40, y: 24 }, force: true });
+    await page.getByTestId(`basi-posto-0-${corsia}-${posto}`).click();
+  };
+
+  // turno 1: due trappole coperte; costano energia, una per tipo e una per pista
+  await page.getByTestId("basi-apri-trappole").click();
+  const energia = page.getByTestId("basi-energia");
+  await expect(energia).toContainText("Energia 2");
+  await page.getByTestId("basi-trappola-finta-0").click();
+  await expect(page.getByTestId("basi-trappola-imboscata-0")).toBeDisabled(); // pista occupata
+  await page.getByTestId("basi-trappola-sostituzione-2").click();
+  await expect(energia).toContainText("Energia 1");
+  await expect(page.getByTestId("basi-trappola-imboscata-1")).toBeDisabled(); // costa 2
+  await expect(page.getByTestId("basi-trappola-togli-finta")).toBeVisible();
+  await page.getByTestId("basi-pannello-trappole").getByRole("button", { name: "Chiudi" }).click();
+  await expect(page.getByTestId("basi-trappola-mia-0")).toContainText("Finta");
+  await avanti(1);
+  // dal turno dopo sono in campo, e non si piazzano una seconda volta
+  await expect(page.getByTestId("basi-trappola-mia-2")).toHaveText("Sostituzione");
+  await page.getByTestId("basi-apri-trappole").click();
+  await expect(page.getByTestId("basi-trappola-finta")).toContainText("Già piazzata");
+  await page.getByTestId("basi-pannello-trappole").getByRole("button", { name: "Chiudi" }).click();
+
+  // Goten e Trunks nella stessa pista: dal turno dopo la fusione è pronta
+  await schiera("Goten", 2, 0);
+  await avanti(2);
+  await schiera("Trunks", 2, 1);
+  await avanti(3);
+  await expect(page.locator("[data-testid^='basi-fusione-'][data-pronta]")).toHaveCount(2);
+  await page.locator("[data-testid^='basi-posto-0-2-'][aria-label^='Goten,']").click();
+  await expect(page.getByTestId("basi-ordine-fondi")).toContainText("Gotenks");
+  await expect(page.getByTestId("basi-ordine-fondi")).toContainText("3 turni");
+  await page.getByTestId("basi-ordine-fondi").click();
+  await expect(page.locator("[data-testid='basi-etichetta']")).toHaveCount(2); // tutte e due
+  await avanti(4);
+
+  // una carta sola al posto delle due, con i turni che le restano; il racconto lo dice
+  await expect(
+    page.locator("[data-testid^='basi-posto-0-2-'][aria-label^='Gotenks,']"),
+  ).toHaveCount(1);
+  await expect(page.locator("[data-testid^='basi-posto-0-2-'][aria-label^='Trunks,']")).toHaveCount(
+    0,
+  );
+  await expect(page.locator("[data-testid^='basi-fusa-']")).toContainText("2");
+  await page.getByTestId("basi-apri-racconto").click();
+  await expect(page.getByTestId("basi-gioco")).toContainText("nasce Gotenks");
+});
