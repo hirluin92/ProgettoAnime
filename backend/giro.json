@@ -1,0 +1,428 @@
+{
+ "mazzi": {
+  "ciurma": 50.6,
+  "shinobi": 51.4,
+  "saiyan": 50.0,
+  "cacciatori": 48.1
+ },
+ "sfide": {
+  "ciurma-shinobi": 49.2,
+  "ciurma-saiyan": 50.2,
+  "ciurma-cacciatori": 52.2,
+  "shinobi-saiyan": 51.7,
+  "shinobi-cacciatori": 51.7,
+  "saiyan-cacciatori": 52.0
+ },
+ "carte": {
+  "monkey-d-luffy": {
+   "entrate": 1847,
+   "fatti": 4.26,
+   "subiti": 3.01,
+   "vittorie": 49.9,
+   "abilita": 797
+  },
+  "roronoa-zoro": {
+   "entrate": 1720,
+   "fatti": 3.88,
+   "subiti": 2.85,
+   "vittorie": 50.3,
+   "abilita": 526
+  },
+  "sanji": {
+   "entrate": 1456,
+   "fatti": 2.66,
+   "subiti": 3.16,
+   "vittorie": 51.0,
+   "abilita": 640
+  },
+  "nami": {
+   "entrate": 1605,
+   "fatti": 1.51,
+   "subiti": 3.58,
+   "vittorie": 50.4,
+   "abilita": 212
+  },
+  "usopp": {
+   "entrate": 1653,
+   "fatti": 2.32,
+   "subiti": 4.07,
+   "vittorie": 49.9,
+   "abilita": 1170
+  },
+  "tony-tony-chopper": {
+   "entrate": 866,
+   "fatti": 1.4,
+   "subiti": 3.35,
+   "vittorie": 45.8,
+   "abilita": 430
+  },
+  "nico-robin": {
+   "entrate": 1600,
+   "fatti": 1.2,
+   "subiti": 4.59,
+   "vittorie": 49.8,
+   "abilita": 647
+  },
+  "franky": {
+   "entrate": 2063,
+   "fatti": 1.42,
+   "subiti": 2.51,
+   "vittorie": 50.5,
+   "abilita": 562
+  },
+  "brook": {
+   "entrate": 1692,
+   "fatti": 2.27,
+   "subiti": 2.61,
+   "vittorie": 50.0,
+   "abilita": 613
+  },
+  "jinbe": {
+   "entrate": 1938,
+   "fatti": 1.39,
+   "subiti": 3.42,
+   "vittorie": 49.4,
+   "abilita": 763
+  },
+  "portgas-d-ace": {
+   "entrate": 1937,
+   "fatti": 2.37,
+   "subiti": 2.84,
+   "vittorie": 49.5,
+   "abilita": 408
+  },
+  "sabo": {
+   "entrate": 1701,
+   "fatti": 2.99,
+   "subiti": 2.45,
+   "vittorie": 51.2,
+   "abilita": 382
+  },
+  "marshall-d-teach": {
+   "entrate": 1863,
+   "fatti": 2.58,
+   "subiti": 2.96,
+   "vittorie": 49.5,
+   "abilita": 765
+  },
+  "charlotte-katakuri": {
+   "entrate": 1931,
+   "fatti": 3.0,
+   "subiti": 1.72,
+   "vittorie": 50.0,
+   "abilita": 1118
+  },
+  "naruto-uzumaki": {
+   "entrate": 1900,
+   "fatti": 3.52,
+   "subiti": 2.79,
+   "vittorie": 51.2,
+   "abilita": 1124
+  },
+  "sasuke-uchiha": {
+   "entrate": 1843,
+   "fatti": 4.18,
+   "subiti": 2.72,
+   "vittorie": 51.6,
+   "abilita": 616
+  },
+  "kakashi-hatake": {
+   "entrate": 1721,
+   "fatti": 1.89,
+   "subiti": 2.27,
+   "vittorie": 50.5,
+   "abilita": 483
+  },
+  "sakura-haruno": {
+   "entrate": 1291,
+   "fatti": 1.96,
+   "subiti": 3.38,
+   "vittorie": 49.9,
+   "abilita": 912
+  },
+  "shikamaru-nara": {
+   "entrate": 882,
+   "fatti": 1.45,
+   "subiti": 3.37,
+   "vittorie": 47.2,
+   "abilita": 700
+  },
+  "hinata-hyuga": {
+   "entrate": 1878,
+   "fatti": 1.28,
+   "subiti": 5.44,
+   "vittorie": 50.4,
+   "abilita": 658
+  },
+  "rock-lee": {
+   "entrate": 1259,
+   "fatti": 2.49,
+   "subiti": 1.87,
+   "vittorie": 48.8,
+   "abilita": 282
+  },
+  "might-guy": {
+   "entrate": 2040,
+   "fatti": 3.08,
+   "subiti": 2.89,
+   "vittorie": 50.9,
+   "abilita": 265
+  },
+  "neji-hyuga": {
+   "entrate": 1638,
+   "fatti": 2.43,
+   "subiti": 2.64,
+   "vittorie": 50.7,
+   "abilita": 454
+  },
+  "gaara": {
+   "entrate": 1857,
+   "fatti": 1.86,
+   "subiti": 2.0,
+   "vittorie": 50.7,
+   "abilita": 1041
+  },
+  "jiraiya": {
+   "entrate": 1879,
+   "fatti": 2.12,
+   "subiti": 2.8,
+   "vittorie": 50.9,
+   "abilita": 489
+  },
+  "tsunade": {
+   "entrate": 852,
+   "fatti": 1.25,
+   "subiti": 3.34,
+   "vittorie": 46.4,
+   "abilita": 431
+  },
+  "itachi-uchiha": {
+   "entrate": 2051,
+   "fatti": 2.76,
+   "subiti": 2.15,
+   "vittorie": 50.7,
+   "abilita": 1295
+  },
+  "minato-namikaze": {
+   "entrate": 1909,
+   "fatti": 3.77,
+   "subiti": 3.13,
+   "vittorie": 51.1,
+   "abilita": 0
+  },
+  "son-goku": {
+   "entrate": 1854,
+   "fatti": 5.05,
+   "subiti": 2.17,
+   "vittorie": 49.9,
+   "abilita": 813
+  },
+  "vegeta": {
+   "entrate": 1869,
+   "fatti": 4.17,
+   "subiti": 2.34,
+   "vittorie": 50.5,
+   "abilita": 482
+  },
+  "piccolo": {
+   "entrate": 1710,
+   "fatti": 2.2,
+   "subiti": 2.67,
+   "vittorie": 48.7,
+   "abilita": 673
+  },
+  "son-gohan": {
+   "entrate": 2043,
+   "fatti": 2.85,
+   "subiti": 2.35,
+   "vittorie": 49.7,
+   "abilita": 794
+  },
+  "crilin": {
+   "entrate": 1731,
+   "fatti": 1.42,
+   "subiti": 2.77,
+   "vittorie": 49.6,
+   "abilita": 792
+  },
+  "trunks": {
+   "entrate": 1470,
+   "fatti": 2.2,
+   "subiti": 1.79,
+   "vittorie": 49.2,
+   "abilita": 547
+  },
+  "tenshinhan": {
+   "entrate": 849,
+   "fatti": 2.16,
+   "subiti": 2.13,
+   "vittorie": 48.9,
+   "abilita": 201
+  },
+  "yamcha": {
+   "entrate": 1372,
+   "fatti": 2.3,
+   "subiti": 3.5,
+   "vittorie": 48.1,
+   "abilita": 504
+  },
+  "goten": {
+   "entrate": 1558,
+   "fatti": 2.81,
+   "subiti": 2.85,
+   "vittorie": 50.3,
+   "abilita": 522
+  },
+  "bulma": {
+   "entrate": 1741,
+   "fatti": 1.3,
+   "subiti": 3.81,
+   "vittorie": 49.7,
+   "abilita": 358
+  },
+  "dende": {
+   "entrate": 1826,
+   "fatti": 1.18,
+   "subiti": 5.77,
+   "vittorie": 49.4,
+   "abilita": 1162
+  },
+  "numero-18": {
+   "entrate": 1918,
+   "fatti": 2.65,
+   "subiti": 2.68,
+   "vittorie": 50.0,
+   "abilita": 511
+  },
+  "majin-bu": {
+   "entrate": 1962,
+   "fatti": 2.5,
+   "subiti": 3.79,
+   "vittorie": 50.3,
+   "abilita": 284
+  },
+  "whis": {
+   "entrate": 1624,
+   "fatti": 1.64,
+   "subiti": 2.27,
+   "vittorie": 49.0,
+   "abilita": 715
+  },
+  "tanjiro-kamado": {
+   "entrate": 1171,
+   "fatti": 2.89,
+   "subiti": 2.78,
+   "vittorie": 47.5,
+   "abilita": 425
+  },
+  "gyomei-himejima": {
+   "entrate": 1870,
+   "fatti": 3.18,
+   "subiti": 1.75,
+   "vittorie": 47.3,
+   "abilita": 1436
+  },
+  "obanai-iguro": {
+   "entrate": 1761,
+   "fatti": 3.15,
+   "subiti": 2.67,
+   "vittorie": 47.0,
+   "abilita": 757
+  },
+  "nezuko-kamado": {
+   "entrate": 1549,
+   "fatti": 1.92,
+   "subiti": 3.33,
+   "vittorie": 47.2,
+   "abilita": 407
+  },
+  "tengen-uzui": {
+   "entrate": 1231,
+   "fatti": 2.41,
+   "subiti": 2.13,
+   "vittorie": 46.3,
+   "abilita": 556
+  },
+  "genya-shinazugawa": {
+   "entrate": 1605,
+   "fatti": 1.6,
+   "subiti": 2.93,
+   "vittorie": 45.9,
+   "abilita": 422
+  },
+  "muichiro-tokito": {
+   "entrate": 1838,
+   "fatti": 2.96,
+   "subiti": 2.26,
+   "vittorie": 47.0,
+   "abilita": 1122
+  },
+  "giyu-tomioka": {
+   "entrate": 1998,
+   "fatti": 2.62,
+   "subiti": 1.86,
+   "vittorie": 47.5,
+   "abilita": 712
+  },
+  "kyojuro-rengoku": {
+   "entrate": 1961,
+   "fatti": 3.16,
+   "subiti": 2.5,
+   "vittorie": 47.7,
+   "abilita": 710
+  },
+  "mitsuri-kanroji": {
+   "entrate": 1884,
+   "fatti": 2.42,
+   "subiti": 3.09,
+   "vittorie": 47.5,
+   "abilita": 717
+  },
+  "zenitsu-agatsuma": {
+   "entrate": 788,
+   "fatti": 3.91,
+   "subiti": 2.94,
+   "vittorie": 50.3,
+   "abilita": 192
+  },
+  "sanemi-shinazugawa": {
+   "entrate": 1596,
+   "fatti": 2.56,
+   "subiti": 2.16,
+   "vittorie": 47.8,
+   "abilita": 463
+  },
+  "kokushibo": {
+   "entrate": 1857,
+   "fatti": 3.82,
+   "subiti": 1.9,
+   "vittorie": 48.3,
+   "abilita": 1686
+  },
+  "inosuke-hashibira": {
+   "entrate": 1828,
+   "fatti": 2.8,
+   "subiti": 3.06,
+   "vittorie": 47.7,
+   "abilita": 555
+  }
+ },
+ "forme": {
+  "monkey-d-luffy--gear-4": 451,
+  "roronoa-zoro--re-degli-inferi": 357,
+  "naruto-uzumaki--modalita-kurama": 509,
+  "sasuke-uchiha--segno-maledetto": 528,
+  "sasuke-uchiha--rinnegan": 332,
+  "monkey-d-luffy--gear-5": 477,
+  "naruto-uzumaki--eremita": 321,
+  "roronoa-zoro--asura": 503,
+  "vegeta--super-saiyan-blue": 555,
+  "son-goku--super-saiyan": 742,
+  "vegeta--ultra-ego": 384,
+  "son-goku--ultra-istinto": 581,
+  "tanjiro-kamado--segno": 405,
+  "zenitsu-agatsuma--dio-del-tuono": 366
+ },
+ "cadute_subito": 10.3,
+ "turni": 11.0
+}

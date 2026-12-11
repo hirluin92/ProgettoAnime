@@ -493,6 +493,7 @@
     "boss": "Boss",
     "rivale": "Rivale: {nome}",
     "forzaRivale": "Le sue carte: +{v} Vita",
+    "forzaRivaleMeno": "Le sue carte: −{v} Vita",
     "forzaBoss": ", +{a} Attacco",
     "tuoMazzo": "Il tuo mazzo: {nome}",
     "potenziate": "Potenziamenti della corsa",
@@ -1188,7 +1189,7 @@
     },
     "comeSiGioca": {
       "titolo": "Come si gioca: le regole del Duello di carte anime",
-      "descrizione": "Le regole del Duello spiegate bene: carte, energia, corsie, luoghi, effetti e qualche consiglio per vincere le prime partite.",
+      "descrizione": "Le regole del Duello a basi spiegate bene: carte, energia, piste, ruoli, campioni, trappole e qualche consiglio per vincere le prime partite.",
       "h1": "Come si gioca",
       "og": "Come si gioca"
     },
@@ -1223,53 +1224,74 @@
   },
   "comeSiGioca": {
     "occhiello": "Guida",
-    "intro": "Il Duello è la modalità principale di {app}: un gioco di carte anime a tre corsie in cui si gioca in segreto e una partita dura tre minuti. Qui trovi tutte le regole, dall'inizio.",
+    "intro": "Il Duello a basi è la modalità principale di {app}: un gioco di carte anime a tre piste in cui si gioca in segreto, nello stesso momento, e una partita dura pochi minuti. Qui trovi tutte le regole, dall'inizio.",
     "sezioni": [
       {
         "t": "L'obiettivo",
         "p": [
-          "Sul tavolo ci sono tre corsie. Alla fine del sesto turno, in ogni corsia vince chi ha la somma di potenza più alta. Vince il duello chi conquista due corsie su tre.",
-          "In caso di parità nelle corsie vinte, il duello finisce in pareggio."
+          "Sul campo ci sono tre piste. In ogni pista hai una base e tre posti per le tue carte; il rivale ha gli stessi di fronte. Vinci se distruggi due basi del rivale.",
+          "Una partita dura al massimo 9 turni. Se al nono turno nessuno ha distrutto due basi, vince chi ha più Vita in totale nelle sue basi."
         ]
       },
       {
         "t": "Le carte",
         "p": [
-          "Ogni carta è un personaggio e ha quattro cose da guardare: il costo, nel rombo giallo in alto a sinistra; la potenza, sulla targa nera in alto a destra; un effetto «Al rivelarsi», che scatta una volta quando la carta viene scoperta; un effetto «Continuo», che vale finché la carta resta in campo.",
-          "La cornice dice la rarità: grigia per le comuni, ciano per le rare, magenta per le epiche, oro per le leggendarie. Una carta rara non è per forza più forte: di solito costa di più."
+          "Ogni carta è un personaggio e ha quattro numeri: il costo in energia, l'Attacco, la Difesa e la Vita. Un colpo toglie Attacco meno Difesa, almeno 1, e il conto si vede sopra la carta colpita: «5 − 2 = 3».",
+          "I danni restano da un turno all'altro. A 0 Vita la carta cade e torna in fondo al tuo mazzo: più avanti la ripeschi."
         ]
       },
       {
-        "t": "Il mazzo: otto carte a draft",
+        "t": "I cinque ruoli",
         "p": [
-          "Prima della partita ti vengono proposte otto mani di carte, una dopo l'altra: da ognuna ne prendi una. Se una mano non ti piace puoi cambiarla, ma solo un paio di volte.",
-          "Tieni d'occhio il costo totale: in sei turni avrai in tutto 27 punti di energia. Un mazzo di sole carte costose resta in mano; servono anche carte da 1 e 2 per i primi turni."
+          "Ogni personaggio ha un ruolo, preso dal suo anime. Attaccante: tanto Attacco, Difesa 0, poca Vita. Difensore: la Difesa più alta. Equilibrato: un po' di tutto. Veloce: Difesa 0, ma si sposta e colpisce nello stesso turno. Sostegno: poco Attacco e tanta Vita, la sua forza è la mossa.",
+          "A pari costo e pari ruolo i numeri sono uguali: per sapere cosa fa una carta basta guardare ruolo e costo."
+        ]
+      },
+      {
+        "t": "Il mazzo: 14 carte",
+        "p": [
+          "Giochi con un mazzo di 14 carte diverse. Il primo è in regalo: scegli uno dei quattro mazzi pronti. Poi lo cambi come vuoi con le carte che possiedi.",
+          "Servono carte di ogni costo: quelle da 2 e 3 per i primi turni, quelle forti per la fine. Un mazzo di sole carte costose resta in mano."
         ]
       },
       {
         "t": "I turni e l'energia",
         "p": [
-          "Si gioca per sei turni. Al primo turno hai 2 punti di energia, al secondo 3, e così via fino a 7. L'energia non spesa non si accumula.",
-          "A ogni turno scegli quali carte giocare e in quale corsia, poi confermi. L'avversario fa lo stesso, in segreto e nello stesso momento. Quando entrambi avete confermato le carte si rivelano una alla volta e scattano gli effetti."
+          "Al primo turno hai 2 punti di energia, al secondo 3, al terzo 4, e così via. Dell'energia che non spendi ne restano al massimo 2.",
+          "A ogni turno schieri carte dalla mano e dai fino a 2 ordini alle carte già in campo: attacca, difendi, sposta, ritirata, mossa, risveglio. Il rivale fa lo stesso, in segreto e nello stesso momento. Poi le carte colpiscono da sole: la carta che hanno davanti, oppure il nemico più vicino della pista. Se nella pista non c'è nessun nemico in piedi, colpiscono la base."
         ]
       },
       {
-        "t": "Le corsie e i luoghi",
+        "t": "Mosse e campioni",
         "p": [
-          "Ogni corsia ha un luogo con una regola: può limitare i posti, dare potenza a certi tipi di personaggio, far costare di più le carte o proteggerle dagli effetti nemici. I tre luoghi cambiano a ogni partita.",
-          "Di norma ogni giocatore ha quattro posti per corsia. Una carta giocata non si può più spostare."
+          "Ogni carta ha una mossa speciale: è gratis, ma si usa una volta sola da quando la carta entra in campo. Le mosse partono prima dei colpi e non guardano la Difesa.",
+          "I campioni sono gli assi del mazzo (Goku, Luffy, Naruto, Tanjiro…): costano almeno 5 energia e hanno anche una passiva. Quando un campione ha perso metà della Vita può risvegliarsi con un ordine, senza pagare: prende la sua trasformazione più forte, con numeri e mossa nuovi. Una volta sola a partita."
+        ]
+      },
+      {
+        "t": "Le piste",
+        "p": [
+          "Ogni pista ha una regola, scritta sulla pista, che vale per tutti e due: Torneo, Lava, Luna rossa, Fonte o Palestra. In ogni partita ne escono tre.",
+          "Ogni pista ha anche un ruolo favorito, tirato a sorte: le carte di quel ruolo, in quella pista, hanno +1 Attacco."
+        ]
+      },
+      {
+        "t": "Le trappole coperte",
+        "p": [
+          "Le trappole non sono carte del mazzo: tutti hanno le stesse quattro. Si piazzano su una pista pagando energia, una volta a partita ciascuna e al massimo una per pista. Il rivale vede che c'è una trappola, ma non sa quale.",
+          "Imboscata: il primo nemico che entra nella pista perde 3 Vita. Sostituzione: la prima tua carta che cadrebbe lì resta a 1 Vita. Muro: il primo colpo alla tua base è annullato. Finta: è gratis e non fa niente, ma il rivale non lo sa."
         ]
       },
       {
         "t": "Consigli per le prime partite",
         "p": [
-          "Non provare a vincere tutte e tre le corsie: ne bastano due. Spesso conviene lasciarne una all'avversario e concentrare la potenza sulle altre.",
-          "Leggi il luogo prima di giocare una carta costosa, e tieni una carta forte per l'ultimo turno: è quello in cui si decide quasi tutto, e nessuno può più rispondere."
+          "Non devi difendere tutte e tre le basi: al rivale ne servono due. Spesso conviene lasciarne una e concentrare le carte sulle altre.",
+          "Leggi la regola e il ruolo favorito della pista prima di schierare una carta costosa. Dal turno 7 i danni alle basi raddoppiano: tieni energia e carte forti per la fine."
         ]
       }
     ],
     "poi": "E adesso?",
-    "poiTesto": "Il modo migliore per imparare è giocare: la prima partita contro la CPU a livello facile dura tre minuti.",
+    "poiTesto": "Il modo migliore per imparare è giocare: la prima partita contro la CPU a livello facile dura pochi minuti.",
     "cta": "Gioca il Duello",
     "altreRegole": "Regole delle altre modalità e note legali"
   },
@@ -1286,7 +1308,7 @@
       },
       {
         "d": "Come si vince un duello?",
-        "r": "Si gioca su tre corsie per sei turni. Alla fine, in ogni corsia vince chi ha più potenza: vince il duello chi conquista due corsie su tre. Le regole complete sono nella pagina «Come si gioca»."
+        "r": "Nel Duello a basi ci sono tre piste, con una base per parte in ogni pista: vince chi distrugge due basi del rivale. Se dopo 9 turni nessuno ci è riuscito, vince chi ha più Vita nelle sue basi. Le regole complete sono nella pagina «Come si gioca»."
       },
       {
         "d": "Come si ottengono carte e bustine?",
@@ -1820,7 +1842,7 @@
         "vitaUguale": "Vita invariata",
         "risveglio": "A metà Vita",
         "risveglioPronto": "Gratis",
-        "scegliSpiegaNuove": "Con le regole nuove il campione si risveglia senza pagare energia, quando ha perso metà della Vita, e prende la sua trasformazione più forte. Qui sotto vedi i suoi numeri, la sua mossa e la sua passiva.",
+        "scegliSpiegaNuove": "Il campione si risveglia senza pagare energia, quando ha perso metà della Vita, e prende la sua trasformazione più forte. Qui sotto vedi i suoi numeri, la sua mossa e la sua passiva.",
         "scegliNuove": "Il Risveglio dei campioni"
       },
       "schermo": {
@@ -1994,8 +2016,8 @@
       "metti": "Metti nel mazzo",
       "togli": "Togli dal mazzo",
       "chiudi": "Chiudi",
-      "forme": "Forme in partita",
-      "formaRiga": "{nome}: +{supplemento} energia, Attacco {att}, Difesa {dif}, Vita {vita}",
+      "forme": "Il suo Risveglio",
+      "formaRiga": "{nome}: Attacco {att}, Difesa {dif}, Vita {vita}",
       "perAnime": "Anime nel mazzo",
       "salvaBreve": "Salva"
     },
@@ -2022,11 +2044,11 @@
     ],
     "sceltaRegole": {
       "titolo": "Regole della partita",
-      "nuove": "Regole nuove (di prova)",
+      "nuove": "Regole del gioco",
       "classiche": "Regole classiche",
       "stato": "Si gioca con: {stato}",
-      "spiega": "Regole nuove: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari e nessuna passiva nascosta, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, piste con una regola per tutti e un ruolo favorito, trappole coperte, e dalla pista conquistata ci si sposta colpendo. Regole classiche: quelle di sempre, 12 turni. Classificata e Scala usano le classiche.",
-      "inPartita": "Regole nuove di prova"
+      "spiega": "Regole del gioco: 9 turni, energia che cresce a ogni turno (2, 3, 4…), cinque ruoli presi dagli anime con numeri chiari, mossa speciale gratis una volta per carta, Risveglio dei campioni a metà Vita, piste con una regola per tutti e un ruolo favorito, trappole coperte. Sono quelle di Classificata e Scala. Regole classiche: quelle di prima, 12 turni, energia che si accumula e una passiva per ogni carta; restano qui per chi le preferisce.",
+      "inPartita": "Regole classiche"
     },
     "ordiniNuove": {
       "trasforma": "Risveglio",

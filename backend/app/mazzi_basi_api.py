@@ -8,7 +8,14 @@ pronti: le sue carte entrano nella collezione e il mazzo diventa suo, da modific
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from app.basi_api import CampioneView, CartaBasiView, campioni_di, carte_di, vista_carta_basi
+from app.basi_api import (
+    CampioneView,
+    CartaBasiView,
+    campioni_di,
+    carta_del_gioco,
+    carte_di,
+    vista_carta_basi,
+)
 from app.db.models import ProfileRow
 from app.db.session import session_scope
 from app.duello import basi2 as B
@@ -83,7 +90,9 @@ def _riga(s, profile_id: str) -> ProfileRow:  # type: ignore[no-untyped-def]
 def _vista(row: ProfileRow) -> MieiBasiOut:
     possedute = set(row.collezione or [])
     ids = sorted(i for i in possedute if giocabile(i))
-    carte = sorted((vista_carta_basi(c) for c in carte_di(ids)), key=lambda c: (c.costo, c.nome))
+    # le carte come si giocano con le regole del gioco (un campione costa da campione)
+    viste = (vista_carta_basi(carta_del_gioco(c)) for c in carte_di(ids))
+    carte = sorted(viste, key=lambda c: (c.costo, c.nome))
     mazzi = []
     for m in row.mazzi_basi or []:
         mids = [i for i in m.get("carte", []) if i in _tutte()]

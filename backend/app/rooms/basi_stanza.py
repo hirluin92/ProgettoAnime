@@ -33,7 +33,7 @@ class StanzaBasi:
     rivincita: set[str] = field(default_factory=set)
     partita: int = 1
     forme: list[dict[str, str]] = field(default_factory=lambda: [{}, {}])  # segrete, per lato
-    regole: str = "classiche"  # nome delle regole (milestone 90)
+    regole: str = "nuove"  # nome delle regole: quelle del gioco, o "classiche"
     codice: str = ""  # codice del registro della partita (milestone 71)
     registro: dict[str, Any] = field(default_factory=dict)
 

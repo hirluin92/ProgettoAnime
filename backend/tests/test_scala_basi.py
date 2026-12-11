@@ -18,7 +18,8 @@ def giocatore(tmp_path, nome: str = "Scalatore") -> str:  # type: ignore[no-unty
 
 
 def test_avversari_sempre_piu_forti() -> None:
-    assert [S.vita_rivale(g) for g in (1, 2, 3, 12)] == [0, 0, 1, 5]
+    # i primi due gradini sono per imparare (−1 Vita), poi +1 Vita ogni 3 gradini
+    assert [S.vita_rivale(g) for g in (1, 2, 3, 4, 7, 12)] == [-1, -1, 0, 1, 2, 3]
     assert [S.e_boss(g) for g in (3, 4, 8, 12)] == [False, True, True, True]
     assert S.attacco_rivale(4) == 1 and S.attacco_rivale(5) == 0
     assert S.livello_cpu(1) == "facile" and S.livello_cpu(3) == "normale"
@@ -27,9 +28,32 @@ def test_avversari_sempre_piu_forti() -> None:
     assert sorted(giri) == sorted(MAZZI_PRONTI_BASI) and giri == [
         S.rivale_di(7, g) for g in range(1, 5)
     ]
-    base = {c.id: c for c in S.carte_di(MAZZI_PRONTI_BASI[S.rivale_di(7, 4)][1])}
-    for c in S.mazzo_rivale(7, 4):
-        assert c.pv == base[c.id].pv + 1 and c.att == base[c.id].att + 1
+    # il mazzo del rivale resta com'è scritto: i numeri in più si sommano in partita
+    ids = MAZZI_PRONTI_BASI[S.rivale_di(7, 4)][1]
+    assert [c.id for c in S.mazzo_rivale(7, 4)] == ids
+    assert S.bonus_rivale(7, 4) == dict.fromkeys(ids, (1, 0, 1))
+    assert S.bonus_rivale(7, 3) == {}
+
+
+def _controlla_numeri_in_partita(pid: str, cid: str, vita: int) -> None:
+    """Milestone 94: la Scala si gioca con le regole del gioco. I potenziamenti e i numeri del
+    rivale si sommano ai numeri del ruolo, e il registro rigioca la partita uguale."""
+    from app.basi_api import PARTITE, carta_del_gioco, carte_di
+    from app.duello import basi2 as B
+    from app.duello import registro_basi as REG
+
+    p = PARTITE[pid]
+    s = p.stato
+    assert s.regole == B.NUOVE
+    mia = next(c for c in [*s.lati[0].mano, *s.lati[0].mazzo] if c.id == cid)
+    assert mia.pv == vita == carta_del_gioco(carte_di([cid])[0]).pv + 2
+    # gradino 2: ogni carta del rivale ha 1 Vita in meno del suo ruolo (mai sotto 1)
+    for c in [*s.lati[1].mano, *s.lati[1].mazzo]:
+        assert c.pv == max(1, carta_del_gioco(carte_di([c.id])[0]).pv - 1)
+    assert p.registro["regole"] == "nuove" and p.registro["bonus"][0] == {cid: [0, 0, 2]}
+    r = REG.stato_iniziale(p.registro)
+    assert [c.pv for c in r.lati[0].mazzo] == [c.pv for c in s.lati[0].mazzo]
+    assert [c.pv for c in r.lati[1].mazzo] == [c.pv for c in s.lati[1].mazzo]
 
 
 def test_corsa_vinta_potenziamento_poi_sconfitta(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -52,10 +76,11 @@ def test_corsa_vinta_potenziamento_poi_sconfitta(tmp_path) -> None:  # type: ign
     prima = next(c for c in run["mazzo"] if c["id"] == cid)
     v = client.post(f"/api/scala-basi/{run['run_id']}/scegli", json={"indice": vita}).json()
     dopo = next(c for c in v["mazzo"] if c["id"] == cid)
-    assert v["gradino"] == 2 and v["offerte"] == [] and dopo["vita"] == prima["vita"] + 3
-    assert v["potenziate"] == {cid: "+3 Vita"}
+    assert v["gradino"] == 2 and v["offerte"] == [] and dopo["vita"] == prima["vita"] + 2
+    assert v["potenziate"] == {cid: "+2 Vita"}
     # al gradino 2 la carta potenziata entra in partita con la Vita in più
     g = client.post(f"/api/scala-basi/{run['run_id']}/gioca").json()
+    _controlla_numeri_in_partita(g["id"], cid, dopo["vita"])
     out: dict = {"finita": False}  # type: ignore[type-arg]
     while not out["finita"]:  # passando sempre si perde: la corsa finisce col premio
         out = client.post(f"/api/basi/{g['id']}/turno", json={}).json()

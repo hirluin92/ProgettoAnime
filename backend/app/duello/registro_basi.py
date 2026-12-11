@@ -93,7 +93,10 @@ def stato_iniziale(reg: dict[str, Any]) -> B.Stato:
     if regole.piste and not reg.get("piste"):
         # una partita con le regole nuove di prima della milestone 92 (piste e campioni assi)
         regole = replace(regole, piste=False, asso=0)
-    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno, regole=regole)
+    # i potenziamenti della Scala (dalla milestone 94 si sommano dopo l'adattamento alle regole)
+    bonus = [{k: (v[0], v[1], v[2]) for k, v in b.items()} for b in reg.get("bonus", [])]
+    s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno, regole=regole,
+                bonus=bonus or None)  # fmt: skip
     if s.poteri != reg["poteri"]:
         raise ValueError("il registro non corrisponde al seme")
     return s

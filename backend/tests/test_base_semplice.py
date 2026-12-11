@@ -141,7 +141,7 @@ def test_con_le_regole_nuove_la_partita_usa_solo_la_forma_piu_forte() -> None:
             assert f.carta.id in B.RISVEGLIO_FORMA
     assert s.forme[0]["son-goku"].carta.id == "son-goku--ultra-istinto"
     # con le classiche la scelta resta di chi gioca
-    r = client.post("/api/basi/start", json=corpo).json()
+    r = client.post("/api/basi/start", json=corpo | {"regole": "classiche"}).json()
     assert PARTITE[r["id"]].stato.forme[0]["son-goku"].carta.id == "son-goku--super-saiyan"
 
 
@@ -222,6 +222,6 @@ def test_partite_intere_e_api_con_la_base_semplice() -> None:
         if c["id"] not in ("monkey-d-luffy", "roronoa-zoro"):
             assert (c["att"], c["dif"], c["vita"]) == B.FORMA_RUOLO[c["ruolo"]][c["costo"] - 1]
     # con le classiche i numeri restano quelli scritti
-    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4, "regole": "classiche"})
     scritte = {c.id: c for c in _mazzo("ciurma")}
     assert all(c["vita"] == scritte[c["id"]].pv for c in st.json()["stato"]["mano"])

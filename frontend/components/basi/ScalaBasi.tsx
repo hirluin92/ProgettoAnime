@@ -158,8 +158,9 @@ export default function ScalaBasi() {
           <p className="font-bold">{fmt(S.rivale, { nome: run.rivale })}</p>
           <p className="text-sm muted">
             {run.vita_rivale || run.attacco_rivale
-              ? fmt(S.forzaRivale, { v: run.vita_rivale }) +
-                (run.attacco_rivale ? fmt(S.forzaBoss, { a: run.attacco_rivale }) : "")
+              ? fmt(run.vita_rivale < 0 ? S.forzaRivaleMeno : S.forzaRivale, {
+                  v: Math.abs(run.vita_rivale),
+                }) + (run.attacco_rivale ? fmt(S.forzaBoss, { a: run.attacco_rivale }) : "")
               : S.senzaBonus}
           </p>
           <p className="text-sm">{fmt(S.vinti, { n: run.vinti })}</p>

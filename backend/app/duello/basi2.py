@@ -373,6 +373,14 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
     return c
 
 
+def potenziata(c: Carta2, b: tuple[int, int, int] | None) -> Carta2:
+    """La carta con Attacco, Difesa e Vita in più (`b`, anche in meno), senza toccare il resto.
+    La Vita non scende sotto 1, Attacco e Difesa non sotto 0."""
+    if not b or not any(b):
+        return c
+    return replace(c, att=max(0, c.att + b[0]), dif=max(0, c.dif + b[1]), pv=max(1, c.pv + b[2]))
+
+
 def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma2:
     """La forma con queste regole; col risveglio non costa energia e non aspetta i turni.
     `base`: la carta del campione com'è scritta. Con la base semplice la forma ha i suoi numeri
@@ -420,9 +428,12 @@ def nuovo(
     disegno: bool = True,
     regole: Regole = CLASSICHE,
     favoriti: list[str] | None = None,
+    bonus: list[dict[str, tuple[int, int, int]]] | None = None,
 ) -> Stato:
     """`disegno` falso: i poteri restano nell'ordine del sorteggio (registri di prima).
     `regole`: mazzi e forme si passano come sono scritti; li adatta questa funzione.
+    `bonus`: per lato, Attacco, Difesa e Vita in più di una carta (i potenziamenti della Scala):
+    si sommano dopo l'adattamento alle regole, alla carta e alla sua forma.
     `favoriti`: il ruolo favorito di ogni pista; senza, con `Regole.piste` esce dal seme (ma se
     i poteri sono dati a mano non ce n'è nessuno: serve alle prove)."""
     if len(mazzo0) != MAZZO or len(mazzo1) != MAZZO:
@@ -435,6 +446,14 @@ def nuovo(
         mazzo1 = [adatta(c, regole, c.id in forme[1]) for c in mazzo1]
         forme = [
             {k: adatta_forma(f, regole, scritte[lato].get(k)) for k, f in fs.items()}
+            for lato, fs in enumerate(forme)
+        ]
+    if bonus and any(bonus):
+        forme = forme or [{}, {}]
+        mazzo0 = [potenziata(c, bonus[0].get(c.id)) for c in mazzo0]
+        mazzo1 = [potenziata(c, bonus[1].get(c.id)) for c in mazzo1]
+        forme = [
+            {k: replace(f, carta=potenziata(f.carta, bonus[lato].get(k))) for k, f in fs.items()}
             for lato, fs in enumerate(forme)
         ]
     rng = random.Random(seed)

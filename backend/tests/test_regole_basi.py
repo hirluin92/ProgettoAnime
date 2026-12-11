@@ -224,8 +224,12 @@ def test_api_partita_libera_con_le_regole_nuove() -> None:
         assert out.status_code == 200, out.text
         st = out.json()["stato"]
     assert st["turno"] <= 9
-    # senza dirlo, le regole sono le classiche; un nome inventato è rifiutato
+    # senza dirlo, le regole sono quelle del gioco (milestone 94: le nuove)
     st = client.post("/api/basi/start", json={"mazzo": "saiyan", "seed": 4}).json()["stato"]
+    assert st["regole"] == "nuove" and st["turni_max"] == 9 and st["energia"] == 2
+    # le classiche restano, se si chiedono; un nome inventato è rifiutato
+    corpo = {"mazzo": "saiyan", "seed": 4, "regole": "classiche"}
+    st = client.post("/api/basi/start", json=corpo).json()["stato"]
     assert st["regole"] == "classiche" and st["turni_max"] == 12 and st["energia"] == 3
     assert not st["mossa_una"] and st["riserva"] is None
     assert (
@@ -246,8 +250,11 @@ def test_stanza_fra_amici_con_le_regole_nuove_le_sceglie_chi_ospita() -> None:
         for p in (host, ospite):
             await mgr.connect(room, p, _Sock())
         await mgr.handle(room, host.id, BasiProva(attivo=True))
-        await mgr.handle(room, ospite.id, BasiRegole(regole="nuove"))  # solo chi ospita
-        assert room.regole_basi == "classiche"
+        assert room.regole_basi == "nuove"  # milestone 94: le regole del gioco, già scelte
+        await mgr.handle(room, ospite.id, BasiRegole(regole="classiche"))  # solo chi ospita
+        assert room.regole_basi == "nuove"
+        await mgr.handle(room, host.id, BasiRegole(regole="classiche"))
+        assert room.view().regole_basi == "classiche"
         await mgr.handle(room, host.id, BasiRegole(regole="nuove"))
         assert room.view().regole_basi == "nuove"
         await mgr.handle(room, host.id, Start())
@@ -256,3 +263,29 @@ def test_stanza_fra_amici_con_le_regole_nuove_le_sceglie_chi_ospita() -> None:
         assert sb.messaggio(host.id, {}, 0.0)["vista"].turni_max == 9
 
     asyncio.run(go())
+
+
+def test_classificata_e_schermate_dei_mazzi_con_le_regole_del_gioco(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Milestone 94: la Classificata parte con le regole del gioco e, fuori dalla partita, le
+    carte si vedono come si giocano (Tanjiro è un asso da 5, non una carta da 3)."""
+    from app.db.session import configure
+
+    configure(f"sqlite:///{tmp_path / 'm94.db'}")
+    pid = client.post("/api/profile", json={"name": "Novantaquattro"}).json()["id"]
+    r = client.post(
+        "/api/account/registra",
+        json={"profile_id": pid, "username": "novantaquattro", "password": "password1"},
+    )
+    assert r.status_code == 200, r.text
+    miei = client.post(f"/api/basi/miei/{pid}/regalo", json={"mazzo": "cacciatori"}).json()
+    carte = {c["id"]: c for c in miei["carte"]}
+    tanjiro, nezuko = carte["tanjiro-kamado"], carte["nezuko-kamado"]
+    assert (tanjiro["costo"], tanjiro["att"], tanjiro["vita"]) == (5, 5, 11)
+    assert tanjiro["passiva"]  # il campione tiene la sua passiva
+    assert (nezuko["costo"], nezuko["vita"]) == (3, 6) and tanjiro["vita"] > nezuko["vita"]
+    # le stesse carte nei mazzi pronti
+    pronti = {m["id"]: m for m in client.get("/api/basi/mazzi").json()}
+    assert {c["id"]: c for c in pronti["cacciatori"]["carte"]}["tanjiro-kamado"] == tanjiro
+    st = client.post(f"/api/ranked/{pid}/start", json={"indice": 0}).json()["partita"]["stato"]
+    assert st["regole"] == "nuove" and st["turni_max"] == 9 and len(st["trappole"]) == 4
+    assert all(c["favorito"] for c in st["corsie"])

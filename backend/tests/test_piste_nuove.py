@@ -171,7 +171,7 @@ def test_l_api_dice_regola_e_ruolo_favorito_di_ogni_pista() -> None:
     corsie = st.json()["stato"]["corsie"]
     assert all(c["potere"] in B.PISTE and c["testo_potere"] == B.PISTE[c["potere"]] for c in corsie)
     assert all(c["favorito"] in CINQUE for c in corsie)
-    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4})
+    st = client.post("/api/basi/start", json={"mazzo": "ciurma", "seed": 4, "regole": "classiche"})
     corsie = st.json()["stato"]["corsie"]
     assert all(c["potere"] in B.POTERI and c["favorito"] is None for c in corsie)
 
