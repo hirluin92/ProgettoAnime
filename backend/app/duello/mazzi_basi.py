@@ -37,6 +37,29 @@ MAZZI_PRONTI_BASI: dict[str, tuple[str, list[str]]] = {
 }  # fmt: skip
 ORDINE_MAZZI_BASI = ("ciurma", "shinobi", "saiyan", "cacciatori")
 
+# Milestone 99, regole di prova a ranghi: i mazzi pronti con la stessa ricetta (2 campioni, 2
+# forti, 5 medie, 5 scarse; i Saiyan hanno solo 4 medie in catalogo e una scarsa in più). Dove un
+# mazzo qui non c'è vale quello di sopra. Misurati su 480 partite: ogni mazzo fra 47 e 55 su 100.
+MAZZI_PRONTI_RANGHI: dict[str, list[str]] = {
+    "ciurma": ["monkey-d-luffy", "roronoa-zoro", "kaido", "dracule-mihawk", "sanji",
+               "portgas-d-ace", "sabo", "marshall-d-teach", "charlotte-katakuri", "brook",
+               "jinbe", "tony-tony-chopper", "nico-robin", "franky"],
+    "saiyan": ["son-goku", "vegeta", "majin-bu", "whis", "piccolo", "son-gohan", "trunks",
+               "cell", "crilin", "tenshinhan", "yamcha", "goten", "bulma", "numero-18"],
+    "cacciatori": ["tanjiro-kamado", "zenitsu-agatsuma", "kokushibo", "muzan-kibutsuji",
+                   "gyomei-himejima", "muichiro-tokito", "giyu-tomioka", "kyojuro-rengoku",
+                   "sanemi-shinazugawa", "obanai-iguro", "nezuko-kamado", "tengen-uzui",
+                   "mitsuri-kanroji", "inosuke-hashibira"],
+}  # fmt: skip
+
+
+def mazzo_pronto(nome: str, ranghi: bool = False) -> list[str]:
+    """Le carte di un mazzo pronto; `ranghi`: quelle delle regole di prova a ranghi."""
+    if ranghi and nome in MAZZI_PRONTI_RANGHI:
+        return list(MAZZI_PRONTI_RANGHI[nome])
+    return list(MAZZI_PRONTI_BASI[nome][1])
+
+
 # Campioni con trasformazione: due per mazzo (decisione del 2026-12-07).
 CAMPIONI_BASI = {
     "ciurma": ("monkey-d-luffy", "roronoa-zoro"),

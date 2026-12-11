@@ -6,7 +6,7 @@ import random
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -14,10 +14,18 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from app import basi_registro
+from app.album import rarita
+from app.data_loader import load_characters
 from app.duello import basi2 as B
 from app.duello import registro_basi as REG
 from app.duello.ai_basi2 import piano_cpu, piano_pensato
-from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
+from app.duello.mazzi_basi import (
+    MAZZI_PRONTI_BASI,
+    MAZZI_PRONTI_RANGHI,
+    ORDINE_MAZZI_BASI,
+    mazzo_pronto,
+)
+from app.duello.ranghi_basi import indole_di, rango_di
 from app.duello.schede_basi2 import FORME2, carta2_da_catalogo, forme2
 from app.duello_api import _tutte
 from app.engine.models import Model
@@ -55,6 +63,10 @@ class CartaBasiView(Model):
     # la passiva cambia i colpi che dà ("att") o quelli che riceve ("dif") in un modo che i numeri
     # non dicono: la plancia mette un segno accanto al numero (milestone 87)
     segno_passiva: Literal["att", "dif"] | None = None
+    # milestone 99: il rango della carta (scarsa, media, forte, campione) e la sua indole
+    # (aggressiva, guardinga, coriacea); contano solo con le regole a ranghi
+    rango: str = ""
+    indole: str = ""
 
 
 class FormaView(Model):
@@ -207,6 +219,8 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
         rating=cat[0].rating if cat else 0,
         forma=c.forma,
         segno_passiva=_PASSIVE_SUI_COLPI.get(c.passiva.tipo),  # type: ignore[arg-type]
+        rango=c.rango,
+        indole=c.indole,
     )
 
 
@@ -447,22 +461,48 @@ def anteprima_basi(s: B.Stato, lato: int, piano: B.Piano) -> AnteprimaView:
 
 # ---------- mazzi ----------
 def carte_di(ids: list[str]) -> list[B.Carta2]:
+    """Le carte del Duello a basi con questi id, ognuna col suo rango (dalla rarità), il voto e
+    l'indole (dai segni del personaggio): servono alle regole a ranghi, le altre non li usano."""
     tutte = _tutte()
-    return [
-        carta2_da_catalogo(
+    personaggi = load_characters()
+    out = []
+    for i in ids:
+        c = carta2_da_catalogo(
             i, tutte[i][0].nome, tutte[i][0].costo, tutte[i][0].mossa, tutte[i][0].passiva
         )  # fmt: skip
-        for i in ids
-    ]
+        if (p := personaggi.get(i)) is not None:
+            c = replace(c, rango=rango_di(rarita(p.rating), bool(forme2(c))), voto=p.rating,
+                        indole=indole_di(p.tags))  # fmt: skip
+        out.append(c)
+    return out
 
 
-def mazzi_pronti() -> list[MazzoBasiView]:
-    """I mazzi pronti, con le carte come si giocano con le regole del gioco."""
+def mazzo_per_regole(ids: list[str], regole: str) -> list[str]:
+    """Le carte con cui si gioca davvero questo mazzo. Con le regole a ranghi un mazzo pronto
+    ancora com'era si gioca nella sua versione a ranghi (stessa serie, stessa ricetta di ranghi
+    degli altri): altrimenti chi lo ha avuto in regalo partirebbe con meno carte forti."""
+    if B.REGOLE[regole].ranghi:
+        for k, (_, v) in MAZZI_PRONTI_BASI.items():
+            if v == ids:
+                return mazzo_pronto(k, True)
+    return ids
+
+
+def mazzo_pronto_di(ids: list[str]) -> str:
+    """Il mazzo pronto che ha proprio queste carte (in una delle sue versioni), o ""."""
+    return next(
+        (k for k, (_, v) in MAZZI_PRONTI_BASI.items() if ids in (v, MAZZI_PRONTI_RANGHI.get(k))),
+        "",
+    )
+
+
+def mazzi_pronti(regole: str = REGOLE_DEL_GIOCO) -> list[MazzoBasiView]:
+    """I mazzi pronti, con le carte come si giocano con queste regole (quelle del gioco)."""
     out = []
     for k in ORDINE_MAZZI_BASI:
-        carte = carte_di(MAZZI_PRONTI_BASI[k][1])
-        out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0],
-                                 carte=[vista_carta_basi(carta_del_gioco(c)) for c in carte],
+        carte = carte_di(mazzo_pronto(k, B.REGOLE[regole].ranghi))
+        viste = [vista_carta_basi(carta_del_gioco(c, regole)) for c in carte]
+        out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0], carte=viste,
                                  campioni=campioni_di(carte)))  # fmt: skip
     return out
 
@@ -577,8 +617,10 @@ class TurnoBasiOut(Model):
 
 
 @router.get("/mazzi")
-def get_mazzi() -> list[MazzoBasiView]:
-    return mazzi_pronti()
+def get_mazzi(regole: str = REGOLE_DEL_GIOCO) -> list[MazzoBasiView]:
+    if regole not in B.REGOLE:
+        raise HTTPException(422, "regole sconosciute")
+    return mazzi_pronti(regole)
 
 
 @router.post("/start")
@@ -591,18 +633,17 @@ def start(body: StartBasiIn) -> BasiState:
             raise HTTPException(422, "serve il profilo")
         from app.mazzi_basi_api import mazzo_basi_di
 
-        _, mio = mazzo_basi_di(body.profile_id, body.indice)
+        _, mio = mazzo_basi_di(body.profile_id, body.indice, body.regole)
         # un mazzo pronto ancora com'era: la CPU ne sceglie un altro
-        ids = [c.id for c in mio]
-        scelta = next((k for k, (_, v) in MAZZI_PRONTI_BASI.items() if v == ids), "")
+        scelta = mazzo_pronto_di([c.id for c in mio])
     elif body.mazzo in MAZZI_PRONTI_BASI:
-        mio = carte_di(MAZZI_PRONTI_BASI[body.mazzo][1])
+        mio = carte_di(mazzo_pronto(body.mazzo, B.REGOLE[body.regole].ranghi))
         scelta = body.mazzo
     else:
         raise HTTPException(422, "mazzo sconosciuto")
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
-    suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
+    suo = carte_di(mazzo_pronto(cpu, B.REGOLE[body.regole].ranghi))
     p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng,
                      regole=body.regole)  # fmt: skip
     return stato_di(p, MAZZI_PRONTI_BASI[cpu][0])

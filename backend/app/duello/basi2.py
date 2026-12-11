@@ -27,6 +27,7 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from app.duello.ranghi_basi import con_indole, costo_di
 from app.duello.ruoli_basi import CINQUE, ruolo_di
 
 CORSIE = 3
@@ -135,6 +136,16 @@ class Regole:
     # differenza (il «rimbalzo» dei giochi di carte coi mostri in difesa). Approvato dall'utente:
     # è ciò che dà valore ai difensori (senza, un mazzo stava meglio senza di loro)
     rimbalzo: bool = False
+    # milestone 99, «ranghi»: il costo e i numeri di una carta vengono dal suo rango (scarsa,
+    # media, forte, campione) e non dal costo scritto; l'indole del personaggio li sposta di poco
+    ranghi: bool = False
+    # milestone 99: l'energia che arriva a ogni turno, scritta turno per turno (vuota: la regola
+    # di `crescendo`). Oltre l'ultimo turno scritto vale l'ultimo numero
+    energia: tuple[int, ...] = ()
+    # milestone 99: anche i danni delle mosse passano dallo scudo del turno, come i colpi: lo
+    # consumano e fa male solo ciò che lo supera. Prima lo saltavano, e con la Vita bassa delle
+    # posizioni una mossa abbatteva una carta da sola, campioni compresi
+    mosse_sullo_scudo: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -144,10 +155,22 @@ NUOVE = Regole(
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
     base_semplice=True, piste=True, asso=5, trappole=True, parata_piena=True, ritirata_meta=True,
 )  # fmt: skip
-# regole di prova (milestone 98): le nuove, con le posizioni e senza il tetto agli ordini
-# Vita e danni delle mosse più bassi: con lo scudo i colpi fanno meno danni
+# regole di prova (milestone 98): le nuove, con le posizioni e senza il tetto agli ordini.
+# Milestone 99: carte a ranghi (costo e numeri dal rango), energia più lenta scritta turno per
+# turno (41 in 9 turni invece di 53: un campione da 6 arriva verso il sesto turno), mosse che
+# passano dallo scudo coi loro danni interi, assedio dal sesto turno (le partite durano 8 turni e
+# 64 su 100 finiscono con due basi abbattute)
 POSIZIONI = replace(
-    NUOVE, nome="posizioni", posizioni=True, ordini_liberi=True, rimbalzo=True, mosse_pct=35
+    NUOVE,
+    nome="posizioni",
+    posizioni=True,
+    ordini_liberi=True,
+    rimbalzo=True,
+    ranghi=True,
+    energia=(2, 3, 4, 4, 5, 5, 6, 6, 6),
+    mosse_sullo_scudo=True,
+    mosse_pct=100,
+    assedio_dal=6,
 )
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE, POSIZIONI)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -178,6 +201,11 @@ class Carta2:
     passiva: Abilita = NESSUNA
     attiva: Abilita = NESSUNA
     forma: str | None = None  # nome della forma, se è una trasformazione
+    # milestone 99, regole a ranghi (`ranghi_basi`): il rango della carta (scarsa, media, forte,
+    # campione), il voto del personaggio e la sua indole. Vuoti: la carta non viene dal catalogo
+    rango: str = ""
+    indole: str = ""
+    voto: int = 0
 
 
 @dataclass(frozen=True)
@@ -262,6 +290,8 @@ class Istanza:
     contrattacco: bool = False
     schiva: bool = False
     riflessi_usati: bool = False
+    # regola «mosse sullo scudo»: quanto scudo le hanno già consumato le mosse di questo turno
+    scudo_perso: int = 0
 
 
 @dataclass
@@ -320,7 +350,10 @@ def altro(lato: int) -> int:
 
 def entrata_energia(turno: int, regole: Regole = CLASSICHE) -> int:
     """L'energia che arriva a inizio turno. Classiche: 3 al primo, poi +2. A crescendo: 2 al
-    primo, poi una in più a ogni turno, fino a `ENERGIA_TETTO`."""
+    primo, poi una in più a ogni turno, fino a `ENERGIA_TETTO`. Se le regole la scrivono turno
+    per turno (`Regole.energia`) vale quella."""
+    if regole.energia:
+        return regole.energia[min(turno, len(regole.energia)) - 1]
     if regole.crescendo:
         return min(turno + 1, ENERGIA_TETTO)
     return ENERGIA_INIZIALE if turno == 1 else ENERGIA_PER_TURNO
@@ -363,23 +396,27 @@ RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
 # fa da scudo al posto suo. Il difensore in difesa regge molto più di quanto colpisce,
 # l'equilibrato regge quanto colpisce, attaccante e veloce quando si fermano sono fragili. Con lo
 # scudo i danni sono pochi: la Vita è più bassa di quella di `FORMA_RUOLO`.
+# Milestone 99, ranghi: le righe sono i gradini di costo dei ranghi (1 e 2 le scarse, 3 le medie,
+# 4 le forti, 6 i campioni senza numeri propri; il 5 resta per le carte senza rango). Rimisurate
+# coi mazzi veri, un ruolo contro l'altro: stanno fra 40 e 58 su 100, il mazzo misto è il migliore.
 FORMA_RUOLO_POS: dict[str, tuple[tuple[int, int, int], ...]] = {
-    "attaccante": ((2, 0, 1), (3, 1, 2), (4, 1, 2), (5, 2, 3), (6, 2, 4), (7, 3, 5)),
+    "attaccante": ((2, 0, 1), (3, 0, 2), (4, 1, 2), (5, 1, 2), (6, 2, 3), (7, 2, 4)),
     "lottatore": ((1, 1, 2), (2, 2, 3), (3, 3, 4), (4, 4, 5), (5, 5, 6), (6, 6, 8)),
-    "tank": ((1, 3, 1), (2, 5, 2), (3, 7, 3), (4, 8, 4), (5, 9, 5), (6, 10, 6)),
-    "veloce": ((1, 0, 1), (2, 1, 2), (3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6)),
-    "supporto": ((1, 2, 2), (1, 3, 4), (2, 4, 4), (3, 5, 6), (4, 6, 7), (5, 7, 8)),
+    "tank": ((1, 3, 1), (2, 4, 2), (3, 6, 3), (4, 7, 4), (5, 9, 5), (6, 10, 6)),
+    "veloce": ((1, 0, 2), (2, 1, 3), (3, 1, 4), (4, 2, 5), (5, 2, 6), (6, 3, 7)),
+    "supporto": ((1, 2, 2), (2, 3, 3), (3, 4, 4), (3, 5, 6), (4, 6, 7), (5, 7, 9)),
 }
-# i campioni risvegliati con le posizioni: stesso Attacco, Difesa scritta sul personaggio
+# i campioni risvegliati con le posizioni, uno per uno: due o tre punti d'Attacco sopra il
+# campione di prima (`CAMPIONE_POS`), Difesa scritta sul personaggio
 RISVEGLIO_FORMA_POS: dict[str, tuple[int, int, int]] = {
-    "son-goku--ultra-istinto": (10, 9, 8),
-    "vegeta--ultra-ego": (10, 5, 6),
-    "roronoa-zoro--re-degli-inferi": (9, 6, 5),
-    "sasuke-uchiha--rinnegan": (9, 6, 7),
-    "monkey-d-luffy--gear-5": (8, 6, 8),
-    "naruto-uzumaki--modalita-kurama": (8, 7, 6),
+    "son-goku--ultra-istinto": (9, 8, 8),
+    "vegeta--ultra-ego": (9, 5, 6),
+    "roronoa-zoro--re-degli-inferi": (8, 6, 5),
+    "sasuke-uchiha--rinnegan": (8, 6, 6),
+    "monkey-d-luffy--gear-5": (8, 6, 9),
+    "naruto-uzumaki--modalita-kurama": (8, 7, 7),
     "zenitsu-agatsuma--dio-del-tuono": (7, 3, 7),
-    "tanjiro-kamado--segno": (6, 5, 8),
+    "tanjiro-kamado--segno": (7, 5, 8),
 }
 RISVEGLIO_RUOLO_POS: dict[str, tuple[int, int, int]] = {
     "attaccante": (8, 3, 6),
@@ -392,15 +429,35 @@ RISVEGLIO_RUOLO_POS: dict[str, tuple[int, int, int]] = {
 PASSIVA_RUOLO: dict[str, Abilita] = {"veloce": Abilita("fulmineo")}
 
 
-def semplice(c: Carta2, posizioni: bool = False) -> Carta2:
+# Regole a ranghi (milestone 99): i campioni prima del Risveglio, uno per uno. Stesso rango e
+# stesso costo, numeri diversi secondo il personaggio; chi ha una passiva che pesa di più (Tanjiro
+# ignora gli scudi) ha meno Attacco.
+CAMPIONE_POS: dict[str, tuple[int, int, int]] = {
+    "son-goku": (6, 6, 7),
+    "vegeta": (7, 3, 5),
+    "monkey-d-luffy": (6, 5, 8),
+    "roronoa-zoro": (7, 3, 5),
+    "naruto-uzumaki": (6, 6, 7),
+    "sasuke-uchiha": (7, 3, 5),
+    "tanjiro-kamado": (5, 4, 6),
+    "zenitsu-agatsuma": (5, 3, 6),
+}
+
+
+def semplice(c: Carta2, posizioni: bool = False, ranghi: bool = False) -> Carta2:
     """La carta con la base semplice: ruolo dall'anime, numeri del ruolo, nessuna passiva (solo
     il veloce ha la regola del suo ruolo). La mossa resta la sua. `posizioni`: i numeri sono
-    quelli di `FORMA_RUOLO_POS`."""
+    quelli di `FORMA_RUOLO_POS`. `ranghi`: il costo è quello del rango della carta e l'indole
+    del personaggio sposta di poco i numeri (una carta senza rango resta col suo costo)."""
     ruolo = ruolo_di(c.id, c.ruolo)
     tabella = FORMA_RUOLO_POS if posizioni else FORMA_RUOLO
-    att, dif, pv = tabella[ruolo][max(1, min(6, c.costo)) - 1]
+    costo = (costo_di(c.rango, c.voto) if ranghi else 0) or c.costo
+    numeri = tabella[ruolo][max(1, min(6, costo)) - 1]
+    if ranghi:  # un campione ha i suoi numeri, scritti a mano: sono già la sua indole
+        numeri = CAMPIONE_POS.get(c.id) or con_indole(numeri, c.indole)
+    att, dif, pv = numeri
     passiva = PASSIVA_RUOLO.get(ruolo, NESSUNA)
-    return replace(c, ruolo=ruolo, att=att, dif=dif, pv=pv, passiva=passiva)
+    return replace(c, ruolo=ruolo, costo=costo, att=att, dif=dif, pv=pv, passiva=passiva)
 
 
 def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
@@ -412,7 +469,7 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
     if regole.base_semplice and c.forma is None:
         if campione:
             c = replace(c, costo=max(c.costo, regole.asso))
-        s = semplice(c, regole.posizioni)
+        s = semplice(c, regole.posizioni, regole.ranghi)
         c = replace(s, passiva=c.passiva) if campione else s
     elif regole.vita_pct != 100:
         if regole.base_semplice:
@@ -449,6 +506,8 @@ def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma
         else:
             att, dif, pv = RISVEGLIO_FORMA.get(f.carta.id) or RISVEGLIO_RUOLO[ruolo]
         carta = replace(carta, ruolo=ruolo, att=att, dif=dif, pv=pv)
+        if regole.ranghi:  # la forma resta del rango del suo campione
+            carta = replace(carta, rango=base.rango, voto=base.voto)
     f = replace(f, carta=carta)
     return replace(f, supplemento=0, attesa=0) if regole.risveglio else f
 
@@ -848,6 +907,18 @@ def _ferisci(s: Stato, b: Istanza, n: int, ev: list[dict[str, Any]], fonte: str)
     return n
 
 
+def _danno_mossa(s: Stato, b: Istanza, n: int, ev: list[dict[str, Any]]) -> int:
+    """Il danno di una mossa su b; restituisce i danni fatti. Con `mosse_sullo_scudo` consuma
+    prima lo scudo del turno, come un colpo: i colpi che arrivano dopo trovano lo scudo ridotto."""
+    if s.regole.mosse_sullo_scudo and in_campo(s, b) and n > 0:
+        para = min(n, max(0, scudo(s, b) - b.scudo_perso))
+        if para:
+            b.scudo_perso += para
+            ev.append({"t": "scudo", "uid": b.uid, "n": para, "passa": n - para})
+        n -= para
+    return _ferisci(s, b, n, ev, "abilita")
+
+
 def _scatta(
     s: Stato, lato: int, corsia: int, tipo: str, ev: list[dict[str, Any]], uid: int | None = None
 ) -> bool:
@@ -920,12 +991,12 @@ def _abilita(s: Stato, i: Istanza, o: Ordine, ev: list[dict[str, Any]]) -> None:
     if a.k:
         _ferisci(s, i, a.k, ev, "abilita")
     if t in ("colpo", "cecchino") and b is not None:
-        _ferisci(s, b, n, ev, "abilita")
+        _danno_mossa(s, b, n, ev)
     elif t == "stordisci" and b is not None:
         b.stordita = True
-        _ferisci(s, b, n, ev, "abilita")
+        _danno_mossa(s, b, n, ev)
     elif t == "assorbi" and b is not None:
-        _cura(i, _ferisci(s, b, n, ev, "abilita"), ev)
+        _cura(i, _danno_mossa(s, b, n, ev), ev)
     elif t == "esegui" and b is not None:
         if b.vita <= n:
             ev.append({"t": "esegue", "uid": b.uid})
@@ -934,11 +1005,11 @@ def _abilita(s: Stato, i: Istanza, o: Ordine, ev: list[dict[str, Any]]) -> None:
         if b is not None and (b.lato == i.lato or b.corsia != i.corsia):
             b = None  # il bersaglio vale solo se è un nemico della stessa corsia
         if b := (b or next(iter(_forti(nemici(s, i))), None)):
-            _ferisci(s, b, n, ev, "abilita")
+            _danno_mossa(s, b, n, ev)
         i.vita = 0
     elif t == "raffica":
         for e in nemici(s, i):
-            _ferisci(s, e, n, ev, "abilita")
+            _danno_mossa(s, e, n, ev)
     elif t == "cura" and b is not None:
         _cura(b, n, ev)
     elif t == "cura_tutti":
@@ -988,6 +1059,7 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         i.att_extra = i.dif_extra = 0
         i.stordita = i.provoca = i.calma = i.contrattacco = i.schiva = False
         i.riflessi_usati = False
+        i.scudo_perso = 0
     primo = iniziativa(s)
     ordine_lati = (primo, altro(primo))
 
@@ -1101,7 +1173,12 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
     posizioni = s.regole.posizioni
     # posizioni: lo scudo di ogni carta in questo turno, e quanto ne resta colpo dopo colpo
     scudi0 = {i.uid: scudo(s, i) for i in carte_in_campo(s)} if posizioni else {}
-    scudi = dict(scudi0)
+    # (le mosse del turno possono averne già consumato una parte)
+    scudi = (
+        {c.uid: max(0, scudi0[c.uid] - c.scudo_perso) for c in carte_in_campo(s)}
+        if posizioni
+        else {}
+    )
     attaccanti = [
         i
         for i in carte_in_campo(s)

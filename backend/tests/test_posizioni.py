@@ -11,7 +11,8 @@ from app.basi_api import carte_di, forme_forti
 from app.duello import ai_basi2 as AI
 from app.duello import basi2 as B
 from app.duello import registro_basi as REG
-from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+from app.duello.mazzi_basi import mazzo_pronto
+from app.duello.ranghi_basi import con_indole
 from app.main import app
 
 client = TestClient(app)
@@ -65,7 +66,7 @@ def test_i_colpi_del_turno_si_sommano_contro_lo_scudo() -> None:
     # l'esempio dell'utente: Attacco 7 in attacco, prende 5 (niente) e poi altri 5: 5 + 5 − 7 = 3
     s = partita(
         [carta("forte", "attaccante", 6)],
-        [carta("a", "attaccante", 4), carta("b", "attaccante", 4)],
+        [carta("a", "lottatore", 5), carta("b", "lottatore", 5)],
     )
     mio = B.Piano((B.Schiera("forte", 0, 0),))
     suo = B.Piano((B.Schiera("a", 0, 0), B.Schiera("b", 0, 1)))
@@ -95,29 +96,31 @@ def test_pari_forza_nessun_danno_e_niente_almeno_uno() -> None:
 
 
 def test_in_difesa_lo_scudo_e_la_difesa_e_non_si_colpisce() -> None:
-    s = partita([carta("muro", "tank", 4)], [carta("a", "attaccante", 6)])
+    s = partita([carta("muro", "tank", 4)], [carta("a", "attaccante", 5)])
     mio = B.Piano((B.Schiera("muro", 0, 0, difesa=True),))
     ev = B.gioca_turno(s, mio, B.Piano((B.Schiera("a", 0, 0),)))
     muro, a = in_campo(s, "muro"), in_campo(s, "a")
     assert muro.guardia and not a.guardia
-    assert (B.attacco(s, muro), B.difesa(s, muro), B.scudo(s, muro)) == (4, 8, 8)
+    assert (B.attacco(s, muro), B.difesa(s, muro), B.scudo(s, muro)) == (4, 7, 7)
     assert next(e for e in ev if e["t"] == "schiera" and e["uid"] == muro.uid)["guardia"] is True
     colpi = [e for e in ev if e["t"] == "colpo"]
-    # colpisce solo l'attaccante: 7 contro scudo 8, nessun danno (e il colpo le rimbalza
-    # addosso: 8 − 7 = 1); il muro non colpisce
+    # colpisce solo l'attaccante: 6 contro scudo 7, nessun danno (e il colpo le rimbalza
+    # addosso: 7 − 6 = 1); il muro non colpisce
     assert [(e["uid"], e["att"], e["dif"], e["n"], e["guardia"]) for e in colpi] == [
-        (a.uid, 7, 8, 0, True)
+        (a.uid, 6, 7, 0, True)
     ]
     assert muro.vita == muro.vita_max and a.vita == a.vita_max - 1
     # la posizione resta al turno dopo, senza ordini
+    pronti(s)
     ev = B.gioca_turno(s, FERMO, FERMO)
     assert muro.guardia and [e["uid"] for e in ev if e["t"] == "colpo"] == [a.uid]
     # con l'ordine torna in attacco e colpisce: il suo scudo è di nuovo l'Attacco
+    pronti(s)
     ev = B.gioca_turno(s, B.Piano(ordini=(B.Ordine("attacca", muro.uid),)), FERMO)
     assert not muro.guardia
     assert {"t": "posizione", "uid": muro.uid, "guardia": False} in ev
     assert {e["uid"] for e in ev if e["t"] == "colpo"} == {a.uid, muro.uid}
-    assert muro.vita == muro.vita_max - (7 - 4)
+    assert muro.vita == muro.vita_max - (6 - 4)
     # e di nuovo in difesa, da sola
     pronti(s)
     ev = B.gioca_turno(s, B.Piano(ordini=(B.Ordine("difendi", muro.uid),)), FERMO)
@@ -130,15 +133,15 @@ def test_chi_cade_in_difesa_ferma_il_colpo() -> None:
         mio = B.Piano((B.Schiera("piccola", 0, 0, difesa=difesa),))
         return s, B.gioca_turno(s, mio, B.Piano((B.Schiera("a", 0, 0),)))
 
-    # in difesa: scudo 1, Vita 2, colpo da 7: cade, e i 4 di avanzo non arrivano alla base
+    # in difesa: scudo 1, Vita 3, colpo da 7: cade, e i 3 di avanzo non arrivano alla base
     s, ev = scontro(True)
     assert any(e["t"] == "cade" for e in ev) and not any(e["t"] == "sfonda" for e in ev)
-    assert next(e for e in ev if e["t"] == "argine")["n"] == 7 - 1 - 2
+    assert next(e for e in ev if e["t"] == "argine")["n"] == 7 - 1 - 3
     assert s.lati[0].basi[0].vita == B.VITA_BASE
     # in attacco: scudo 2, cade lo stesso e l'avanzo sfonda sulla base
     s, ev = scontro(False)
-    assert next(e for e in ev if e["t"] == "sfonda")["n"] == 7 - 2 - 2
-    assert s.lati[0].basi[0].vita == B.VITA_BASE - 3
+    assert next(e for e in ev if e["t"] == "sfonda")["n"] == 7 - 2 - 3
+    assert s.lati[0].basi[0].vita == B.VITA_BASE - 2
 
 
 def test_chi_e_in_difesa_copre_un_alleato() -> None:
@@ -153,7 +156,7 @@ def test_chi_e_in_difesa_copre_un_alleato() -> None:
     ev = B.gioca_turno(s, B.Piano(ordini=(B.Ordine("difendi", muro.uid, amico.uid),)), FERMO)
     assert muro.guardia and {"t": "difende", "uid": muro.uid, "per": amico.uid} in ev
     colpo = next(e for e in ev if e["t"] == "colpo" and e["uid"] == a.uid)
-    assert (colpo["bersaglio"], colpo["dif"], colpo["n"]) == (muro.uid, 8, 0)
+    assert (colpo["bersaglio"], colpo["dif"], colpo["n"]) == (muro.uid, 7, 0)
     assert amico.vita == amico.vita_max
 
 
@@ -189,19 +192,20 @@ def test_i_numeri_danno_valore_ai_difensori() -> None:
         # attaccante e veloce in difesa sono fragili; l'attaccante colpisce più di tutti
         assert dif["attaccante"] < att["attaccante"] and dif["veloce"] < att["veloce"]
         assert att["attaccante"] == max(att.values())
-    # i campioni risvegliati restano diversi uno dall'altro
+    # i campioni risvegliati restano diversi uno dall'altro, e colpiscono più di prima
     R = B.RISVEGLIO_FORMA_POS
     assert set(R) == set(B.RISVEGLIO_FORMA) and len(set(R.values())) == len(R)
-    assert all(R[k][0] == B.RISVEGLIO_FORMA[k][0] for k in R)  # stesso Attacco
+    assert all(R[k][0] > B.CAMPIONE_POS[k.split("--")[0]][0] for k in R)
     (gaara, luffy) = carte_di(["gaara", "monkey-d-luffy"])
-    g = B.adatta(gaara, P)
-    assert (g.ruolo, g.att, g.dif, g.pv) == ("tank", *F["tank"][gaara.costo - 1])
+    g = B.adatta(gaara, P)  # una media (costo 3) guardinga: più Difesa, un po' meno Vita
+    assert (g.ruolo, g.costo, g.indole) == ("tank", 3, "guardinga")
+    assert (g.att, g.dif, g.pv) == con_indole(F["tank"][2], "guardinga") == (3, 8, 2)
     forma = B.adatta_forma(forme_forti([luffy])[luffy.id], P, luffy).carta
     assert (forma.att, forma.dif, forma.pv) == R["monkey-d-luffy--gear-5"]
 
 
 def _mazzo(k: str) -> list[B.Carta2]:
-    return carte_di(list(MAZZI_PRONTI_BASI[k][1]))
+    return carte_di(mazzo_pronto(k, True))
 
 
 def test_partite_intere_cpu_usa_la_difesa_e_il_registro_le_rigioca() -> None:
@@ -240,9 +244,10 @@ def test_api_partita_di_prova_con_le_posizioni() -> None:
     # per lo schermo sono le regole del gioco, con le posizioni in più
     assert (v["regole"], v["posizioni"], v["ordini_max"]) == ("nuove", True, 9)
     carta_mia = min(v["mano"], key=lambda c: c["costo"])
-    assert (carta_mia["att"], carta_mia["dif"], carta_mia["vita"]) == B.FORMA_RUOLO_POS[
-        carta_mia["ruolo"]
-    ][carta_mia["costo"] - 1]
+    assert carta_mia["rango"] in ("scarsa", "media") and carta_mia["costo"] <= 3
+    assert (carta_mia["att"], carta_mia["dif"], carta_mia["vita"]) == con_indole(
+        B.FORMA_RUOLO_POS[carta_mia["ruolo"]][carta_mia["costo"] - 1], carta_mia["indole"]
+    )
     piano = {"schiera": [{"carta": carta_mia["id"], "corsia": 1, "posto": 1, "difesa": True}]}
     t = client.post(f"/api/basi/{d['id']}/turno", json=piano)
     assert t.status_code == 200, t.text
@@ -263,17 +268,17 @@ def test_il_colpo_che_non_supera_un_muro_rimbalza() -> None:
     from dataclasses import replace
 
     def scontro(regole: B.Regole) -> tuple[B.Istanza, list[dict[str, object]]]:
-        s = partita([carta("muro", "tank", 4)], [carta("a", "attaccante", 6)], regole)
+        s = partita([carta("muro", "tank", 4)], [carta("a", "attaccante", 5)], regole)
         mio = B.Piano((B.Schiera("muro", 0, 0, difesa=True),))
         ev = B.gioca_turno(s, mio, B.Piano((B.Schiera("a", 0, 0),)))
         return in_campo(s, "a"), ev
 
     a, ev = scontro(P)
-    assert a.vita == a.vita_max - (8 - 7)  # Difesa 8 contro Attacco 7
+    assert a.vita == a.vita_max - (7 - 6)  # Difesa 7 contro Attacco 6
     danno = next(e for e in ev if e["t"] == "danno")
     assert (danno["uid"], danno["n"], danno["fonte"]) == (a.uid, 1, "rimbalzo")
     colpo = next(e for e in ev if e["t"] == "colpo")
-    assert (colpo["n"], colpo["att"], colpo["dif"], colpo["guardia"]) == (0, 7, 8, True)
+    assert (colpo["n"], colpo["att"], colpo["dif"], colpo["guardia"]) == (0, 6, 7, True)
     # senza la regola il colpo si ferma e basta
     a, ev = scontro(replace(P, rimbalzo=False))
     assert a.vita == a.vita_max and not any(e.get("fonte") == "rimbalzo" for e in ev)
