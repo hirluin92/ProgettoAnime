@@ -32,6 +32,9 @@ test("classificata a basi: serve un account, si gioca col proprio mazzo, punti e
   await expect(page.getByTestId("basi-inizia")).toContainText("Gioca la classificata");
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-rivale")).toContainText("Il rivale gioca");
+  // milestone 94: la Classificata si gioca con le regole del gioco (9 turni, trappole)
+  await expect(page.getByTestId("basi-turno")).toContainText("di 9");
+  await expect(page.getByTestId("basi-regole-classiche")).toHaveCount(0);
   await finisciPartitaBasi(page);
   await expect(page.getByTestId("ranked-esito")).toContainText("Partita di piazzamento");
   await page.getByTestId("ranked-torna").click();

@@ -47,12 +47,15 @@ async function giocaTurno(page: Page, ordine: string | null) {
   await confermaTurno(page);
 }
 
-/** Entra nel Duello a basi con un profilo nuovo e il mazzo pronto avuto in regalo. */
+/** Entra nel Duello a basi con un profilo nuovo e il mazzo pronto avuto in regalo. Queste prove
+ * giocano con le regole classiche, che restano dietro l'interruttore (milestone 94): le regole
+ * del gioco hanno le loro prove in `basi-regole.spec.ts`. */
 async function entraBasi(page: Page, mazzo = "ciurma") {
   await page.goto("/duello/basi");
   await page.getByTestId("basi-nome").fill("Prova");
   await page.getByTestId("basi-crea-profilo").click();
   await page.getByTestId(`basi-regalo-${mazzo}`).click();
+  await page.getByTestId("regole-basi-no").click();
   await expect(page.getByTestId("basi-inizia")).toBeEnabled();
 }
 
@@ -115,6 +118,7 @@ test("Duello a basi fra amici: scelta in lobby, piani segreti, turno risolto per
   const guest = await joinRoom(browser, code, "Bruno");
 
   await page.getByTestId("basi-si").click();
+  await page.getByTestId("regole-basi-no").click(); // questa prova gioca con le classiche
   await expect(guest.page.getByTestId("basi-mazzo-lobby")).toBeVisible();
   await guest.page.getByTestId("basi-mazzo-lobby").selectOption("saiyan");
   await expect(page.getByTestId("basi-mazzo-di-1")).toContainText("Bruno: Saiyan");

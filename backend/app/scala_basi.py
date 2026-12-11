@@ -10,8 +10,8 @@ Dalla milestone 94 si gioca con le regole del gioco (le «nuove»): i numeri in 
 partita, dopo che le carte hanno preso i numeri del loro ruolo. Lì la Vita è più bassa, quindi i
 numeri della Scala sono stati rimisurati (200 partite fra CPU per gradino): con +2 Vita di
 potenziamento, +1 Vita ai rivali ogni 3 gradini e i primi due rivali a −1 Vita, la CPU che ragiona
-vince in media 2 gradini, come con le regole di prima (prima 83-81% ai primi due gradini e 20%
-ai boss; adesso 83-79% e 16-24%).
+vince in media 2 gradini, come con le regole di prima (prima 83-81% ai primi due gradini e
+20-29% ai boss; adesso 83-79% e 16-24%).
 """
 
 import random

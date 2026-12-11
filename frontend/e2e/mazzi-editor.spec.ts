@@ -36,7 +36,10 @@ test("editor dei mazzi a basi: filtri per anime, costo e nome, scheda della cart
   const scheda = page.getByTestId("editor-scheda");
   await expect(scheda).toContainText("Monkey D. Luffy");
   await expect(scheda).toContainText("Passiva");
-  await expect(page.getByTestId("editor-scheda-forme")).toContainText("Gear");
+  // milestone 94: una sola forma, il Risveglio (la più forte), senza energia da pagare
+  await expect(page.getByTestId("editor-scheda-forme")).toContainText("Il suo Risveglio");
+  await expect(page.getByTestId("editor-scheda-forme")).toContainText("Gear 5");
+  await expect(page.getByTestId("editor-scheda-forme")).not.toContainText("energia");
   await page.getByTestId("editor-scheda-metti").click();
   await expect(scheda).toHaveCount(0);
   await expect(page.getByTestId("editor-barra-conteggio")).toHaveText("13/14");
