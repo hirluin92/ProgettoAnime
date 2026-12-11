@@ -14,6 +14,8 @@ export interface NegozioOut {
   tipi: TipoPacchetto[];
   pity_max: number;
   rimborso: Record<string, number>;
+  /** a parità di rarità una forma esce tante volte meno di un personaggio */
+  forme_rare: number;
 }
 export interface CartaEstratta {
   carta: CartaView;

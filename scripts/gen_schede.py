@@ -78,7 +78,6 @@ jiren|BRU|Pugno della Giustizia|strike|Occhi Divini|armor|
 beerus|MAG|Hakai|execute|Dio della Distruzione|aura_atk|dei
 whis|SUP|Colpo dell'Angelo|barrier|Istinto Superiore|dodge|dei
 numero-18|TIR|Colpo Rotante|pierce|Cyborg|crit|androidi
-gotenks|MAG|Super Ghost Kamikaze|multi|Fusione|firststrike|saiyan
 bulma|GUA|Scudo Capsule|barrier|Genio|energy|famiglia-briefs
 dende|GUA|Guarigione Namecciana|healall|Dono Divino|regen|guerrieri-z
 kyojuro-rengoku|BRU|Nona Forma Rengoku|strike|Fiamma Indomita|laststand|pilastri

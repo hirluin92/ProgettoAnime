@@ -25,6 +25,9 @@ router = APIRouter(prefix="/api/pacchetti")
 RARITA = ("comune", "rara", "epica", "leggendaria")
 PITY_MAX = 30  # al 30° pacchetto senza leggendaria, ne esce una
 RIMBORSO = {"comune": 10, "rara": 25, "epica": 60, "leggendaria": 150}  # doppioni → crediti
+# Milestone 97: a parità di rarità una forma esce FORME_RARE volte meno di un personaggio. Le
+# forme hanno quasi tutte un voto altissimo: senza, sei carte leggendarie su dieci erano forme.
+FORME_RARE = 4
 
 
 @dataclass(frozen=True)
@@ -57,20 +60,26 @@ def _per_rarita() -> dict[str, list[Carta]]:
     return out
 
 
+def _pesca(carte: list[Carta], rng: random.Random) -> Carta:
+    """Una carta di quella rarità: un personaggio pesa 1, una forma 1/FORME_RARE."""
+    pesi = [1 / FORME_RARE if c.forma is not None else 1.0 for c in carte]
+    return rng.choices(carte, weights=pesi)[0]
+
+
 def estrai(tipo: Tipo, pity: int, rng: random.Random) -> tuple[list[Carta], bool]:
     """Le carte di un pacchetto e se ha contenuto la leggendaria di garanzia (pity)."""
     pool = _per_rarita()
     carte: list[Carta] = []
     for _ in range(tipo.carte):
         r = rng.choices(RARITA, weights=tipo.pesi)[0]
-        carte.append(rng.choice(pool[r]))
+        carte.append(_pesca(pool[r], rng))
     ordine = {r: i for i, r in enumerate(RARITA)}
     # rarità garantita: se nessuna carta la raggiunge, l'ultima viene sostituita
     if tipo.garantita and all(ordine[rarita_carta(c)] < ordine[tipo.garantita] for c in carte):
-        carte[-1] = rng.choice(pool[tipo.garantita])
+        carte[-1] = _pesca(pool[tipo.garantita], rng)
     garantita_pity = False
     if pity + 1 >= PITY_MAX and not any(rarita_carta(c) == "leggendaria" for c in carte):
-        carte[-1] = rng.choice(pool["leggendaria"])
+        carte[-1] = _pesca(pool["leggendaria"], rng)
         garantita_pity = True
     return carte, garantita_pity
 
@@ -90,6 +99,7 @@ class NegozioOut(Model):
     tipi: list[TipoView]
     pity_max: int
     rimborso: dict[str, int]
+    forme_rare: int  # a parità di rarità una forma esce tante volte meno di un personaggio
 
 
 class CartaEstratta(Model):
@@ -131,6 +141,7 @@ def negozio() -> NegozioOut:
         ],
         pity_max=PITY_MAX,
         rimborso=RIMBORSO,
+        forme_rare=FORME_RARE,
     )
 
 

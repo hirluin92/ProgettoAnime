@@ -1051,21 +1051,6 @@
   ],
   "costo": 7
  },
- "gotenks": {
-  "arch": "MAG",
-  "mossa": {
-   "nome": "Super Ghost Kamikaze",
-   "effetto": "multi"
-  },
-  "passiva": {
-   "nome": "Fusione",
-   "effetto": "firststrike"
-  },
-  "tratti": [
-   "saiyan"
-  ],
-  "costo": 7
- },
  "bulma": {
   "arch": "GUA",
   "mossa": {

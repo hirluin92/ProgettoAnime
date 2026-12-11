@@ -86,6 +86,9 @@ export default function NegozioView() {
           <span className="eyebrow">{fmt(it.nav.ciao, { nome: profile.name })}</span>
           <h1 className="text-4xl sm:text-5xl">{it.negozio.titolo}</h1>
           <p className="max-w-xl text-[0.95rem] font-medium muted">{it.negozio.intro}</p>
+          <p className="max-w-xl text-[0.8rem] font-medium muted" data-testid="negozio-forme-rare">
+            {fmt(it.negozio.formeRare, { n: negozio.forme_rare })}
+          </p>
         </div>
         <div className="saldo">
           <Moneta tre gira className="size-16 shrink-0" key={profile.crediti} />

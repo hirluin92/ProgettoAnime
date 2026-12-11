@@ -11,6 +11,8 @@ test("negozio: probabilità visibili, apertura carta per carta, saldo e album ag
 
   await page.goto("/negozio");
   await expect(page.getByTestId("negozio")).toBeVisible();
+  // milestone 97: le forme sono più rare, ed è scritto
+  await expect(page.getByTestId("negozio-forme-rare")).toContainText("4 volte meno");
   await expect(page.getByTestId("saldo")).toContainText("0 Kiri");
   await expect(page.getByTestId("apri-base")).toBeDisabled(); // senza crediti
   await expect(page.getByTestId("pacchetto-oro")).toContainText("Almeno 1 carta epica");

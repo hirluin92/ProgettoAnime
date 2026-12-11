@@ -897,18 +897,6 @@
     "immagine_url": "https://s4.anilist.co/file/anilistcdn/character/large/b4318-HfIy9rOIOZXM.png"
   },
   {
-    "id": "gotenks",
-    "nome": "Gotenks",
-    "anime": "dragon-ball",
-    "ruolo_firma": "Danno",
-    "tags": [
-      "ENERGY",
-      "TRANSFORM",
-      "SPEED"
-    ],
-    "rating": 87
-  },
-  {
     "id": "bulma",
     "nome": "Bulma",
     "anime": "dragon-ball",
