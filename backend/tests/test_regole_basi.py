@@ -191,7 +191,8 @@ def test_il_registro_rigioca_la_partita_con_le_regole_nuove() -> None:
     m0, m1 = carte_di(MAZZI_PRONTI_BASI["shinobi"][1]), carte_di(MAZZI_PRONTI_BASI["saiyan"][1])
     forme = [forme_a_caso(m0, rng), forme_a_caso(m1, rng)]
     s = B.nuovo(11, m0, m1, forme=forme, regole=B.NUOVE)
-    reg = REG.nuovo_registro("cpu", 11, [m0, m1], s.poteri, forme, {"regole": "nuove"})
+    extra = {"regole": "nuove", "piste": True}
+    reg = REG.nuovo_registro("cpu", 11, [m0, m1], s.poteri, forme, extra)
     eventi = []
     while not s.finita:
         p0, p1 = AI.piano_pensato(s, 0, rng), AI.piano_pensato(s, 1, rng)
@@ -200,8 +201,13 @@ def test_il_registro_rigioca_la_partita_con_le_regole_nuove() -> None:
     reg = json.loads(json.dumps(reg))
     assert [ev for *_, ev in REG.rigioca(reg)] == eventi
     # un registro di prima (senza la voce) resta con le regole classiche
-    del reg["regole"]
-    assert REG.stato_iniziale(reg).regole == B.CLASSICHE
+    vecchio = REG.nuovo_registro("cpu", 11, [m0, m1], B.nuovo(11, m0, m1).poteri, forme, {})
+    assert REG.stato_iniziale(vecchio).regole == B.CLASSICHE
+    # e una partita con le regole nuove di prima delle piste si rigioca con i poteri delle basi
+    prima = replace(B.NUOVE, piste=False)
+    s = B.nuovo(11, m0, m1, forme=forme, regole=prima)
+    reg = REG.nuovo_registro("cpu", 11, [m0, m1], s.poteri, forme, {"regole": "nuove"})
+    assert REG.stato_iniziale(reg).regole == prima and set(s.poteri) <= set(B.POTERI)
 
 
 def test_api_partita_libera_con_le_regole_nuove() -> None:

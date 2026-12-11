@@ -27,7 +27,7 @@ import random
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from app.duello.ruoli_basi import ruolo_di
+from app.duello.ruoli_basi import CINQUE, ruolo_di
 
 CORSIE = 3
 POSTI = 3
@@ -56,6 +56,19 @@ POTERI: dict[str, str] = {
     f"+{RIMONTA_ENERGIA}.",
 }
 NESSUN_POTERE = "-"
+
+# Milestone 92, regole nuove: le piste come nel primo Duello. Una regola per pista, uguale per
+# i due lati e valida per tutta la partita (non dipende dalla base), più un ruolo favorito tirato
+# a sorte. Sostituiscono i poteri delle basi qui sopra.
+LUNA = 2
+FAVORITO = 1
+PISTE: dict[str, str] = {
+    "torneo": "La prima carta che schieri qui ti dà +1 energia al turno dopo.",
+    "lava": "Fine turno: ogni carta qui perde 1 Vita (mai sotto 1).",
+    "luna": f"La tua carta con più Attacco qui ha +{LUNA} Attacco.",
+    "fonte": "Fine turno: ogni carta qui recupera 1 Vita.",
+    "palestra": "Chi entra qui ha +2 Vita.",
+}
 
 # attive con un bersaglio: nemico della corsia, nemico ovunque, alleato della corsia
 SU_NEMICO = ("colpo", "stordisci", "assorbi", "esegui")
@@ -96,6 +109,8 @@ class Regole:
     # milestone 91, «base semplice»: ogni carta prende i numeri del suo ruolo (`semplice`) e perde
     # la passiva; campioni e forme restano com'erano
     base_semplice: bool = False
+    # milestone 92: le piste hanno le regole di `PISTE` e un ruolo favorito (+1 Attacco lì)
+    piste: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -103,7 +118,7 @@ CLASSICHE = Regole()
 NUOVE = Regole(
     nome="nuove", crescendo=True, riserva=2, turni_max=9, assedio_dal=7, vita_pct=60,
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
-    base_semplice=True,
+    base_semplice=True, piste=True,
 )  # fmt: skip
 REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
@@ -227,6 +242,10 @@ class Stato:
     forme: list[dict[str, Forma2]] = field(default_factory=lambda: [{}, {}])
     usate: list[set[str]] = field(default_factory=lambda: [set(), set()])
     regole: Regole = CLASSICHE
+    # milestone 92: il ruolo favorito di ogni pista (vuoto: nessuno) e, per lato, le piste dove
+    # il Torneo ha già dato la sua energia
+    favoriti: list[str] = field(default_factory=list)
+    torneo: list[set[int]] = field(default_factory=lambda: [set(), set()])
 
 
 def altro(lato: int) -> int:
@@ -335,7 +354,7 @@ def iniziativa(s: Stato) -> int:
 
 # L'arena disegnata ha sempre le stesse tre piste: lava, ghiaccio, guado. Il potere che ha un
 # posto «suo» ci va, così il nome scritto sulla pista non contraddice il disegno.
-PISTA_DEL_POTERE = {"vulcano": 0, "sorgente": 2}
+PISTA_DEL_POTERE = {"vulcano": 0, "sorgente": 2, "lava": 0, "fonte": 2}
 
 
 def secondo_il_disegno(poteri: list[str]) -> list[str]:
@@ -356,9 +375,12 @@ def nuovo(
     forme: list[dict[str, Forma2]] | None = None,
     disegno: bool = True,
     regole: Regole = CLASSICHE,
+    favoriti: list[str] | None = None,
 ) -> Stato:
     """`disegno` falso: i poteri restano nell'ordine del sorteggio (registri di prima).
-    `regole`: mazzi e forme si passano come sono scritti; li adatta questa funzione."""
+    `regole`: mazzi e forme si passano come sono scritti; li adatta questa funzione.
+    `favoriti`: il ruolo favorito di ogni pista; senza, con `Regole.piste` esce dal seme (ma se
+    i poteri sono dati a mano non ce n'è nessuno: serve alle prove)."""
     if len(mazzo0) != MAZZO or len(mazzo1) != MAZZO:
         raise MossaNonValida(f"servono mazzi da {MAZZO} carte")
     if regole != CLASSICHE:
@@ -372,8 +394,12 @@ def nuovo(
             for lato, fs in enumerate(forme)
         ]
     rng = random.Random(seed)
+    if favoriti is None:
+        favoriti = []
+        if regole.piste and poteri is None:  # un seme a parte: non tocca il mescolamento
+            favoriti = random.Random(seed * 31 + 7).sample(sorted(CINQUE), CORSIE)
     if poteri is None:
-        poteri = rng.sample(sorted(POTERI), CORSIE)
+        poteri = rng.sample(sorted(PISTE if regole.piste else POTERI), CORSIE)
         if disegno:
             poteri = secondo_il_disegno(poteri)
     lati = []
@@ -389,6 +415,7 @@ def nuovo(
         campo=[[[None] * POSTI for _ in range(2)] for _ in range(CORSIE)],
         forme=[dict(f) for f in forme] if forme else [{}, {}],
         regole=regole,
+        favoriti=list(favoriti),
     )
     for lato in (0, 1):
         s.lati[lato].energia = _energia_del_turno(s, lato, 0)
@@ -456,6 +483,23 @@ def _bersaglio(s: Stato, i: Istanza, mira: Istanza | None) -> Istanza | None:
     return vicini[0] if vicini else None
 
 
+def bonus_pista(s: Stato, c: Carta2, lato: int, corsia: int, i: Istanza | None = None) -> int:
+    """L'Attacco in più che la pista dà alla carta: ruolo favorito e Luna rossa. `i`: la carta
+    se è già in campo; senza, quello che avrebbe entrando adesso (serve alla CPU)."""
+    n = 0
+    if s.favoriti and s.favoriti[corsia] == c.ruolo:
+        n += FAVORITO
+    if s.poteri[corsia] == "luna":
+        mie = [x for x in s.campo[corsia][lato] if x is not None and x is not i]
+        # la più forte per Attacco scritto; a parità quella più a sinistra (chi c'era già)
+        if i is not None:
+            prima = max([i, *mie], key=lambda x: (x.carta.att, -x.posto))
+            n += LUNA if prima is i else 0
+        elif all(c.att > x.carta.att for x in mie):
+            n += LUNA
+    return n
+
+
 def attacco(s: Stato, i: Istanza) -> int:
     """L'Attacco della carta adesso, con passive, aure e malus."""
     c, p = i.carta, i.carta.passiva
@@ -479,6 +523,7 @@ def attacco(s: Stato, i: Istanza) -> int:
     for x in alleati(s, i):
         if x.carta.passiva.tipo == "aura_att":
             a += x.carta.passiva.n
+    a += bonus_pista(s, i.carta, i.lato, i.corsia, i)
     for x in nemici(s, i):
         if x.carta.passiva.tipo == "intimorisce":
             a -= x.carta.passiva.n
@@ -805,12 +850,16 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             carta = next(c for c in L.mano if c.id == x.carta)
             L.mano.remove(carta)
             dojo = s.poteri[x.corsia] == "dojo" and not L.basi[x.corsia].caduta
-            vita = carta.pv + (2 if dojo else 0)
+            vita = carta.pv + (2 if dojo or s.poteri[x.corsia] == "palestra" else 0)
             i = Istanza(s.prossimo_uid, carta, lato, x.corsia, x.posto, vita, vita, s.turno)
             s.prossimo_uid += 1
             s.campo[x.corsia][lato][x.posto] = i
             ev.append({"t": "schiera", "uid": i.uid, "lato": lato, "corsia": x.corsia,
                        "posto": x.posto, "carta": carta.id, "vita": vita})  # fmt: skip
+            if s.poteri[x.corsia] == "torneo" and x.corsia not in s.torneo[lato]:
+                s.torneo[lato].add(x.corsia)
+                L.bonus += 1
+                ev.append({"t": "potere", "lato": lato, "potere": "torneo", "corsia": x.corsia})
             p = carta.passiva.tipo
             if p == "energia":
                 L.bonus += 1
@@ -945,6 +994,12 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         elif pas.tipo == "maledetto":
             _ferisci(s, i, 1, ev, "maledetto")
     for c in range(CORSIE):
+        if s.poteri[c] in ("lava", "fonte"):
+            for viva in [x for fila in s.campo[c] for x in fila if x is not None and x.vita > 0]:
+                if s.poteri[c] == "fonte":
+                    _cura(viva, 1, ev)
+                elif viva.vita > 1:
+                    _ferisci(s, viva, 1, ev, "lava")
         for lato in (0, 1):
             base = s.lati[lato].basi[c]
             if base.caduta:
@@ -1091,4 +1146,5 @@ def clona(s: Stato) -> Stato:
         for L in s.lati
     ]
     return Stato(s.seed, lati, list(s.poteri), campo, s.turno, s.finita, s.vincitore,
-                 s.prossimo_uid, s.forme, [set(u) for u in s.usate], s.regole)  # fmt: skip
+                 s.prossimo_uid, s.forme, [set(u) for u in s.usate], s.regole,
+                 list(s.favoriti), [set(t) for t in s.torneo])  # fmt: skip

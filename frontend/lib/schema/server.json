@@ -864,6 +864,18 @@
           "title": "Testo Potere",
           "type": "string"
         },
+        "favorito": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Favorito"
+        },
         "basi": {
           "items": {
             "$ref": "#/$defs/BaseView"
@@ -889,7 +901,7 @@
           "type": "array"
         }
       },
-      "required": ["potere", "testo_potere", "basi", "posti"],
+      "required": ["potere", "testo_potere", "favorito", "basi", "posti"],
       "title": "CorsiaView",
       "type": "object"
     },
