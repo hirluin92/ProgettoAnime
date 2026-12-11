@@ -65,7 +65,7 @@ _PER_RUOLO: dict[str, str] = {
         izuku-midoriya shoto-todoroki all-might fumikage-tokoyami
         eren-yeager jean-kirstein
         edward-elric alex-louis-armstrong envy
-        kurapika hisoka-morow meruem kite
+        kurapika hisoka-morow meruem kite chrollo-lucilfer
         ichigo-kurosaki rukia-kuchiki sousuke-aizen toshiro-hitsugaya shunsui-kyoraku
         ulquiorra-cifer
         touta-matsuda naomi-misora
@@ -109,7 +109,7 @@ _PER_RUOLO: dict[str, str] = {
         shota-aizawa ochako-uraraka momo-yaoyorozu
         armin-arlert hange-zoe erwin-smith historia-reiss
         winry-rockbell maes-hughes
-        chrollo-lucilfer leorio-paradinight illumi-zoldyck
+        leorio-paradinight illumi-zoldyck
         kisuke-urahara orihime-inoue
         l-lawliet misa-amane near quillsh-wammy
         makima diavolo-dell-angelo himeno
