@@ -109,6 +109,7 @@ class IstanzaView(Model):
     # milestone 90: perché adesso non può prendere la forma (None = può), e se ha già usato la mossa
     forma_motivo: str | None = None
     mossa_usata: bool = False
+    guardia: bool = False  # regole di prova «posizioni»: la carta è in difesa
 
 
 class BaseView(Model):
@@ -130,6 +131,9 @@ class CorsiaView(Model):
 
 class StatoBasiView(Model):
     regole: str = "classiche"  # "classiche" o "nuove" (milestone 90)
+    # milestone 98, regole di prova: carte in attacco o in difesa, scudo per turno. Sono le
+    # nuove con questo in più: `regole` resta "nuove", così testi e pulsanti sono gli stessi
+    posizioni: bool = False
     mossa_una: bool = False  # la mossa è gratis ma ogni carta la usa una volta
     risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
     energia_prossima: int = 0  # quanta ne arriva al prossimo turno
@@ -252,6 +256,7 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
         trasformata=i.base is not None,
         forma_motivo=B.motivo_forma(s, i) if f else None,
         mossa_usata=s.regole.mossa_una and i.mossa_usata,
+        guardia=i.guardia,
     )
 
 
@@ -317,7 +322,8 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
     ]
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
-        regole=s.regole.nome,
+        regole="nuove" if s.regole.posizioni else s.regole.nome,
+        posizioni=s.regole.posizioni,
         mossa_una=s.regole.mossa_una,
         risveglio=s.regole.risveglio,
         energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
@@ -328,7 +334,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         assedio_dal=s.regole.assedio_dal,
         energia=io.energia,
         energia_rivale=lui.energia,
-        ordini_max=B.ORDINI_PER_TURNO,
+        ordini_max=B.ordini_max(s.regole),
         iniziativa=0 if B.iniziativa(s) == lato else 1,
         mano=[vista_carta_basi(c) for c in io.mano],
         mano_rivale=len(lui.mano),
@@ -466,6 +472,7 @@ class SchieraIn(Model):
     carta: str
     corsia: int
     posto: int
+    difesa: bool = False  # regole «posizioni»: la carta entra in difesa
 
 
 class OrdineIn(Model):
@@ -483,13 +490,14 @@ class TrappolaIn(Model):
 
 class PianoIn(Model):
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
-    ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.ORDINI_PER_TURNO)
+    # quanti ordini si possono dare lo dicono le regole della partita (`B.valida`)
+    ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.CORSIE * B.POSTI)
     trappole: list[TrappolaIn] = Field(default_factory=list, max_length=B.CORSIE)
 
 
 def piano_da(p: PianoIn) -> B.Piano:
     return B.Piano(
-        tuple(B.Schiera(x.carta, x.corsia, x.posto) for x in p.schiera),
+        tuple(B.Schiera(x.carta, x.corsia, x.posto, x.difesa) for x in p.schiera),
         tuple(B.Ordine(o.tipo, o.uid, o.bersaglio, o.corsia, o.posto) for o in p.ordini),
         tuple(B.Trappola(t.tipo, t.corsia) for t in p.trappole),
     )
@@ -546,7 +554,8 @@ class StartBasiIn(Model):
     livello: str = "normale"
     seed: int | None = None
     forme: dict[str, str] = Field(default_factory=dict)  # campione -> forma scelta
-    regole: Literal["classiche", "nuove"] = "nuove"  # le classiche: solo se si chiedono
+    # le classiche e quelle di prova («posizioni», milestone 98): solo se si chiedono
+    regole: Literal["classiche", "nuove", "posizioni"] = "nuove"
 
 
 class BasiState(Model):

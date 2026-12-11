@@ -2970,6 +2970,11 @@
           "title": "Regole",
           "type": "string"
         },
+        "posizioni": {
+          "default": false,
+          "title": "Posizioni",
+          "type": "boolean"
+        },
         "mossa_una": {
           "default": false,
           "title": "Mossa Una",
@@ -3075,6 +3080,7 @@
       },
       "required": [
         "regole",
+        "posizioni",
         "mossa_una",
         "risveglio",
         "energia_prossima",
@@ -3513,6 +3519,11 @@
           "default": false,
           "title": "Mossa Usata",
           "type": "boolean"
+        },
+        "guardia": {
+          "default": false,
+          "title": "Guardia",
+          "type": "boolean"
         }
       },
       "required": [
@@ -3526,7 +3537,8 @@
         "forma",
         "trasformata",
         "forma_motivo",
-        "mossa_usata"
+        "mossa_usata",
+        "guardia"
       ],
       "title": "IstanzaView",
       "type": "object"

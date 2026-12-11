@@ -49,18 +49,23 @@ export function IconaOrdine({
   tipo,
   motivo,
   max,
+  nome,
+  cosaFa,
   onClick,
   onSpiega,
 }: {
   tipo: TipoOrdine;
   motivo: MotivoOrdine | null;
   max: number;
+  /** regole «posizioni»: un altro nome e un'altra spiegazione («In difesa», «In attacco») */
+  nome?: string;
+  cosaFa?: string;
   onClick: () => void;
   onSpiega: (testo: string) => void;
 }) {
   const nuove = useRegoleNuove();
   const spenta = motivo !== null;
-  const testo = spiegazione(tipo, motivo, max, nuove);
+  const testo = !spenta && cosaFa ? cosaFa : spiegazione(tipo, motivo, max, nuove);
   return (
     <button
       type="button"
@@ -70,7 +75,7 @@ export function IconaOrdine({
           : "border-[#e6d6a980] bg-[#101d26ee] text-[#fff3d4] hover:border-[#fff3d4]"
       }`}
       aria-disabled={spenta}
-      aria-label={`${B.ordini[tipo]}. ${testo}`}
+      aria-label={`${nome ?? B.ordini[tipo]}. ${testo}`}
       title={testo}
       data-testid={`basi-ordine-${tipo}`}
       onClick={() => (spenta ? onSpiega(testo) : onClick())}
@@ -78,7 +83,7 @@ export function IconaOrdine({
       <span className={spenta ? "" : "text-[#ffd21f]"}>
         <Icona nome={tipo} className="size-6 md:size-7" />
       </span>
-      {B.ordini[tipo]}
+      {nome ?? B.ordini[tipo]}
     </button>
   );
 }

@@ -1708,7 +1708,8 @@
         "maledetto": "segno maledetto",
         "torre": "torre",
         "lava": "lava",
-        "imboscata": "imboscata"
+        "imboscata": "imboscata",
+        "rimbalzo": "il colpo non supera la difesa e le torna addosso"
       },
       "abilita": "{carta} usa {abilita}{bersaglio}.",
       "su": " su {carta}",
@@ -1731,6 +1732,13 @@
       "colpoConto": "{carta} colpisce {bersaglio}: {att} − {dif} = {n} danni.",
       "colpoMinimo": "{carta} colpisce {bersaglio}: {att} − {dif}, almeno 1 danno.",
       "colpoParato": "{carta} colpisce {bersaglio}: {att} − {dif}, parato. Nessun danno.",
+      "colpoScudo": "{carta} colpisce {bersaglio}: {att} contro scudo {dif} = {n} danni.",
+      "colpoScudoParato": "{carta} colpisce {bersaglio}: {att} contro scudo {dif}. Nessun danno.",
+      "scudoConsumato": " Lo scudo del turno era {scudo}: altri colpi lo avevano già consumato.",
+      "schieraDifesa": "{chi} schiera {carta} in difesa.",
+      "inDifesa": "{carta} si mette in difesa.",
+      "inAttacco": "{carta} torna in attacco.",
+      "argine": "{carta} cade in difesa: {n} di avanzo non passano alla base.",
       "potereTorneo": "Torneo, pista {corsia}: {chi} +1 energia al prossimo turno.",
       "trappolaMia": "Metti una trappola coperta in pista {corsia}: {nome}.",
       "trappolaSua": "Il rivale mette una carta coperta in pista {corsia}.",
@@ -2048,6 +2056,37 @@
       "Ogni pista ha una regola, scritta sulla pista: vale per te e per il rivale, per tutta la partita. Torneo: la prima carta che schieri lì ti dà +1 energia al turno dopo. Lava: a fine turno ogni carta lì perde 1 Vita, ma mai sotto 1. Luna rossa: la tua carta con più Attacco lì ha +1 Attacco. Fonte: a fine turno ogni carta lì recupera 1 Vita. Palestra: chi entra lì ha +2 Vita. In ogni partita escono tre di queste cinque.",
       "Ruolo favorito: ogni pista ha anche un ruolo tirato a sorte, scritto sotto la regola. Le carte di quel ruolo, in quella pista, hanno +1 Attacco. I numeri rossi sulle carte mostrano cosa succederà in questo turno se il rivale non cambia nulla."
     ],
+    "posizioni": {
+      "inDifesa": "In difesa",
+      "inAttacco": "In attacco",
+      "entraDifesa": "Entra in difesa",
+      "entraAttacco": "Entra in attacco",
+      "inPartita": "Prova: posizioni",
+      "scegliDifendi": "Tocca la carta stessa per metterla in difesa, o un alleato della pista per coprirlo.",
+      "spiega": {
+        "difesa": "Si mette in difesa e ci resta: non colpisce, il suo scudo diventa la Difesa e, se cade, i danni in più non arrivano alla base. Chi la colpisce senza superare lo scudo perde lui la differenza. Toccando un alleato della pista prende anche i colpi diretti a lui.",
+        "copri": "È già in difesa: prende lei i colpi diretti a un alleato della pista.",
+        "attacco": "Torna in attacco e ci resta: colpisce di nuovo e il suo scudo diventa l'Attacco.",
+        "mira": "Colpisce il nemico che scegli nella pista. Più carte sullo stesso nemico sommano i colpi contro il suo scudo."
+      },
+      "scelta": {
+        "titolo": "Regole di prova: posizioni",
+        "si": "Con le posizioni",
+        "no": "Senza",
+        "stato": "Prova delle posizioni: {stato}",
+        "spiega": "Una prova, solo nel Duello libero: ogni carta è in attacco o in difesa, come nei giochi di carte coi mostri. In attacco lo scudo è l'Attacco, in difesa è la Difesa; i colpi del turno si sommano e passa solo ciò che supera lo scudo. Chi colpisce un muro senza superarlo si fa male. Niente tetto agli ordini."
+      },
+      "regole": [
+        "Regole di prova: tutto come nelle regole del gioco, tranne quello che segue.",
+        "Ogni carta è in attacco o in difesa, e ci resta finché non le dai l'ordine contrario («In difesa», «In attacco»). Quando la schieri entra in attacco: toccala una volta per girarla in difesa. La carta in difesa ha il bordo azzurro e lo scudo.",
+        "Scudo del turno: in attacco è il suo Attacco, in difesa è la sua Difesa. I colpi che una carta prende nello stesso turno si sommano e fa danno solo ciò che supera lo scudo. Esempio: una carta con Attacco 7, in attacco, prende un colpo da 5 e non si fa niente; ne prende un altro da 5 e perde 5 + 5 − 7 = 3 Vita. Al turno dopo lo scudo torna intero. Non c'è più «almeno 1 danno».",
+        "Chi è in difesa non colpisce. Se cade, il colpo finisce lì: l'avanzo non arriva alla base. Chi cade in attacco lascia passare l'avanzo, come prima.",
+        "Rimbalzo: se colpisci una carta in difesa e non superi il suo scudo, la differenza la perdi tu. Esempio: Attacco 5 contro una Difesa 8, la tua carta perde 3 Vita. I numeri rossi sulle carte te lo dicono prima: cambia bersaglio, spostati o mettiti in difesa.",
+        "Numeri nuovi: la Difesa è sulla stessa scala dell'Attacco. Il difensore ha la Difesa più alta di tutti, l'equilibrato regge quanto colpisce, attaccante e veloce in difesa sono fragili. La Vita è più bassa, perché i colpi fanno meno danni.",
+        "Ordini senza tetto: puoi darne uno a ogni tua carta in campo, non più solo 2 a turno.",
+        "Le mosse non guardano lo scudo, come prima non guardavano la Difesa."
+      ]
+    },
     "sceltaRegole": {
       "titolo": "Regole della partita",
       "nuove": "Regole del gioco",

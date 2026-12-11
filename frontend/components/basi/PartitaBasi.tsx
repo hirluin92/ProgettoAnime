@@ -12,7 +12,7 @@ import type {
   TurnoBasiOut,
 } from "@/lib/basi";
 import { scordaPartita } from "@/lib/usePartitaSalvata";
-import { EtichettaRegoleClassiche, RegoleNuove } from "./regole";
+import { EtichettaPosizioni, EtichettaRegoleClassiche, RegoleNuove } from "./regole";
 import BasiBoard, { fmt } from "./BasiBoard";
 
 const B = it.basi;
@@ -79,6 +79,7 @@ export default function PartitaBasi({ partita, rivale, finale, salvata, ripresa 
       <p className="text-sm font-bold" data-testid="basi-rivale">
         {fmt(B.rivale, { mazzo: rivale })}
         {!nuove && <EtichettaRegoleClassiche />}
+        {stato.posizioni && <EtichettaPosizioni />}
       </p>
       {stato.finita && (
         <div className="panel space-y-3 p-5 text-center" data-testid="basi-esito">

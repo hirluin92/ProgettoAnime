@@ -55,6 +55,7 @@ import {
   PIANO_VUOTO,
   TIPI_ORDINE,
   conBersaglio,
+  senzaBersaglio,
   bersaglioValido,
   colpoPrevisto,
   dove,
@@ -109,6 +110,8 @@ interface PostoProps {
   rivale?: boolean;
   /** la carta si è appena trasformata: lampo dorato */
   lampo?: boolean;
+  /** regole «posizioni»: la carta è (o entra) in difesa */
+  guardia?: boolean;
   /** turno a fasi: chi colpisce, chi è colpito o curato, e il numero che compare */
   colpo?: "attacca" | "colpito" | "curato";
   segno?: string;
@@ -179,6 +182,7 @@ function Posto3D({
   bersaglio,
   rivale,
   lampo,
+  guardia,
   colpo,
   segno,
   conto,
@@ -198,12 +202,15 @@ function Posto3D({
       : "";
   const bordo = ist?.trasformata
     ? "border-2 border-[#ffd21f] shadow-[0_0_12px_#ffd21f]"
-    : rivale
-      ? "border-[#ffb494]"
-      : "border-[#a3f4db]";
+    : guardia
+      ? "border-2 border-[#5fb6ff] shadow-[0_0_10px_#2f8fe0]"
+      : rivale
+        ? "border-[#ffb494]"
+        : "border-[#a3f4db]";
   return (
     <button
       type="button"
+      data-guardia={guardia && carta ? "" : undefined}
       className={`pointer-events-auto relative grid h-[calc(var(--u,30px)*2.05)] w-[calc(var(--u,30px)*1.42)] place-items-center rounded-[4px] ${anello} ${
         carta
           ? `overflow-visible border bg-[#23313b] shadow-[0_3px_4px_#000a] ${bordo}`
@@ -216,7 +223,7 @@ function Posto3D({
         ko && carta
           ? fmt(U.koDi, { nome: carta.nome })
           : carta
-            ? `${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: vitaVista ?? 0 })}`
+            ? `${carta.nome}, ${fmt(U.numeriCarta, { att: ist ? ist.att : carta.att, dif: ist ? ist.dif : carta.dif, vita: vitaVista ?? 0 })}${guardia ? `, ${B.posizioni.inDifesa}` : ""}`
             : B.postoLibero
       }
       title={carta?.nome}
@@ -241,16 +248,21 @@ function Posto3D({
           aria-hidden="true"
           data-testid="basi-attdif"
         >
-          <span className="rounded-[3px] bg-[#c4210f] px-[3px] py-px text-white">
+          <span
+            className={`rounded-[3px] bg-[#c4210f] px-[3px] py-px text-white ${guardia ? "opacity-45" : ""}`}
+          >
             {ist ? ist.att : carta.att}
             {carta.segno_passiva === "att" && <SegnoPassiva />}
           </span>
-          <span className="rounded-[3px] bg-[#1f6fb5] px-[3px] py-px text-white">
+          <span
+            className={`rounded-[3px] bg-[#1f6fb5] px-[3px] py-px text-white ${guardia ? "ring-1 ring-white" : ""}`}
+          >
             {ist ? ist.dif : carta.dif}
             {carta.segno_passiva === "dif" && <SegnoPassiva />}
           </span>
         </span>
       )}
+      {carta && !ko && guardia && <SegnoGuardia />}
       {carta && !ko && previsto && <SegnoPrevisto previsto={previsto} nome={carta.nome} />}
       {!carta && arriva && <span className="text-[0.5rem] font-black text-white">→</span>}
       {ist && <SegnoForma uid={ist.uid} trasformata={ist.trasformata} />}
@@ -265,6 +277,19 @@ function Posto3D({
         </span>
       )}
     </button>
+  );
+}
+
+/** Regole «posizioni»: lo scudo sulla carta che è in difesa. */
+function SegnoGuardia() {
+  return (
+    <span
+      className="absolute left-0 top-0 z-10 grid place-items-center rounded-br-[5px] bg-[#1f6fb5] p-[2px] text-white shadow"
+      title={B.posizioni.inDifesa}
+      data-testid="basi-guardia"
+    >
+      <Icona nome="difendi" className="size-[calc(var(--u,30px)*0.5)] min-h-3 min-w-3" />
+    </span>
   );
 }
 
@@ -549,13 +574,21 @@ export default function BasiBoard({
           (sel.tipo === "abilita" &&
             trovaIstanza(stato, sel.uid)?.carta.bersaglio_attiva === "posto")
           ? { tipo: sel.tipo, uid: sel.uid, corsia: c, posto: p }
-          : { tipo: sel.tipo, uid: sel.uid, bersaglio: ist!.uid },
+          : sel.tipo === "difendi" && ist!.uid === sel.uid
+            ? { tipo: sel.tipo, uid: sel.uid } // posizioni: solo in difesa, senza coprire nessuno
+            : { tipo: sel.tipo, uid: sel.uid, bersaglio: ist!.uid },
       );
       return;
     }
     const nuova = nuovaIn(c, p);
     if (nuova) {
-      setPiano((x) => ({ ...x, schiera: x.schiera.filter((y) => y !== nuova) }));
+      // posizioni: il primo tocco la gira in difesa, il secondo la toglie dal piano
+      if (stato.posizioni && !nuova.difesa)
+        setPiano((x) => ({
+          ...x,
+          schiera: x.schiera.map((y) => (y === nuova ? { ...y, difesa: true } : y)),
+        }));
+      else setPiano((x) => ({ ...x, schiera: x.schiera.filter((y) => y !== nuova) }));
       return;
     }
     if (ist) {
@@ -593,14 +626,34 @@ export default function BasiBoard({
   };
 
   const scegliOrdine = (uid: number, tipo: TipoOrdine) => {
-    if (conBersaglio(tipo, trovaIstanza(stato, uid)?.carta)) setSel({ k: "ordine", uid, tipo });
+    if (senzaBersaglio(stato, uid, tipo)) aggiungiOrdine({ tipo, uid });
+    else if (conBersaglio(tipo, trovaIstanza(stato, uid)?.carta))
+      setSel({ k: "ordine", uid, tipo });
     else aggiungiOrdine({ tipo, uid });
+  };
+
+  /** posizioni: «Difendi» mette in difesa, «Attacca» riporta in attacco chi è in difesa */
+  const nomiPosizione = (t: TipoOrdine, ist: IstanzaBasi) => {
+    const P = B.posizioni;
+    if (!stato.posizioni) return {};
+    if (t === "difendi")
+      return ist.guardia
+        ? { cosaFa: P.spiega.copri }
+        : { nome: P.inDifesa, cosaFa: P.spiega.difesa };
+    if (t === "attacca")
+      return ist.guardia
+        ? { nome: P.inAttacco, cosaFa: P.spiega.attacco }
+        : { cosaFa: P.spiega.mira };
+    return {};
   };
 
   const etichettaOrdine = (uid: number) => {
     const o = ordineDi(uid);
     if (!o) return null;
     const bers = o.bersaglio ? trovaIstanza(stato, o.bersaglio)?.carta.nome : null;
+    // posizioni: l'ordine senza bersaglio è solo il cambio di posizione
+    if (stato.posizioni && !bers && (o.tipo === "attacca" || o.tipo === "difendi"))
+      return o.tipo === "attacca" ? B.posizioni.inAttacco : B.posizioni.inDifesa;
     const nomeOrdine =
       o.tipo === "abilita"
         ? (trovaIstanza(stato, uid)?.carta.attiva ?? "")
@@ -627,7 +680,9 @@ export default function BasiBoard({
               ] ?? "",
               { abilita: trovaIstanza(stato, sel.uid)?.carta.attiva ?? "" },
             )
-          : (B.scegliBersaglio as Record<string, string>)[sel.tipo]
+          : stato.posizioni && sel.tipo === "difendi"
+            ? B.posizioni.scegliDifendi
+            : (B.scegliBersaglio as Record<string, string>)[sel.tipo]
         : sel?.k === "campo"
           ? fmt(U.scegliOrdine, { nome: trovaIstanza(stato, sel.uid)?.carta.nome ?? "" })
           : B.selezionaCarta;
@@ -666,6 +721,7 @@ export default function BasiBoard({
             lato: 1,
           }),
         lampo: !!ist && trasformate.has(ist.uid),
+        guardia: !!ist?.guardia,
         onClick: () => toccaSuo(c, p, ist),
       };
     const nuova = nuovaIn(c, p);
@@ -689,11 +745,18 @@ export default function BasiBoard({
       nuova: nuova ? cartaDi(nuova.carta) : undefined,
       previsto: previstoDi(vp, ist?.uid ?? (nuova ? uidNuova(vp, c, p) : undefined)),
       arriva: arriva ? trovaIstanza(stato, arriva.uid)?.carta.nome : undefined,
-      etichetta: ist ? etichettaOrdine(ist.uid) : null,
+      etichetta: ist
+        ? etichettaOrdine(ist.uid)
+        : nuova && stato.posizioni && !bloccato
+          ? nuova.difesa
+            ? B.posizioni.entraDifesa
+            : B.posizioni.entraAttacco
+          : null,
       scelto: sel?.k !== "mano" && !!ist && sel?.uid === ist.uid,
       attenuato: !!via,
       bersaglio: !!valido,
       lampo: !!ist && trasformate.has(ist.uid),
+      guardia: ist ? !!ist.guardia : !!nuova?.difesa,
       onClick: () => toccaMio(c, p, ist),
     };
   };
@@ -1248,6 +1311,7 @@ export default function BasiBoard({
                       tipo={t}
                       motivo={motivoOrdine(stato, piano, selCampo.uid, t)}
                       max={stato.ordini_max}
+                      {...nomiPosizione(t, selCampo)}
                       onClick={() => scegliOrdine(selCampo.uid, t)}
                       onSpiega={spiega}
                     />
@@ -1477,6 +1541,7 @@ function Posto({
   bersaglio,
   rivale,
   lampo,
+  guardia,
   colpo,
   segno,
   conto,
@@ -1486,7 +1551,11 @@ function Posto({
   testId,
   onClick,
 }: PostoProps) {
-  const cornice = bersaglio ? "outline outline-2 outline-[#ffd21f]" : "";
+  const cornice = bersaglio
+    ? "outline outline-2 outline-[#ffd21f]"
+    : guardia
+      ? "outline outline-2 outline-[#5fb6ff]"
+      : "";
   // carta caduta in questo turno: resta visibile (in piedi finché il colpo arriva, poi «KO»);
   // il posto però è libero e si tocca come un posto vuoto
   if (!ist && !nuova && caduta?.carta) {
@@ -1537,7 +1606,9 @@ function Posto({
       className={`relative ${cornice} ${attenuato || nuova ? "opacity-60" : ""}`}
       data-testid={testId}
       data-carta=""
+      data-guardia={guardia ? "" : undefined}
     >
+      {guardia && <SegnoGuardia />}
       {etichetta && (
         <span
           className="pointer-events-none absolute inset-x-0 -top-1 z-10 truncate bg-[#ffd21f] px-0.5 text-center text-[0.5rem] font-black uppercase text-black md:text-[0.6rem]"

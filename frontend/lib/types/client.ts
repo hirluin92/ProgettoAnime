@@ -139,6 +139,7 @@ export type Schiera =
 export type Carta2 = string;
 export type Corsia1 = number;
 export type Posto = number;
+export type Difesa = boolean;
 /**
  * @maxItems 2
  */
@@ -366,6 +367,7 @@ export interface SchieraIn {
   carta: Carta2;
   corsia: Corsia1;
   posto: Posto;
+  difesa: Difesa;
 }
 export interface OrdineIn {
   tipo: Tipo2;

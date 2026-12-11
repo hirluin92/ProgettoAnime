@@ -89,6 +89,8 @@ export interface IstanzaBasi {
   forma_motivo?: string | null;
   /** regole nuove: ha già usato la sua mossa */
   mossa_usata?: boolean;
+  /** regole di prova «posizioni»: la carta è in difesa */
+  guardia?: boolean;
 }
 
 export interface TrappolaBasi {
@@ -121,6 +123,8 @@ export interface CorsiaBasi {
 export interface StatoBasi {
   /** "classiche" o "nuove" (regole di prova, milestone 90) */
   regole?: string;
+  /** regole di prova (milestone 98): carte in attacco o in difesa, scudo per turno */
+  posizioni?: boolean;
   /** la mossa è gratis, ma ogni carta la usa una volta sola */
   mossa_una?: boolean;
   /** la forma non si paga: si prende quando la carta ha perso metà della Vita */
@@ -164,6 +168,8 @@ export interface SchieraBasi {
   carta: string;
   corsia: number;
   posto: number;
+  /** regole «posizioni»: la carta entra in difesa */
+  difesa?: boolean;
 }
 export interface OrdineBasi {
   tipo: TipoOrdine;
@@ -443,9 +449,11 @@ export function ordinePossibile(
   const alleati = posti[0].filter((x) => x && x.uid !== uid).length;
   switch (tipo) {
     case "attacca":
+      if (stato.posizioni && ist.guardia) return true; // torna in attacco
       // con un solo nemico nella pista lo colpisce già: l'ordine andrebbe sprecato
       return posti[1].filter(Boolean).length > 1;
     case "difendi":
+      if (stato.posizioni && !ist.guardia) return true; // si mette in difesa
       return alleati > 0;
     case "sposta":
       return postiLiberiAltrove(stato, piano, d.corsia, true);
@@ -471,6 +479,18 @@ export function ordinePossibile(
   }
 }
 
+/** Regole «posizioni»: l'ordine parte subito, senza toccare un bersaglio? Mettersi in difesa
+ * quando nella pista non c'è un alleato da coprire; tornare in attacco quando c'è al più un nemico. */
+export function senzaBersaglio(stato: StatoBasi, uid: number, tipo: TipoOrdine): boolean {
+  const d = dove(stato, uid);
+  const ist = trovaIstanza(stato, uid);
+  if (!stato.posizioni || !d || !ist) return false;
+  const posti = stato.corsie[d.corsia].posti;
+  if (tipo === "difendi") return posti[0].filter((x) => x && x.uid !== uid).length === 0;
+  if (tipo === "attacca") return !!ist.guardia && posti[1].filter(Boolean).length <= 1;
+  return false;
+}
+
 /** Il bersaglio toccato va bene per l'ordine scelto? `lato` 0 = mio, 1 = rivale. */
 export function bersaglioValido(
   stato: StatoBasi,
@@ -484,7 +504,12 @@ export function bersaglioValido(
   const nemicoQui = bersaglio.lato === 1 && bersaglio.corsia === d.corsia && !!bersaglio.uid;
   const alleatoQui = bersaglio.lato === 0 && bersaglio.corsia === d.corsia && !!bersaglio.uid;
   if (tipo === "attacca") return nemicoQui;
-  if (tipo === "difendi") return alleatoQui && bersaglio.uid !== uid;
+  // con le posizioni si può toccare la carta stessa: va in difesa senza coprire nessuno
+  if (tipo === "difendi")
+    return (
+      alleatoQui &&
+      (bersaglio.uid !== uid || (!!stato.posizioni && !trovaIstanza(stato, uid)?.guardia))
+    );
   if (tipo === "sposta")
     return (
       bersaglio.lato === 0 &&
@@ -575,7 +600,21 @@ export function raccontoRicco(
     const corsia = Number(e.corsia ?? 0) + 1;
     switch (e.t) {
       case "schiera":
-        r("schiera", fmt(E.schiera, { chi: chi(e.lato), carta: nome(e.uid) }), Number(e.lato));
+        r(
+          "schiera",
+          fmt(e.guardia ? E.schieraDifesa : E.schiera, { chi: chi(e.lato), carta: nome(e.uid) }),
+          Number(e.lato),
+        );
+        break;
+      case "posizione":
+        r(
+          "difesa",
+          fmt(e.guardia ? E.inDifesa : E.inAttacco, { carta: nome(e.uid) }),
+          latoDi(e.uid),
+        );
+        break;
+      case "argine":
+        r("difesa", fmt(E.argine, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
         break;
       case "colpo":
         if (e.base)
@@ -600,17 +639,23 @@ export function raccontoRicco(
           const conto = e.att != null && !motivi;
           const att = Number(e.att);
           const dif = Number(e.dif);
-          const testo = conto
-            ? att - dif >= 1
-              ? E.colpoConto
-              : v.n === 0
-                ? E.colpoParato // chi difende un alleato può parare tutto
-                : E.colpoMinimo
-            : !motivi
-              ? E.colpo
-              : v.n > 0
-                ? E.colpoRidotto
-                : E.colpoNullo;
+          // regole «posizioni»: il colpo si misura con lo scudo rimasto a chi lo prende
+          const scudo = e.scudo != null && conto;
+          const consumato =
+            scudo && dif < Number(e.scudo) ? fmt(E.scudoConsumato, { scudo: Number(e.scudo) }) : "";
+          const testo = scudo
+            ? (v.n > 0 ? E.colpoScudo : E.colpoScudoParato) + consumato
+            : conto
+              ? att - dif >= 1
+                ? E.colpoConto
+                : v.n === 0
+                  ? E.colpoParato // chi difende un alleato può parare tutto
+                  : E.colpoMinimo
+              : !motivi
+                ? E.colpo
+                : v.n > 0
+                  ? E.colpoRidotto
+                  : E.colpoNullo;
           r("colpo", unDanno(fmt(testo, { ...v, att, dif })), latoDi(e.uid));
         }
         break;
