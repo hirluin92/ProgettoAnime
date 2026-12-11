@@ -100,6 +100,8 @@ export interface BaseBasi {
 export interface CorsiaBasi {
   potere: string;
   testo_potere: string;
+  /** regole nuove: il ruolo che in questa pista ha +1 Attacco */
+  favorito?: string | null;
   basi: BaseBasi[]; // [mia, sua]
   posti: (IstanzaBasi | null)[][]; // [mia, sua][posto]
 }
@@ -662,9 +664,11 @@ export function raccontoRicco(
       case "potere":
         r(
           "potere",
-          fmt(E.potere, {
-            potere: (it.basi.poteri as Record<string, string>)[String(e.potere)] ?? "",
-          }),
+          e.potere === "torneo"
+            ? fmt(E.potereTorneo, { corsia, chi: chi(e.lato) })
+            : fmt(E.potere, {
+                potere: (it.basi.poteri as Record<string, string>)[String(e.potere)] ?? "",
+              }),
           typeof e.lato === "number" ? e.lato : null,
         );
         break;

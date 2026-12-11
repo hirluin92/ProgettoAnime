@@ -263,11 +263,14 @@ export function StemmaBase({
 export function TargaPista({
   nome,
   effetto,
+  favorito,
   corsia,
 }: {
   nome: string;
   /** cosa fa il potere, in poche parole: sempre scritto, non dietro un tasto */
   effetto?: string;
+  /** regole nuove: il ruolo favorito della pista, già scritto («Attaccante +1 Att») */
+  favorito?: string;
   corsia: number;
 }) {
   const t = TERRENI[corsia] ?? TERRENI[0];
@@ -287,6 +290,14 @@ export function TargaPista({
       {effetto && (
         <span className="text-[0.66rem] font-semibold leading-[1.15] text-[#d5dccf] md:text-xs">
           {effetto}
+        </span>
+      )}
+      {favorito && (
+        <span
+          className="text-[0.66rem] font-bold leading-[1.15] text-[#ffd76a] md:text-xs"
+          data-testid={`basi-favorito-${corsia}`}
+        >
+          ★ {favorito}
         </span>
       )}
     </span>

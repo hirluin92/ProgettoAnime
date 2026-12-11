@@ -162,8 +162,9 @@ def test_la_cpu_schiera_prima_il_campione_solo_col_risveglio() -> None:
         s = B.nuovo(2, m, m, forme=[forme_per(m), forme_per(m)], regole=regole)
         L = s.lati[0]
         tutte = {c.id: c for c in [*L.mano, *L.mazzo]}
-        L.mano = [tutte["tanjiro-kamado"], tutte["kyojuro-rengoku"]]  # costo 3 e costo 4
-        L.energia = 4
+        # con le classiche costa 3; con le nuove è un asso da 5: l'energia basta per uno solo
+        L.mano = [tutte["tanjiro-kamado"], tutte["kyojuro-rengoku"]]
+        L.energia = 4 if regole == B.CLASSICHE else 5
         scelte = AI.schiera(s, 0, random.Random(1))
         assert [x.carta for x in scelte] == [attesa]
 

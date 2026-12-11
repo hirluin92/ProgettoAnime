@@ -11,6 +11,7 @@ ordine alfabetico.
 
 import itertools
 import random
+from dataclasses import replace
 
 from app.duello import basi2 as B
 from app.duello.basi2 import (
@@ -39,6 +40,7 @@ from app.duello.basi2 import (
 
 PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
 PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
+PESO_TORNEO = 1.5  # piste nuove: quanto vale, schierando, l'energia in più del Torneo
 PESO_CAMPIONE = 3  # col Risveglio: di quanti costi il campione passa avanti quando si schiera
 
 
@@ -47,6 +49,21 @@ def _danno_stima(att: int, dif: int, perfora: bool) -> int:
 
 
 def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
+    """Quanto vale schierare `c` in quel posto. Con le piste nuove conta la carta com'è lì: col
+    ruolo favorito, la Luna rossa e la Vita della Palestra; e l'energia del Torneo."""
+    if not s.regole.piste:
+        return _valore_base(s, lato, c, corsia, posto)
+    p = s.poteri[corsia]
+    li = replace(
+        c,
+        att=c.att + B.bonus_pista(s, c, lato, corsia),
+        pv=c.pv + (2 if p == "palestra" else 0),
+    )
+    torneo = PESO_TORNEO if p == "torneo" and corsia not in s.torneo[lato] else 0.0
+    return _valore_base(s, lato, li, corsia, posto) + torneo
+
+
+def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
     nem = altro(lato)
     mia_base, sua_base = s.lati[lato].basi[corsia], s.lati[nem].basi[corsia]
     fronte = s.campo[corsia][nem][posto]

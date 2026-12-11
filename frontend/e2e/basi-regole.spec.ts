@@ -51,6 +51,15 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   await expect(page.getByTestId("basi-regole-nuove")).toBeVisible();
   await expect(page.getByTestId("basi-guida")).toContainText("2 ora, poi una in più");
   await expect(page.getByTestId("basi-energia")).toContainText(/Energia [23]\b/);
+  // milestone 92: le piste hanno le regole del primo Duello e un ruolo favorito ciascuna
+  for (const k of [0, 1, 2]) {
+    await expect(page.getByTestId(`basi-targa-${k}`)).toContainText(
+      /Torneo|Lava|Luna rossa|Fonte|Palestra/,
+    );
+    await expect(page.getByTestId(`basi-favorito-${k}`)).toContainText(
+      /(Attaccante|Difensore|Equilibrato|Veloce|Sostegno) \+1 Att/,
+    );
+  }
 
   // finché non c'è una mia carta in campo si schiera (l'energia cresce: entro tre turni si può)
   const mie = page.locator("[data-testid^='basi-posto-0-'][data-carta]");
@@ -84,6 +93,9 @@ test("Duello a basi con le regole nuove: 9 turni, mossa gratis una volta, scelta
   await page.getByTestId("basi-inizia").click();
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 1 di 12");
   await expect(page.getByTestId("basi-regole-nuove")).toHaveCount(0);
+  // con le classiche le piste restano quelle di sempre, senza ruolo favorito
+  await expect(page.getByTestId("basi-targa-0")).toBeVisible();
+  await expect(page.getByTestId("basi-favorito-0")).toHaveCount(0);
 });
 
 test("Duello a basi fra amici: chi ospita sceglie le regole nuove, valgono per tutti e due", async ({

@@ -109,6 +109,7 @@ class BaseView(Model):
 class CorsiaView(Model):
     potere: str
     testo_potere: str
+    favorito: str | None = None  # regole nuove: il ruolo che in questa pista ha +1 Attacco
     basi: list[BaseView]  # [mia, sua]
     posti: list[list[IstanzaView | None]]  # [mia, sua][posto]
 
@@ -280,7 +281,9 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
             [_vista_istanza(s, x, la == lato) for x in s.campo[c][la]]
             for la in (lato, B.altro(lato))
         ]
-        corsie.append(CorsiaView(potere=s.poteri[c], testo_potere=B.POTERI.get(s.poteri[c], ""),
+        p = s.poteri[c]
+        corsie.append(CorsiaView(potere=p, testo_potere=B.POTERI.get(p) or B.PISTE.get(p, ""),
+                                 favorito=s.favoriti[c] if s.favoriti else None,
                                  basi=basi, posti=posti))  # fmt: skip
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
@@ -573,7 +576,8 @@ def crea_partita(
         forme = [forme_per(mio, forme_mie), forme_a_caso(suo, rng)]
     stato = B.nuovo(seed, mio, suo, forme=forme, regole=B.REGOLE[regole])
     _pulisci()
-    extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole}
+    extra = {"livello": livello, "mazzi_nomi": nomi, "regole": regole,
+             "piste": B.REGOLE[regole].piste}  # fmt: skip
     registro = REG.nuovo_registro("cpu", seed, [mio, suo], stato.poteri, forme, extra)
     p = PartitaBasi(secrets.token_urlsafe(9), stato, livello, rng,
                     basi_registro.nuovo_codice(), registro, **campi)  # fmt: skip

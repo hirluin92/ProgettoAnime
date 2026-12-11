@@ -6,7 +6,7 @@ Funzioni pure: ricevono e restituiscono dati (dict serializzabili in JSON).
 """
 
 from collections.abc import Iterator
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 from app.duello import basi2 as B
@@ -89,6 +89,9 @@ def stato_iniziale(reg: dict[str, Any]) -> B.Stato:
     # dalla milestone 90 il registro dice con quali regole si è giocato (mazzi e forme sono
     # salvati come sono scritti: li adatta `nuovo`)
     regole = B.REGOLE[reg.get("regole", "classiche")]
+    if regole.piste and not reg.get("piste"):
+        # una partita con le regole nuove di prima della milestone 92 (piste e campioni assi)
+        regole = replace(regole, piste=False, asso=0)
     s = B.nuovo(reg["seed"], mazzi[0], mazzi[1], forme=forme, disegno=disegno, regole=regole)
     if s.poteri != reg["poteri"]:
         raise ValueError("il registro non corrisponde al seme")

@@ -713,6 +713,10 @@ export default function BasiBoard({
 
   const nomePotere = (potere: string) => (B.poteri as Record<string, string>)[potere] ?? potere;
   const effettoPotere = (potere: string) => (U.poteriBreve as Record<string, string>)[potere] ?? "";
+  const nomeRuolo = (ruolo: string) =>
+    (({ ...U.ruoli, ...U.ruoliNuove }) as Record<string, string>)[ruolo] ?? ruolo;
+  const favoritoBreve = (ruolo?: string | null) =>
+    ruolo ? U.favoritoBreve.replace("{ruolo}", nomeRuolo(ruolo)) : undefined;
   const danni = danniBasi(eventi, stato.corsie.length);
   /** la base com'è al passo che si sta guardando (a turno rivisto: com'è adesso) */
   const baseVista = (lato: number, c: number) => {
@@ -756,7 +760,12 @@ export default function BasiBoard({
       corsia: k,
       z: 0,
       contenuto: (
-        <TargaPista nome={nomePotere(c.potere)} effetto={effettoPotere(c.potere)} corsia={k} />
+        <TargaPista
+          nome={nomePotere(c.potere)}
+          effetto={effettoPotere(c.potere)}
+          favorito={favoritoBreve(c.favorito)}
+          corsia={k}
+        />
       ),
     },
   ]);
@@ -1033,6 +1042,7 @@ export default function BasiBoard({
                     <TargaPista
                       nome={nomePotere(corsia.potere)}
                       effetto={effettoPotere(corsia.potere)}
+                      favorito={favoritoBreve(corsia.favorito)}
                       corsia={c}
                     />
                   </div>
@@ -1242,7 +1252,9 @@ export default function BasiBoard({
                 <SchedePiste
                   corsie={stato.corsie.map((c) => ({
                     nome: nomePotere(c.potere),
-                    testo: c.testo_potere,
+                    testo: c.favorito
+                      ? `${c.testo_potere} ${U.favoritoLungo.replace("{ruolo}", nomeRuolo(c.favorito))}`
+                      : c.testo_potere,
                   }))}
                   fuoco={fuoco}
                   onFuoco={setFuoco}

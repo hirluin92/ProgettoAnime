@@ -45,7 +45,8 @@ class StanzaBasi:
             forme = [forme_per(m0, self.forme[0]), forme_per(m1, self.forme[1])]
         self.stato = B.nuovo(self.seed, m0, m1, forme=forme, regole=B.REGOLE[self.regole])
         self.codice = basi_registro.nuovo_codice()
-        extra = {"mazzi_nomi": list(self.mazzi), "regole": self.regole}
+        extra = {"mazzi_nomi": list(self.mazzi), "regole": self.regole,
+                 "piste": B.REGOLE[self.regole].piste}  # fmt: skip
         self.registro = REG.nuovo_registro("amici", self.seed, [m0, m1], self.stato.poteri, forme,
                                            extra)  # fmt: skip
         basi_registro.salva(self.codice, self.registro)

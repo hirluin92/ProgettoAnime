@@ -376,6 +376,7 @@ export type ManoRivale = number;
 export type Mazzo1 = number[];
 export type Potere = string;
 export type TestoPotere = string;
+export type Favorito = string | null;
 export type Vita1 = number;
 export type VitaMax = number;
 export type Caduta = boolean;
@@ -1041,6 +1042,7 @@ export interface CartaBasiView {
 export interface CorsiaView {
   potere: Potere;
   testo_potere: TestoPotere;
+  favorito: Favorito;
   basi: Basi1;
   posti: Posti;
 }

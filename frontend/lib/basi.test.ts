@@ -184,6 +184,16 @@ describe("Duello a basi: spiegazioni per l'interfaccia", () => {
     expect(motivoOrdine(s, due, 2, "ritirata")).toBe("finiti");
   });
 
+  test("il racconto dice chi prende l'energia del Torneo e che la lava brucia", () => {
+    const s = stato();
+    const righe = racconto(s, [
+      { t: "potere", lato: 0, potere: "torneo", corsia: 1 },
+      { t: "danno", uid: 7, n: 1, vita: 3, fonte: "lava" },
+    ]);
+    expect(righe[0]).toBe("Torneo, pista 2: Tu +1 energia al prossimo turno.");
+    expect(righe[1]).toContain("(lava)");
+  });
+
   test("raccontoRicco dà tipo e lato di ogni riga; danniBasi somma i colpi alle basi", () => {
     const s = stato();
     const ev = [
