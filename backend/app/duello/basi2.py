@@ -123,6 +123,17 @@ class Regole:
     parata_piena: bool = False
     # milestone 95: la ritirata rende metà del costo della carta, arrotondata in su (invece di 1)
     ritirata_meta: bool = False
+    # milestone 98, «posizioni»: ogni carta è in attacco o in difesa, e ci resta finché non le si
+    # dà l'ordine contrario. A ogni turno ha uno scudo: il suo Attacco se è in attacco, la sua
+    # Difesa se è in difesa. I colpi del turno si sommano e passa solo ciò che supera lo scudo
+    # (non c'è più «almeno 1»). Chi è in difesa non colpisce e, se cade, l'avanzo del colpo non
+    # arriva alla base. Le carte prendono i numeri di `FORMA_RUOLO_POS`
+    posizioni: bool = False
+    # milestone 98: nessun tetto agli ordini del turno (resta uno per carta)
+    ordini_liberi: bool = False
+    # milestone 98, da decidere: chi colpisce una carta in difesa senza superarne lo scudo
+    # prende lui la differenza (il «rimbalzo» dei giochi di carte coi mostri in difesa)
+    rimbalzo: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -132,7 +143,10 @@ NUOVE = Regole(
     mosse_pct=60, mossa_una=True, pista_conquistata=True, risveglio=True, iniziativa_a_sorte=True,
     base_semplice=True, piste=True, asso=5, trappole=True, parata_piena=True, ritirata_meta=True,
 )  # fmt: skip
-REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE)}
+# regole di prova (milestone 98): le nuove, con le posizioni e senza il tetto agli ordini
+# Vita e danni delle mosse più bassi: con lo scudo i colpi fanno meno danni
+POSIZIONI = replace(NUOVE, nome="posizioni", posizioni=True, ordini_liberi=True, mosse_pct=35)
+REGOLE: dict[str, Regole] = {r.nome: r for r in (CLASSICHE, NUOVE, POSIZIONI)}
 # le mosse il cui numero è un danno (o una soglia di Vita): si riducono insieme alla Vita
 MOSSE_A_DANNO = ("colpo", "cecchino", "raffica", "stordisci", "assorbi", "esegui", "sacrificio")
 
@@ -203,6 +217,7 @@ class Schiera:
     carta: str
     corsia: int
     posto: int
+    difesa: bool = False  # regola «posizioni»: la carta entra in difesa (non colpisce)
 
 
 @dataclass(frozen=True)
@@ -234,6 +249,7 @@ class Istanza:
     base: Carta2 | None = None
     resiste_usata: bool = False
     mossa_usata: bool = False  # regola «mossa una volta»: l'attiva è già stata usata
+    guardia: bool = False  # regola «posizioni»: la carta è in difesa (resta finché non cambia)
     # solo nel turno in corso
     att_extra: int = 0
     dif_extra: int = 0
@@ -340,15 +356,46 @@ RISVEGLIO_RUOLO: dict[str, tuple[int, int, int]] = {
     "veloce": (8, 0, 13),
     "supporto": (6, 1, 18),
 }
+# Milestone 98, regola «posizioni»: la Difesa è sulla stessa scala dell'Attacco, perché in difesa
+# fa da scudo al posto suo. Il difensore in difesa regge molto più di quanto colpisce,
+# l'equilibrato regge quanto colpisce, attaccante e veloce quando si fermano sono fragili. Con lo
+# scudo i danni sono pochi: la Vita è più bassa di quella di `FORMA_RUOLO`.
+FORMA_RUOLO_POS: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "attaccante": ((2, 0, 1), (3, 1, 2), (4, 1, 2), (5, 2, 3), (6, 2, 4), (7, 3, 5)),
+    "lottatore": ((1, 1, 2), (2, 2, 3), (3, 3, 4), (4, 4, 5), (5, 5, 6), (6, 6, 8)),
+    "tank": ((1, 3, 1), (2, 5, 2), (3, 7, 3), (4, 8, 4), (5, 9, 5), (6, 10, 6)),
+    "veloce": ((1, 0, 1), (2, 1, 2), (3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6)),
+    "supporto": ((1, 2, 2), (1, 3, 4), (2, 4, 4), (3, 5, 6), (4, 6, 7), (5, 7, 8)),
+}
+# i campioni risvegliati con le posizioni: stesso Attacco, Difesa scritta sul personaggio
+RISVEGLIO_FORMA_POS: dict[str, tuple[int, int, int]] = {
+    "son-goku--ultra-istinto": (10, 9, 8),
+    "vegeta--ultra-ego": (10, 5, 6),
+    "roronoa-zoro--re-degli-inferi": (9, 6, 5),
+    "sasuke-uchiha--rinnegan": (9, 6, 7),
+    "monkey-d-luffy--gear-5": (8, 6, 8),
+    "naruto-uzumaki--modalita-kurama": (8, 7, 6),
+    "zenitsu-agatsuma--dio-del-tuono": (7, 3, 7),
+    "tanjiro-kamado--segno": (6, 5, 8),
+}
+RISVEGLIO_RUOLO_POS: dict[str, tuple[int, int, int]] = {
+    "attaccante": (8, 3, 6),
+    "lottatore": (7, 7, 9),
+    "tank": (7, 11, 7),
+    "veloce": (7, 3, 7),
+    "supporto": (6, 8, 9),
+}
 # l'unica regola di ruolo: il veloce si sposta e colpisce nello stesso turno
 PASSIVA_RUOLO: dict[str, Abilita] = {"veloce": Abilita("fulmineo")}
 
 
-def semplice(c: Carta2) -> Carta2:
+def semplice(c: Carta2, posizioni: bool = False) -> Carta2:
     """La carta con la base semplice: ruolo dall'anime, numeri del ruolo, nessuna passiva (solo
-    il veloce ha la regola del suo ruolo). La mossa resta la sua."""
+    il veloce ha la regola del suo ruolo). La mossa resta la sua. `posizioni`: i numeri sono
+    quelli di `FORMA_RUOLO_POS`."""
     ruolo = ruolo_di(c.id, c.ruolo)
-    att, dif, pv = FORMA_RUOLO[ruolo][max(1, min(6, c.costo)) - 1]
+    tabella = FORMA_RUOLO_POS if posizioni else FORMA_RUOLO
+    att, dif, pv = tabella[ruolo][max(1, min(6, c.costo)) - 1]
     passiva = PASSIVA_RUOLO.get(ruolo, NESSUNA)
     return replace(c, ruolo=ruolo, att=att, dif=dif, pv=pv, passiva=passiva)
 
@@ -362,7 +409,8 @@ def adatta(c: Carta2, regole: Regole, campione: bool = False) -> Carta2:
     if regole.base_semplice and c.forma is None:
         if campione:
             c = replace(c, costo=max(c.costo, regole.asso))
-        c = replace(semplice(c), passiva=c.passiva) if campione else semplice(c)
+        s = semplice(c, regole.posizioni)
+        c = replace(s, passiva=c.passiva) if campione else s
     elif regole.vita_pct != 100:
         if regole.base_semplice:
             c = replace(c, ruolo=ruolo_di(c.id, c.ruolo))
@@ -393,7 +441,10 @@ def adatta_forma(f: Forma2, regole: Regole, base: Carta2 | None = None) -> Forma
     carta = adatta(f.carta, regole)
     if regole.base_semplice and base is not None:
         ruolo = ruolo_di(base.id, base.ruolo)
-        att, dif, pv = RISVEGLIO_FORMA.get(f.carta.id) or RISVEGLIO_RUOLO[ruolo]
+        if regole.posizioni:
+            att, dif, pv = RISVEGLIO_FORMA_POS.get(f.carta.id) or RISVEGLIO_RUOLO_POS[ruolo]
+        else:
+            att, dif, pv = RISVEGLIO_FORMA.get(f.carta.id) or RISVEGLIO_RUOLO[ruolo]
         carta = replace(carta, ruolo=ruolo, att=att, dif=dif, pv=pv)
     f = replace(f, carta=carta)
     return replace(f, supplemento=0, attesa=0) if regole.risveglio else f
@@ -606,11 +657,25 @@ def difesa(s: Stato, i: Istanza) -> int:
     return max(0, d)
 
 
+def scudo(s: Stato, i: Istanza) -> int:
+    """Regola «posizioni»: quanto la carta assorbe in un turno, sommando i colpi: il suo Attacco
+    se è in attacco, la sua Difesa se è in difesa."""
+    return difesa(s, i) if i.guardia else attacco(s, i)
+
+
+def ordini_max(regole: Regole) -> int:
+    """Quanti ordini si possono dare in un turno (sempre uno per carta)."""
+    return CORSIE * POSTI if regole.ordini_liberi else ORDINI_PER_TURNO
+
+
 def danno_colpo(s: Stato, i: Istanza, b: Istanza) -> int:
-    """Quanto fa il colpo di i su b (prima di riflessi e calma)."""
+    """Quanto fa il colpo di i su b (prima di riflessi e calma). Con le posizioni: se è il solo
+    colpo che b prende nel turno."""
     a = attacco(s, i)
     if i.carta.passiva.tipo == "perfora":
         return a
+    if s.regole.posizioni:
+        return max(0, a - scudo(s, b))
     return max(1, a - difesa(s, b))
 
 
@@ -668,7 +733,7 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
     if s.finita:
         raise MossaNonValida("la partita è finita")
     L = s.lati[lato]
-    if len(piano.ordini) > ORDINI_PER_TURNO:
+    if not s.regole.ordini_liberi and len(piano.ordini) > ORDINI_PER_TURNO:
         raise MossaNonValida(f"al massimo {ORDINI_PER_TURNO} ordini per turno")
     if len({o.uid for o in piano.ordini}) != len(piano.ordini):
         raise MossaNonValida("un solo ordine per carta")
@@ -685,6 +750,8 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
         if o.tipo == "trasforma":
             if (m := motivo_forma(s, i)) is not None:
                 raise MossaNonValida(m)
+        elif o.tipo in ("attacca", "difendi") and s.regole.posizioni and o.bersaglio is None:
+            pass  # solo il cambio di posizione: torna in attacco, o si mette in difesa
         elif o.tipo == "attacca":
             if b is None or b.lato == lato or b.corsia != i.corsia:
                 raise MossaNonValida("si attacca un nemico della stessa pista")
@@ -729,6 +796,8 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
             raise MossaNonValida("posto non valido")
         if (x.corsia, x.posto) in occupati:
             raise MossaNonValida("posto occupato")
+        if x.difesa and not s.regole.posizioni:
+            raise MossaNonValida("con queste regole non si entra in difesa")
         occupati.add((x.corsia, x.posto))
     if piano.trappole and not s.regole.trappole:
         raise MossaNonValida("con queste regole non ci sono trappole")
@@ -971,9 +1040,11 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             vita = carta.pv + (2 if dojo else PALESTRA if s.poteri[x.corsia] == "palestra" else 0)
             i = Istanza(s.prossimo_uid, carta, lato, x.corsia, x.posto, vita, vita, s.turno)
             s.prossimo_uid += 1
+            i.guardia = x.difesa
             s.campo[x.corsia][lato][x.posto] = i
             ev.append({"t": "schiera", "uid": i.uid, "lato": lato, "corsia": x.corsia,
-                       "posto": x.posto, "carta": carta.id, "vita": vita})  # fmt: skip
+                       "posto": x.posto, "carta": carta.id, "vita": vita,
+                       **({"guardia": True} if x.difesa else {})})  # fmt: skip
             if s.poteri[x.corsia] == "torneo" and x.corsia not in s.torneo[lato]:
                 s.torneo[lato].add(x.corsia)
                 L.bonus += 1
@@ -1010,6 +1081,10 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             i = trova(s, o.uid)
             if i is None:
                 continue
+            if s.regole.posizioni and o.tipo in ("attacca", "difendi"):
+                if i.guardia != (o.tipo == "difendi"):  # la posizione resta finché non cambia
+                    i.guardia = o.tipo == "difendi"
+                    ev.append({"t": "posizione", "uid": i.uid, "guardia": i.guardia})
             if o.tipo == "difendi" and trova(s, o.bersaglio) and o.bersaglio is not None:
                 difese[o.bersaglio] = i.uid
                 ferme.add(i.uid)
@@ -1020,8 +1095,14 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
     # posto, e in ogni coppia colpisce prima chi ha l'iniziativa; poi chi non ha nessuno davanti.
     # Una carta che cade prima del suo colpo non colpisce più.
     forza = {i.uid: attacco(s, i) for i in carte_in_campo(s)}
+    posizioni = s.regole.posizioni
+    # posizioni: lo scudo di ogni carta in questo turno, e quanto ne resta colpo dopo colpo
+    scudi0 = {i.uid: scudo(s, i) for i in carte_in_campo(s)} if posizioni else {}
+    scudi = dict(scudi0)
     attaccanti = [
-        i for i in carte_in_campo(s) if i.uid not in ferme and not i.stordita and not i.schiva
+        i
+        for i in carte_in_campo(s)
+        if i.uid not in ferme and not i.stordita and not i.schiva and not i.guardia
     ]
     attaccanti.sort(key=lambda i: (di_fronte(s, i) is None, i.corsia, i.posto, i.lato != primo))
     spazzate: list[tuple[Istanza, int]] = []
@@ -1048,12 +1129,25 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 _ferisci(s, i, 1, ev, "vulcano")
             continue
         a = forza[i.uid]
-        dif_b = 0 if i.carta.passiva.tipo == "perfora" else difesa(s, b)
-        pieno = n = max(minimo, a - dif_b)
+        perfora = i.carta.passiva.tipo == "perfora"
+        if posizioni:  # passa solo ciò che supera lo scudo rimasto (chi perfora lo ignora)
+            dif_b = 0 if perfora else scudi.get(b.uid, 0)
+            pieno = n = max(0, a - dif_b)
+        else:
+            dif_b = 0 if perfora else difesa(s, b)
+            pieno = n = max(minimo, a - dif_b)
         if b.schiva:
             ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False})
             ev.append({"t": "schiva", "uid": b.uid})
             continue
+        if posizioni and not perfora:
+            scudi[b.uid] = max(0, dif_b - a)
+            if s.regole.rimbalzo and b.guardia and dif_b > a:
+                ev.append({"t": "colpo", "uid": i.uid, "bersaglio": b.uid, "n": 0, "base": False,
+                           "att": a, "dif": dif_b, "scudo": scudi0.get(b.uid, 0),
+                           "guardia": True})  # fmt: skip
+                _ferisci(s, i, dif_b - a, ev, "rimbalzo")
+                continue
         # perché il colpo fa meno di Attacco meno Difesa: lo dice il racconto
         motivi: list[str] = []
         if b.carta.passiva.tipo == "riflessi" and not b.riflessi_usati:
@@ -1075,8 +1169,13 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             colpo |= {"pieno": pieno, "motivi": motivi}
         if s.regole.base_semplice:  # il conto si mostra: Attacco − Difesa = danni
             colpo |= {"att": a, "dif": dif_b}
+        if posizioni:  # lo scudo intero del turno e la posizione di chi è colpito
+            colpo |= {"scudo": scudi0.get(b.uid, 0), "guardia": b.guardia}
         ev.insert(qui, colpo)
-        if b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
+        if posizioni and b.guardia and b.vita <= 0 and n > prima:
+            # chi cade in difesa ferma il colpo: l'avanzo non arriva alla base
+            ev.append({"t": "argine", "uid": b.uid, "n": n - prima, "corsia": i.corsia})
+        elif b.vita <= 0 and n > prima and not sua_base.caduta:  # l'avanzo sfonda alla base
             ev.append({"t": "sfonda", "uid": i.uid, "n": (n - prima) * _assedio(s),
                        "corsia": i.corsia})  # fmt: skip
             _danno_base(s, altro(i.lato), i.corsia, n - prima, ev)

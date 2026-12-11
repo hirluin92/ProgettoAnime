@@ -43,15 +43,43 @@ PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimast
 PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
 PESO_TORNEO = 1.5  # piste nuove: quanto vale, schierando, l'energia in più del Torneo
 PESO_CAMPIONE = 3  # col Risveglio: di quanti costi il campione passa avanti quando si schiera
+GIRI_ORDINI = 3  # ordini liberi: quanti ne aggiunge, uno alla volta, oltre ai primi due
 
 
 def _danno_stima(att: int, dif: int, perfora: bool) -> int:
     return att if perfora else max(1, att - dif)
 
 
+def _valore_difesa(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
+    """Posizioni: quanto vale far entrare `c` in difesa in quel posto. Non colpisce: vale ciò che
+    ferma (i colpi che andrebbero alla base o a un compagno), meno il rischio di cadere."""
+    nem = altro(lato)
+    sue = [e for e in s.campo[corsia][nem] if e is not None and not e.guardia]
+    if not sue:
+        return 0.0
+    fronte = s.campo[corsia][nem][posto]
+    mie = [x for x in s.campo[corsia][lato] if x is not None]
+    # chi la colpirebbe: chi le sta di fronte, o tutti se la pista è vuota dal mio lato
+    su_di_lei = [e for e in sue if e is fronte or not mie]
+    if not su_di_lei:
+        return 0.2
+    arrivo = sum(attacco(s, e) for e in su_di_lei)
+    passa = max(0, arrivo - c.dif)
+    v = 0.0 if s.lati[lato].basi[corsia].caduta else min(arrivo, c.dif) * 1.0
+    return v + 0.5 - (c.costo if passa >= c.pv else passa * 0.3)
+
+
 def _valore_posto(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
     """Quanto vale schierare `c` in quel posto. Con le piste nuove conta la carta com'è lì: col
-    ruolo favorito, la Luna rossa e la Vita della Palestra; e l'energia del Torneo."""
+    ruolo favorito, la Luna rossa e la Vita della Palestra; e l'energia del Torneo. Con le
+    posizioni: nella posizione migliore fra attacco e difesa."""
+    if s.regole.posizioni:
+        return max(_valore_attacco(s, lato, c, corsia, posto),
+                   _valore_difesa(s, lato, c, corsia, posto))  # fmt: skip
+    return _valore_attacco(s, lato, c, corsia, posto)
+
+
+def _valore_attacco(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> float:
     if not s.regole.piste:
         return _valore_base(s, lato, c, corsia, posto)
     p = s.poteri[corsia]
@@ -69,6 +97,13 @@ def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> flo
     mia_base, sua_base = s.lati[lato].basi[corsia], s.lati[nem].basi[corsia]
     fronte = s.campo[corsia][nem][posto]
     perf = c.passiva.tipo == "perfora"
+    if fronte is not None and s.regole.posizioni:
+        # con le posizioni conta lo scudo: il suo, e il mio Attacco se entro in attacco
+        mio = c.att if perf else max(0, c.att - B.scudo(s, fronte))
+        suo = 0 if fronte.guardia else max(0, attacco(s, fronte) - c.att)
+        v = 0.0 if mia_base.caduta or fronte.guardia else attacco(s, fronte) * 1.0
+        v += fronte.carta.costo * 1.5 if mio >= fronte.vita else mio * 0.4
+        return v - (c.costo if suo >= c.pv else 0)
     if fronte is not None:
         mio = _danno_stima(c.att, B.difesa(s, fronte), perf)
         suo = _danno_stima(attacco(s, fronte), c.dif, fronte.carta.passiva.tipo == "perfora")
@@ -83,7 +118,10 @@ def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> flo
     nemi = [x for x in s.campo[corsia][nem] if x is not None]
     if nemi:
         vicino = min(nemi, key=lambda x: abs(x.posto - posto))
-        mio = _danno_stima(c.att, B.difesa(s, vicino), perf)
+        if s.regole.posizioni:  # chi è già colpito da un altro ha lo scudo consumato
+            mio = c.att if perf else max(1, c.att - B.scudo(s, vicino) // 2)
+        else:
+            mio = _danno_stima(c.att, B.difesa(s, vicino), perf)
         return 1.0 + (vicino.carta.costo if mio >= vicino.vita else mio * 0.3)
     if sua_base.caduta:
         return 0.1
@@ -136,7 +174,10 @@ def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[S
 
 
 def _in_arrivo(s: Stato, i: Istanza) -> int:
-    return sum(danno_colpo(s, e, i) for e in nemici(s, i) if bersaglio_naturale(s, e) is i)
+    su_di_me = [e for e in nemici(s, i) if bersaglio_naturale(s, e) is i]
+    if s.regole.posizioni:  # i colpi si sommano, lo scudo si toglie una volta sola
+        return max(0, sum(attacco(s, e) for e in su_di_me if not e.guardia) - B.scudo(s, i))
+    return sum(danno_colpo(s, e, i) for e in su_di_me)
 
 
 def candidati(s: Stato, lato: int) -> list[Ordine]:
@@ -167,7 +208,13 @@ def candidati(s: Stato, lato: int) -> list[Ordine]:
             else:
                 out.append(Ordine("abilita", i.uid))
         fronte = B.di_fronte(s, i)
-        out += [Ordine("attacca", i.uid, e.uid) for e in nemici(s, i) if e is not fronte]
+        if s.regole.posizioni:  # il cambio di posizione: in difesa, o di nuovo in attacco
+            out.append(Ordine("attacca" if i.guardia else "difendi", i.uid))
+        out += [
+            Ordine("attacca", i.uid, e.uid)
+            for e in nemici(s, i)
+            if e is not fronte or (i.guardia and len(nemici(s, i)) > 1)
+        ]
         out += [Ordine("difendi", i.uid, x.uid) for x in alleati(s, i)]
         out.append(Ordine("ritirata", i.uid))
         for c in (i.corsia - 1, i.corsia + 1):
@@ -211,6 +258,14 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
                 v = 1.5 - a.costo * 0.5
         elif o.tipo == "ritirata" and _in_arrivo(s, i) >= i.vita and i.carta.costo >= 4:
             v = i.carta.costo * 0.8
+        elif s.regole.posizioni and o.bersaglio is None and o.tipo in ("attacca", "difendi"):
+            # in difesa se lì regge di più e sta per prendere danni; di nuovo in attacco se
+            # nessuno la minaccia
+            arrivo = _in_arrivo(s, i)
+            if o.tipo == "difendi" and arrivo > 0 and B.difesa(s, i) > attacco(s, i):
+                v = 1.0 + min(arrivo, i.vita) * 0.5
+            elif o.tipo == "attacca" and arrivo == 0:
+                v = 1.0 + attacco(s, i) * 0.3
         if v > 0.5:
             cand.append((v * rng.uniform(0.8, 1.2), o))
     scelti: list[Ordine] = []
@@ -223,7 +278,7 @@ def _semplici(s: Stato, lato: int, rng: random.Random) -> list[Ordine]:
             continue
         scelti.append(o)
         spesa += c
-        if len(scelti) == B.ORDINI_PER_TURNO:
+        if len(scelti) == B.ordini_max(s.regole):
             break
     return scelti
 
@@ -264,10 +319,22 @@ def trappole_cpu(s: Stato, lato: int, piano: Piano, rng: random.Random) -> tuple
     return (Trappola(tipo, c),) if v > 1.2 else ()
 
 
+def _entra_in_difesa(s: Stato, lato: int, x: Schiera) -> bool:
+    """Posizioni: la carta entra in difesa se in quel posto vale più che in attacco."""
+    c = next((m for m in s.lati[lato].mano if m.id == x.carta), None)
+    if c is None:
+        return False
+    return _valore_difesa(s, lato, c, x.corsia, x.posto) > _valore_attacco(
+        s, lato, c, x.corsia, x.posto
+    )
+
+
 def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) -> Piano:
     riserva = sum(B.costo_ordine(s, o) for o in ordini)
     presi = {(o.corsia, o.posto) for o in ordini if o.corsia is not None}
     sch = [x for x in schiera(s, lato, rng, riserva) if (x.corsia, x.posto) not in presi]
+    if s.regole.posizioni:
+        sch = [replace(x, difesa=True) if _entra_in_difesa(s, lato, x) else x for x in sch]
     return Piano(tuple(sch), ordini)
 
 
@@ -353,4 +420,30 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
         v = _prova(s, lato, p, suoi)
         if v > valore:
             valore, migliore = v, p
+    if s.regole.ordini_liberi:
+        # senza tetto agli ordini: ne aggiunge uno alla volta finché la partita migliora
+        tutti = [o for _, o, _ in singoli]
+        for _ in range(GIRI_ORDINI):
+            presi = {o.uid for o in migliore.ordini}
+            prove = [
+                (_prova(s, lato, p, suoi), k, p)
+                for k, o in enumerate(tutti)
+                if o.uid not in presi
+                for p in [piano((*migliore.ordini, o))]
+            ]
+            if not prove or max(prove)[0] <= valore:
+                break
+            valore, _, migliore = max(prove)
+    if s.regole.posizioni:
+        # chi entra: prova anche la posizione contraria a quella scelta a occhio
+        for k, x in enumerate(migliore.schiera):
+            sch = (
+                *migliore.schiera[:k],
+                replace(x, difesa=not x.difesa),
+                *migliore.schiera[k + 1 :],
+            )
+            p = replace(migliore, schiera=sch)
+            v = _prova(s, lato, p, suoi)
+            if v > valore:
+                valore, migliore = v, p
     return replace(migliore, trappole=trappole_cpu(s, lato, migliore, rng))
