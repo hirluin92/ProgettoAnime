@@ -735,7 +735,8 @@ class RoomManager:
         if msg.turno is not None and msg.turno != sb.stato.turno:
             raise RoomError("turno_passato", "Il turno era già finito: il piano non è stato usato")
         try:
-            sb.invia(pid, piano_da(PianoIn(schiera=msg.schiera, ordini=msg.ordini)), now())
+            piano = PianoIn(schiera=msg.schiera, ordini=msg.ordini, trappole=msg.trappole)
+            sb.invia(pid, piano_da(piano), now())
         except BasiNonValida as e:
             raise RoomError("bad_moves", str(e)) from e
         self._accoda_basi(room)
@@ -746,7 +747,7 @@ class RoomManager:
         sb: StanzaBasi | None = room.extras.get("basi")
         esito = None
         if room.phase == "basi" and sb is not None and pid in sb.giocatori:
-            piano = piano_da(PianoIn(schiera=msg.schiera, ordini=msg.ordini))
+            piano = piano_da(PianoIn(schiera=msg.schiera, ordini=msg.ordini, trappole=msg.trappole))
             try:
                 esito = anteprima_basi(sb.stato, sb.lato(pid), piano)
             except BasiNonValida:

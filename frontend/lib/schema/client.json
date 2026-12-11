@@ -77,13 +77,21 @@
           "title": "Ordini",
           "type": "array"
         },
+        "trappole": {
+          "items": {
+            "$ref": "#/$defs/TrappolaIn"
+          },
+          "maxItems": 3,
+          "title": "Trappole",
+          "type": "array"
+        },
         "rid": {
           "default": 0,
           "title": "Rid",
           "type": "integer"
         }
       },
-      "required": ["type", "schiera", "ordini", "rid"],
+      "required": ["type", "schiera", "ordini", "trappole", "rid"],
       "title": "BasiAnteprima",
       "type": "object"
     },
@@ -112,6 +120,14 @@
           "title": "Ordini",
           "type": "array"
         },
+        "trappole": {
+          "items": {
+            "$ref": "#/$defs/TrappolaIn"
+          },
+          "maxItems": 3,
+          "title": "Trappole",
+          "type": "array"
+        },
         "turno": {
           "anyOf": [
             {
@@ -125,7 +141,7 @@
           "title": "Turno"
         }
       },
-      "required": ["type", "schiera", "ordini", "turno"],
+      "required": ["type", "schiera", "ordini", "trappole", "turno"],
       "title": "BasiPiano",
       "type": "object"
     },
@@ -368,7 +384,7 @@
     "OrdineIn": {
       "properties": {
         "tipo": {
-          "enum": ["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma"],
+          "enum": ["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma", "fondi"],
           "title": "Tipo",
           "type": "string"
         },
@@ -789,6 +805,22 @@
       },
       "required": ["type", "attive"],
       "title": "TecnicheProva",
+      "type": "object"
+    },
+    "TrappolaIn": {
+      "properties": {
+        "tipo": {
+          "maxLength": 20,
+          "title": "Tipo",
+          "type": "string"
+        },
+        "corsia": {
+          "title": "Corsia",
+          "type": "integer"
+        }
+      },
+      "required": ["tipo", "corsia"],
+      "title": "TrappolaIn",
       "type": "object"
     },
     "UpdateSettings": {

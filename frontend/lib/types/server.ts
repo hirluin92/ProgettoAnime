@@ -346,6 +346,12 @@ export type MossaUna = boolean;
 export type Risveglio1 = boolean;
 export type EnergiaProssima = number;
 export type Riserva1 = number | null;
+export type Tipo2 = string;
+export type Nome11 = string;
+export type Testo1 = string;
+export type Costo4 = number;
+export type Usata = boolean;
+export type Trappole = TrappolaView[];
 export type Turno5 = number;
 export type TurniMax = number;
 export type AssedioDal = number;
@@ -354,10 +360,10 @@ export type EnergiaRivale = number;
 export type OrdiniMax = number;
 export type Iniziativa = number;
 export type Id10 = string;
-export type Nome11 = string;
+export type Nome12 = string;
 export type Anime3 = string;
 export type Ruolo = string;
-export type Costo4 = number;
+export type Costo5 = number;
 export type Att = number;
 export type Dif = number;
 export type Vita = number;
@@ -368,6 +374,7 @@ export type TestoAttiva = string;
 export type CostoAttiva = number;
 export type BersaglioAttiva = "nemico" | "nemico_ovunque" | "alleato" | "posto" | "nessuno";
 export type ImmagineUrl2 = string | null;
+export type Immagini = string[];
 export type Rating2 = number;
 export type Forma4 = string | null;
 export type SegnoPassiva = ("att" | "dif") | null;
@@ -377,6 +384,8 @@ export type Mazzo1 = number[];
 export type Potere = string;
 export type TestoPotere = string;
 export type Favorito = string | null;
+export type TrappolaMia = string | null;
+export type TrappolaSua = boolean;
 export type Vita1 = number;
 export type VitaMax = number;
 export type Caduta = boolean;
@@ -388,7 +397,7 @@ export type Att1 = number;
 export type Dif1 = number;
 export type Entrata = number;
 export type Id11 = string;
-export type Nome12 = string;
+export type Nome13 = string;
 export type Supplemento = number;
 export type Aumento = number;
 export type Att2 = number;
@@ -407,6 +416,11 @@ export type TestoAttivaNuove = string | null;
 export type Trasformata = boolean;
 export type FormaMotivo = string | null;
 export type MossaUsata = boolean;
+export type Con = number;
+export type Nome14 = string;
+export type Turni1 = number;
+export type Motivo = string | null;
+export type FusaFino = number | null;
 export type Posti = (IstanzaView1 | null)[][];
 export type Corsie3 = CorsiaView[];
 export type Finita2 = boolean;
@@ -1005,6 +1019,7 @@ export interface StatoBasiView {
   risveglio: Risveglio1;
   energia_prossima: EnergiaProssima;
   riserva: Riserva1;
+  trappole: Trappole;
   turno: Turno5;
   turni_max: TurniMax;
   assedio_dal: AssedioDal;
@@ -1019,12 +1034,19 @@ export interface StatoBasiView {
   finita: Finita2;
   vincitore: Vincitore4;
 }
+export interface TrappolaView {
+  tipo: Tipo2;
+  nome: Nome11;
+  testo: Testo1;
+  costo: Costo4;
+  usata: Usata;
+}
 export interface CartaBasiView {
   id: Id10;
-  nome: Nome11;
+  nome: Nome12;
   anime: Anime3;
   ruolo: Ruolo;
-  costo: Costo4;
+  costo: Costo5;
   att: Att;
   dif: Dif;
   vita: Vita;
@@ -1035,6 +1057,7 @@ export interface CartaBasiView {
   costo_attiva: CostoAttiva;
   bersaglio_attiva: BersaglioAttiva;
   immagine_url: ImmagineUrl2;
+  immagini: Immagini;
   rating: Rating2;
   forma: Forma4;
   segno_passiva: SegnoPassiva;
@@ -1043,6 +1066,8 @@ export interface CorsiaView {
   potere: Potere;
   testo_potere: TestoPotere;
   favorito: Favorito;
+  trappola_mia: TrappolaMia;
+  trappola_sua: TrappolaSua;
   basi: Basi1;
   posti: Posti;
 }
@@ -1063,13 +1088,15 @@ export interface IstanzaView1 {
   trasformata: Trasformata;
   forma_motivo: FormaMotivo;
   mossa_usata: MossaUsata;
+  fusione: FusioneView | null;
+  fusa_fino: FusaFino;
 }
 /**
  * Una forma di un campione: la scheda per la lobby e per il pulsante «Trasformati».
  */
 export interface FormaView {
   id: Id11;
-  nome: Nome12;
+  nome: Nome13;
   supplemento: Supplemento;
   aumento: Aumento;
   att: Att2;
@@ -1085,6 +1112,13 @@ export interface FormaView {
   dif_nuove: DifNuove;
   vita_nuove: VitaNuove;
   testo_attiva_nuove: TestoAttivaNuove;
+}
+export interface FusioneView {
+  con: Con;
+  nome: Nome14;
+  carta: CartaBasiView;
+  turni: Turni1;
+  motivo: Motivo;
 }
 /**
  * Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).

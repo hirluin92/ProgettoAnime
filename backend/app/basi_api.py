@@ -47,6 +47,8 @@ class CartaBasiView(Model):
     costo_attiva: int
     bersaglio_attiva: BersaglioAttiva
     immagine_url: str | None
+    # una fusione non ha un ritratto suo: la plancia affianca quelli delle due carte
+    immagini: list[str] = []
     rating: int
     forma: str | None
     # la passiva cambia i colpi che dà ("att") o quelli che riceve ("dif") in un modo che i numeri
@@ -85,6 +87,22 @@ class CampioneView(Model):
     forme: list[FormaView]
 
 
+class FusioneView(Model):
+    con: int  # uid della compagna, nella stessa pista
+    nome: str
+    carta: CartaBasiView  # la carta della fusione (la Vita vera è la somma delle due)
+    turni: int
+    motivo: str | None = None  # perché non ancora (None = pronta)
+
+
+class TrappolaView(Model):
+    tipo: str
+    nome: str
+    testo: str
+    costo: int
+    usata: bool  # già piazzata in questa partita
+
+
 class IstanzaView(Model):
     uid: int
     carta: CartaBasiView
@@ -98,6 +116,9 @@ class IstanzaView(Model):
     # milestone 90: perché adesso non può prendere la forma (None = può), e se ha già usato la mossa
     forma_motivo: str | None = None
     mossa_usata: bool = False
+    # milestone 93, fusione. Si vede anche sulle carte del rivale: è il segnale «fusione pronta»
+    fusione: FusioneView | None = None  # con chi può fondersi e in cosa
+    fusa_fino: int | None = None  # è una fusione: l'ultimo turno in cui resta fusa
 
 
 class BaseView(Model):
@@ -110,6 +131,9 @@ class CorsiaView(Model):
     potere: str
     testo_potere: str
     favorito: str | None = None  # regole nuove: il ruolo che in questa pista ha +1 Attacco
+    # milestone 93: la mia trappola coperta qui (il tipo) e se il rivale ne ha una (non quale)
+    trappola_mia: str | None = None
+    trappola_sua: bool = False
     basi: list[BaseView]  # [mia, sua]
     posti: list[list[IstanzaView | None]]  # [mia, sua][posto]
 
@@ -120,6 +144,7 @@ class StatoBasiView(Model):
     risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
     energia_prossima: int = 0  # quanta ne arriva al prossimo turno
     riserva: int | None = None  # quanta energia non spesa resta (None = tutta)
+    trappole: list[TrappolaView] = Field(default_factory=list)  # le mie (vuoto: non si usano)
     turno: int
     turni_max: int
     assedio_dal: int
@@ -185,6 +210,9 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
         costo_attiva=c.attiva.costo,
         bersaglio_attiva=_bersaglio(c.attiva),
         immagine_url=immagine_di(c.id),
+        immagini=[
+            u for f in B.FUSIONI if f.carta.id == c.id for x in (f.a, f.b) if (u := immagine_di(x))
+        ],
         rating=cat[0].rating if cat else 0,
         forma=c.forma,
         segno_passiva=_PASSIVE_SUI_COLPI.get(c.passiva.tipo),  # type: ignore[arg-type]
@@ -237,7 +265,22 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
         trasformata=i.base is not None,
         forma_motivo=B.motivo_forma(s, i) if f else None,
         mossa_usata=s.regole.mossa_una and i.mossa_usata,
+        fusione=_vista_fusione(s, i),
+        fusa_fino=i.fusa_fino if i.fusa is not None else None,
     )
+
+
+def _vista_fusione(s: B.Stato, i: B.Istanza) -> FusioneView | None:
+    """Con chi può fondersi `i`: solo finché la fusione è ancora possibile in questa partita."""
+    cf = B.compagno_di_fusione(s, i)
+    if cf is None:
+        return None
+    b, f = cf
+    motivo = B.motivo_fusione(s, i, b)
+    if motivo is not None and not motivo.startswith("devono essere in campo"):
+        return None  # già usata o una delle due si è risvegliata: non è più una possibilità
+    return FusioneView(con=b.uid, nome=f.carta.nome, carta=vista_carta_basi(f.carta),
+                       turni=s.regole.fusione, motivo=motivo)  # fmt: skip
 
 
 def forme_per(carte: list[B.Carta2], scelte: dict[str, str] | None = None) -> dict[str, B.Forma2]:
@@ -284,7 +327,16 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         p = s.poteri[c]
         corsie.append(CorsiaView(potere=p, testo_potere=B.POTERI.get(p) or B.PISTE.get(p, ""),
                                  favorito=s.favoriti[c] if s.favoriti else None,
+                                 trappola_mia=(tm := s.trappole[lato][c]) and tm[0],
+                                 trappola_sua=s.trappole[B.altro(lato)][c] is not None,
                                  basi=basi, posti=posti))  # fmt: skip
+    trappole = [
+        TrappolaView(
+            tipo=k, nome=t.nome, testo=t.testo, costo=t.costo, usata=k in s.trappole_usate[lato]
+        )  # fmt: skip
+        for k, t in B.TRAPPOLE.items()
+        if s.regole.trappole
+    ]
     vinc = None if s.vincitore is None else (0 if s.vincitore == lato else 1)
     return StatoBasiView(
         regole=s.regole.nome,
@@ -292,6 +344,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         risveglio=s.regole.risveglio,
         energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
         riserva=s.regole.riserva,
+        trappole=trappole,
         turno=s.turno,
         turni_max=s.regole.turni_max,
         assedio_dal=s.regole.assedio_dal,
@@ -309,7 +362,8 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
-             "abilita", "abilita_persa", "ripara", "turno")  # fmt: skip
+             "abilita", "abilita_persa", "ripara", "turno", "fusione", "scissione", "trappola",
+             "scatta")  # fmt: skip
 
 
 def eventi_basi(
@@ -319,16 +373,20 @@ def eventi_basi(
     out = []
     for e in eventi:
         e = dict(e)
+        if e["t"] == "trappola" and e["lato"] != lato:
+            del e["tipo"]  # la trappola del rivale è coperta: si sa dov'è, non quale è
         if e["t"] in _CON_LATO and "lato" in e:
             e["lato"] = 0 if e["lato"] == lato else 1
         if e["t"] == "turno":
             e["iniziativa"] = 0 if e["iniziativa"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
-        if e["t"] in ("schiera", "trasforma", "cade") and carte is not None:
+        if e["t"] in ("schiera", "trasforma", "cade", "fusione", "scissione") and carte is not None:
             cid = e["forma"] if e["t"] == "trasforma" else e["carta"]
             if cid in carte:
                 e["carta_view"] = vista_carta_basi(carte[cid]).model_dump()
+            if e["t"] == "scissione" and e["altra"] in carte:
+                e["altra_view"] = vista_carta_basi(carte[e["altra"]]).model_dump()
         out.append(e)
     return out
 
@@ -342,6 +400,12 @@ def carte_note(s: B.Stato) -> dict[str, B.Carta2]:
             out[c.id] = c
         for f in s.forme[lato].values():
             out[f.carta.id] = f.carta
+        for i in B.carte_in_campo(s, lato):
+            for c in B.originali(i):  # le due carte dentro una fusione
+                out[c.id] = c
+    if s.regole.fusione:
+        for fu in B.FUSIONI:
+            out[fu.carta.id] = fu.carta
     return out
 
 
@@ -372,7 +436,7 @@ class AnteprimaView(Model):
 def anteprima_basi(s: B.Stato, lato: int, piano: B.Piano) -> AnteprimaView:
     """Simula il turno con il piano di `lato` e il rivale fermo. Non usa niente di nascosto: la mano
     e le forme del rivale non entrano in un piano vuoto."""
-    ev = B.anteprima(s, lato, piano)
+    ev = B.anteprima(B.senza_trappole_rivali(s, lato), lato, piano)
     danni: dict[int, int] = {}
     cadono: list[int] = []
     nuove: dict[int, list[int]] = {}
@@ -434,22 +498,29 @@ class SchieraIn(Model):
 
 
 class OrdineIn(Model):
-    tipo: Literal["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma"]
+    tipo: Literal["attacca", "difendi", "sposta", "ritirata", "abilita", "trasforma", "fondi"]
     uid: int
     bersaglio: int | None = None
     corsia: int | None = None
     posto: int | None = None
 
 
+class TrappolaIn(Model):
+    tipo: str = Field(max_length=20)
+    corsia: int
+
+
 class PianoIn(Model):
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.ORDINI_PER_TURNO)
+    trappole: list[TrappolaIn] = Field(default_factory=list, max_length=B.CORSIE)
 
 
 def piano_da(p: PianoIn) -> B.Piano:
     return B.Piano(
         tuple(B.Schiera(x.carta, x.corsia, x.posto) for x in p.schiera),
         tuple(B.Ordine(o.tipo, o.uid, o.bersaglio, o.corsia, o.posto) for o in p.ordini),
+        tuple(B.Trappola(t.tipo, t.corsia) for t in p.trappole),
     )
 
 

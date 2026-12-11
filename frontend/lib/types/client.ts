@@ -143,11 +143,19 @@ export type Posto = number;
  * @maxItems 2
  */
 export type Ordini = [] | [OrdineIn] | [OrdineIn, OrdineIn];
-export type Tipo2 = "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma";
+export type Tipo2 =
+  "attacca" | "difendi" | "sposta" | "ritirata" | "abilita" | "trasforma" | "fondi";
 export type Uid = number;
 export type Bersaglio = number | null;
 export type Corsia2 = number | null;
 export type Posto1 = number | null;
+/**
+ * @maxItems 3
+ */
+export type Trappole =
+  [] | [TrappolaIn] | [TrappolaIn, TrappolaIn] | [TrappolaIn, TrappolaIn, TrappolaIn];
+export type Tipo3 = string;
+export type Corsia3 = number;
 export type Turno = number | null;
 export type Type23 = "basi_anteprima";
 /**
@@ -166,6 +174,11 @@ export type Schiera1 =
  * @maxItems 2
  */
 export type Ordini1 = [] | [OrdineIn] | [OrdineIn, OrdineIn];
+/**
+ * @maxItems 3
+ */
+export type Trappole1 =
+  [] | [TrappolaIn] | [TrappolaIn, TrappolaIn] | [TrappolaIn, TrappolaIn, TrappolaIn];
 export type Rid = number;
 export type Type24 = "cambio_mercato";
 export type Tolta = string | null;
@@ -347,6 +360,7 @@ export interface BasiPiano {
   type: Type22;
   schiera: Schiera;
   ordini: Ordini;
+  trappole: Trappole;
   turno: Turno;
 }
 export interface SchieraIn {
@@ -361,6 +375,10 @@ export interface OrdineIn {
   corsia: Corsia2;
   posto: Posto1;
 }
+export interface TrappolaIn {
+  tipo: Tipo3;
+  corsia: Corsia3;
+}
 /**
  * Duello a basi: cosa succederebbe con questo piano se il rivale non facesse nulla.
  */
@@ -368,6 +386,7 @@ export interface BasiAnteprima {
   type: Type23;
   schiera: Schiera1;
   ordini: Ordini1;
+  trappole: Trappole1;
   rid: Rid;
 }
 /**

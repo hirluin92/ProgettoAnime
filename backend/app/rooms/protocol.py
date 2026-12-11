@@ -2,7 +2,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from app.basi_api import AnteprimaView, OrdineIn, SchieraIn, StatoBasiView
+from app.basi_api import AnteprimaView, OrdineIn, SchieraIn, StatoBasiView, TrappolaIn
 from app.duello_api import MossaIn, StatoView
 from app.engine.models import Character, Model
 from app.rooms.models import RoomSettings, RoomView, TournamentView
@@ -143,6 +143,7 @@ class BasiPiano(Model):
     type: Literal["basi_piano"] = "basi_piano"
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=2)
+    trappole: list[TrappolaIn] = Field(default_factory=list, max_length=3)
     # il turno per cui vale: un piano arrivato dopo la scadenza non passa al turno seguente
     turno: int | None = None
 
@@ -153,6 +154,7 @@ class BasiAnteprima(Model):
     type: Literal["basi_anteprima"] = "basi_anteprima"
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=2)
+    trappole: list[TrappolaIn] = Field(default_factory=list, max_length=3)
     rid: int = 0  # numero della richiesta, rimandato nella risposta
 
 

@@ -474,6 +474,14 @@
           ],
           "title": "Immagine Url"
         },
+        "immagini": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Immagini",
+          "type": "array"
+        },
         "rating": {
           "title": "Rating",
           "type": "integer"
@@ -519,6 +527,7 @@
         "costo_attiva",
         "bersaglio_attiva",
         "immagine_url",
+        "immagini",
         "rating",
         "forma",
         "segno_passiva"
@@ -876,6 +885,23 @@
           "default": null,
           "title": "Favorito"
         },
+        "trappola_mia": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trappola Mia"
+        },
+        "trappola_sua": {
+          "default": false,
+          "title": "Trappola Sua",
+          "type": "boolean"
+        },
         "basi": {
           "items": {
             "$ref": "#/$defs/BaseView"
@@ -901,7 +927,15 @@
           "type": "array"
         }
       },
-      "required": ["potere", "testo_potere", "favorito", "basi", "posti"],
+      "required": [
+        "potere",
+        "testo_potere",
+        "favorito",
+        "trappola_mia",
+        "trappola_sua",
+        "basi",
+        "posti"
+      ],
       "title": "CorsiaView",
       "type": "object"
     },
@@ -1200,6 +1234,40 @@
         "testo_attiva_nuove"
       ],
       "title": "FormaView",
+      "type": "object"
+    },
+    "FusioneView": {
+      "properties": {
+        "con": {
+          "title": "Con",
+          "type": "integer"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "carta": {
+          "$ref": "#/$defs/CartaBasiView"
+        },
+        "turni": {
+          "title": "Turni",
+          "type": "integer"
+        },
+        "motivo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Motivo"
+        }
+      },
+      "required": ["con", "nome", "carta", "turni", "motivo"],
+      "title": "FusioneView",
       "type": "object"
     },
     "Joined": {
@@ -2972,6 +3040,13 @@
           "default": null,
           "title": "Riserva"
         },
+        "trappole": {
+          "items": {
+            "$ref": "#/$defs/TrappolaView"
+          },
+          "title": "Trappole",
+          "type": "array"
+        },
         "turno": {
           "title": "Turno",
           "type": "integer"
@@ -3047,6 +3122,7 @@
         "risveglio",
         "energia_prossima",
         "riserva",
+        "trappole",
         "turno",
         "turni_max",
         "assedio_dal",
@@ -3392,6 +3468,33 @@
       "title": "TournamentView",
       "type": "object"
     },
+    "TrappolaView": {
+      "properties": {
+        "tipo": {
+          "title": "Tipo",
+          "type": "string"
+        },
+        "nome": {
+          "title": "Nome",
+          "type": "string"
+        },
+        "testo": {
+          "title": "Testo",
+          "type": "string"
+        },
+        "costo": {
+          "title": "Costo",
+          "type": "integer"
+        },
+        "usata": {
+          "title": "Usata",
+          "type": "boolean"
+        }
+      },
+      "required": ["tipo", "nome", "testo", "costo", "usata"],
+      "title": "TrappolaView",
+      "type": "object"
+    },
     "app__basi_api__IstanzaView": {
       "properties": {
         "uid": {
@@ -3453,6 +3556,29 @@
           "default": false,
           "title": "Mossa Usata",
           "type": "boolean"
+        },
+        "fusione": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FusioneView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fusa_fino": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fusa Fino"
         }
       },
       "required": [
@@ -3466,7 +3592,9 @@
         "forma",
         "trasformata",
         "forma_motivo",
-        "mossa_usata"
+        "mossa_usata",
+        "fusione",
+        "fusa_fino"
       ],
       "title": "IstanzaView",
       "type": "object"
