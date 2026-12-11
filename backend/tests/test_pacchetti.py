@@ -3,7 +3,7 @@ from collections import Counter
 
 from fastapi.testclient import TestClient
 
-from app.album import rarita
+from app.album import rarita_carta
 from app.data_loader import load_characters, load_forms
 from app.db.models import ProfileRow
 from app.db.session import configure, session_scope
@@ -42,7 +42,7 @@ def test_observed_rates_match_the_published_odds() -> None:
     n = 20000
     for _ in range(n):
         for carta in estrai(base, 0, rng)[0]:
-            c[rarita(carta.rating)] += 1
+            c[rarita_carta(carta)] += 1
     tot = sum(c.values())
     for r, peso in zip(RARITA, base.pesi, strict=True):
         assert abs(100 * c[r] / tot - peso) < 1.2, (r, c[r] / tot)
@@ -56,14 +56,14 @@ def test_guarantees_always_hold() -> None:
         for _ in range(3000):
             carte, _ = estrai(t, 0, rng)
             assert len(carte) == t.carte
-            assert max(ordine[rarita(x.rating)] for x in carte) >= ordine[t.garantita]  # type: ignore[index]
+            assert max(ordine[rarita_carta(x)] for x in carte) >= ordine[t.garantita]  # type: ignore[index]
 
 
 def test_pity_forces_a_legendary_at_the_limit() -> None:
     rng = random.Random(3)
     for _ in range(200):
         carte, forzata = estrai(TIPI["base"], PITY_MAX - 1, rng)
-        assert any(rarita(c.rating) == "leggendaria" for c in carte)
+        assert any(rarita_carta(c) == "leggendaria" for c in carte)
     assert estrai(TIPI["base"], 0, random.Random(4))[1] is False
 
 

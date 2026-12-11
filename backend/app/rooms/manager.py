@@ -106,14 +106,14 @@ PAUSA_FINE_PROVA = 15.0  # secondi tra l'ultimo turno del Duello sperimentale e 
 
 
 def _rinforzi_possibili() -> list[str]:
-    """Serie con mercato: i rinforzi sono comuni senza forme (così non sforano i limiti di
-    rarità del mazzo)."""
-    from app.album import rarita
+    """Serie con mercato: i rinforzi sono carte dal voto basso senza forme (le comuni di prima
+    della milestone 96: così non sforano i limiti di rarità del mazzo e restano deboli)."""
+    from app.album import VOTO_RARA_DI_PRIMA
 
     return [
         c.id
         for c in _pool()
-        if c.forma is None and c.id not in P.FAMIGLIE and rarita(c.rating) == "comune"
+        if c.forma is None and c.id not in P.FAMIGLIE and c.rating < VOTO_RARA_DI_PRIMA
     ]
 
 

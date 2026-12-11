@@ -11,6 +11,7 @@ from pydantic import Field
 from app.db.models import ProfileRow
 from app.db.session import session_scope
 from app.duello.carte import Carta
+from app.duello.mazzi_basi import CAMPIONI_BASI
 from app.duello_api import CartaView, _tutte, vista_carta
 from app.engine.models import Model
 from app.profilo import UUID_RE
@@ -25,14 +26,36 @@ MAX_EPICHE_O_MEGLIO = 4
 MAX_COSTO = 30
 
 
+# Milestone 96: la rarità dice quanto è difficile trovare la carta, non quanto è forte. Prima le
+# soglie erano 90, 82 e 72 e, con i voti alti del catalogo, una carta su tre era leggendaria.
+VOTO_LEGGENDARIA = 95
+VOTO_EPICA = 91
+VOTO_RARA = 85
+# i voti sotto cui una carta era «comune» e «comune o rara» prima della milestone 96: servono a
+# chi deve restare com'era (carte iniziali, rinforzi delle serie, collezione di prova)
+VOTO_RARA_DI_PRIMA = 72
+VOTO_EPICA_DI_PRIMA = 82
+CAMPIONI = frozenset(c for coppia in CAMPIONI_BASI.values() for c in coppia)
+
+
 def rarita(rating: int) -> str:
-    if rating >= 90:
+    """La rarità che spetta a un voto. Per una carta usa `rarita_carta`: i campioni del Duello a
+    basi sono leggendari qualunque voto abbiano."""
+    if rating >= VOTO_LEGGENDARIA:
         return "leggendaria"
-    if rating >= 82:
+    if rating >= VOTO_EPICA:
         return "epica"
-    if rating >= 72:
+    if rating >= VOTO_RARA:
         return "rara"
     return "comune"
+
+
+def rarita_carta(c: Carta) -> str:
+    """La rarità della carta: leggendaria se è un campione (o una sua forma), altrimenti quella
+    del suo voto."""
+    if c.id.split("--")[0] in CAMPIONI:
+        return "leggendaria"
+    return rarita(c.rating)
 
 
 def errori_mazzo(ids: list[str], possedute: set[str]) -> list[str]:
@@ -50,8 +73,8 @@ def errori_mazzo(ids: list[str], possedute: set[str]) -> list[str]:
     if mancanti:
         err.append("puoi usare solo carte che possiedi")
     carte: list[Carta] = [tutte[i][0] for i in ids]
-    leggendarie = sum(1 for c in carte if rarita(c.rating) == "leggendaria")
-    alte = sum(1 for c in carte if rarita(c.rating) in ("leggendaria", "epica"))
+    leggendarie = sum(1 for c in carte if rarita_carta(c) == "leggendaria")
+    alte = sum(1 for c in carte if rarita_carta(c) in ("leggendaria", "epica"))
     costo = sum(c.costo for c in carte)
     if leggendarie > MAX_LEGGENDARIE:
         err.append(f"al massimo {MAX_LEGGENDARIE} carte leggendarie")
@@ -108,7 +131,7 @@ def album(profile_id: str) -> AlbumOut:
         mazzi = [MazzoPersonale(**m) for m in (row.mazzi or [])]
     tutte = _tutte()
     carte = [
-        AlbumCarta(carta=vista_carta(c), rarita=rarita(c.rating), posseduta=c.id in possedute)
+        AlbumCarta(carta=vista_carta(c), rarita=rarita_carta(c), posseduta=c.id in possedute)
         for c, _ in tutte.values()
     ]
 
@@ -215,7 +238,7 @@ def adatta_per_prova(
         tutte = _tutte()
         candidate = sorted(
             (c for c in possedute if c in tutte and c not in ids and c not in P.FAMIGLIA_DI),
-            key=lambda c: (rarita(tutte[c][0].rating) != "comune", tutte[c][0].costo, c),
+            key=lambda c: (rarita_carta(tutte[c][0]) != "comune", tutte[c][0].costo, c),
         )
         tieni_per = {P.FAMIGLIA_DI[tenuta]: tenuta} if tenuta else {}
         try:
