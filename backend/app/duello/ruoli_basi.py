@@ -12,7 +12,7 @@ _PER_RUOLO: dict[str, str] = {
     "attaccante": """
         sasuke-uchiha itachi-uchiha might-guy
         roronoa-zoro portgas-d-ace dracule-mihawk sabo
-        vegeta trunks tenshinhan yamcha broly beerus gotenks
+        vegeta trunks tenshinhan yamcha broly beerus
         inosuke-hashibira tengen-uzui kyojuro-rengoku sanemi-shinazugawa
         kokushibo akaza
         genya-shinazugawa

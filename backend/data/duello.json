@@ -68,7 +68,6 @@
   "beerus": {"costo": 5, "potenza": 10, "mossa": "execute", "passiva": "aura_atk"},
   "whis": {"costo": 5, "potenza": 10, "mossa": "barrier", "passiva": "dodge"},
   "numero-18": {"costo": 4, "potenza": 7, "mossa": "pierce", "passiva": "crit"},
-  "gotenks": {"costo": 4, "potenza": 8, "mossa": "multi", "passiva": "firststrike"},
   "bulma": {"costo": 1, "potenza": 2, "mossa": "barrier", "passiva": "energy"},
   "dende": {"costo": 2, "potenza": 3, "mossa": "healall", "passiva": "regen"},
   "kyojuro-rengoku": {"costo": 4, "potenza": 8, "mossa": "strike", "passiva": "laststand"},

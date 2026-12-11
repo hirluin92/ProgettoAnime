@@ -31,7 +31,6 @@ ALT = {
     "obito-uchiha": ["Obito"],
     "barbabianca": ["Edward Newgate"],
     "numero-18": ["Android 18"],
-    "gotenks": ["Gotenks"],
     "kyojuro-rengoku": ["Kyoujurou Rengoku"],
     "shoko-ieiri": ["Shouko Ieiri"],
     "yuji-itadori": ["Yuuji Itadori"],
