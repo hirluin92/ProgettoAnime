@@ -791,7 +791,7 @@ Chiesta dall'utente l'11 dicembre: «Va bene -1attacco, fai la rilettura ruoli e
   - **Test**: 606 pytest (nuovo: piramide e campioni leggendari), 53 Vitest.
 - **Online**: giro completo di Playwright verde in locale (82 prove), sei controlli di GitHub verdi, Render sul commit `fafeef1`. Verificato in produzione: `/api/basi/mazzi` dà Neji equilibrato 3/1/6; `/api/pacchetti` dà 134 comuni, 79 rare, 56 epiche, 70 leggendarie (forme comprese).
 
-## Milestone 97 — Chrollo equilibrato, Gotenks tolto dal gioco, forme più rare nei pacchetti (branch `milestone/97-chrollo-gotenks-forme`, SOLO IN LOCALE)
+## Milestone 97 — Chrollo equilibrato, Gotenks tolto dal gioco, forme più rare nei pacchetti (ONLINE dall'11 dicembre 2026, PR #131; server Render sul commit `fbb43f4`, verificato: 284 personaggi, Gotenks assente, `forme_rare` 4, carte per rarità 134/78/56/70)
 Decisa dall'utente l'11 dicembre: «Chrollo lo metterei equilibrato», Gotenks «da tutto il gioco» (aveva scritto Goten per errore: Goten resta com'è, veloce), «le forme sì le voglio più rare nei pacchetti». Piano approvato con «Ok».
 - **Chrollo** da sostegno a equilibrato (`ruoli_basi.py`). Non è in nessun mazzo pronto.
 - **Gotenks tolto da tutto il gioco**: via da `characters.json`, `schede.json`, `duello.json`, `ruoli_basi.py` e dagli script (`fetch_images.py`, `gen_schede.py`). Era l'unico di Dragon Ball senza immagine. I personaggi sono **284**, le carte con le forme 338. Nel boss «Freezer e i suoi mostri» al suo posto c'è **Piccolo** (voto 86 contro 87).
