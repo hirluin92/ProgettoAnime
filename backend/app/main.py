@@ -167,14 +167,14 @@ def regala_carte(profile_id: str) -> dict[str, int]:
     """Solo per i test e2e: collezione di 12 carte comuni o rare a basso costo e +1000 Kiri."""
     if os.environ.get("DEV_TOOLS") != "1":
         raise HTTPException(404, "non disponibile")
-    from app.album import rarita
+    from app.album import VOTO_EPICA_DI_PRIMA
     from app.db.models import ProfileRow
     from app.db.session import session_scope
     from app.duello_api import _tutte
 
     per_anime: dict[str, list[str]] = {}
     for c, _ in _tutte().values():
-        if rarita(c.rating) in ("comune", "rara") and c.costo <= 3:
+        if c.rating < VOTO_EPICA_DI_PRIMA and c.costo <= 3:
             per_anime.setdefault(c.anime, []).append(c.id)
     # una carta per anime alla volta, così la collezione di prova è varia e stabile
     ids = [i for giro in zip_longest(*per_anime.values()) for i in giro if i]

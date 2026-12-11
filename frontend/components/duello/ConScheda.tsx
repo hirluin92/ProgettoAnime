@@ -49,7 +49,7 @@ export default function ConScheda({
   };
 
   const pal = paletteFor(carta.anime);
-  const rarita = raritaDi(carta.rating);
+  const rarita = raritaDi(carta.rating, carta.id);
   const ruolo = ARCH_NOMI[carta.arch] ?? carta.arch;
   const pot = potenza ?? carta.potenza;
   const delta = pot - carta.potenza;

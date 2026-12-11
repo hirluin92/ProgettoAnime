@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
-from app.album import rarita
+from app.album import rarita_carta
 from app.db.models import ProfileRow
 from app.db.session import session_scope
 from app.duello.carte import Carta
@@ -51,7 +51,7 @@ TIPI: dict[str, Tipo] = {
 def _per_rarita() -> dict[str, list[Carta]]:
     out: dict[str, list[Carta]] = {r: [] for r in RARITA}
     for c, _ in _tutte().values():
-        out[rarita(c.rating)].append(c)
+        out[rarita_carta(c)].append(c)
     for v in out.values():
         v.sort(key=lambda c: c.id)
     return out
@@ -66,10 +66,10 @@ def estrai(tipo: Tipo, pity: int, rng: random.Random) -> tuple[list[Carta], bool
         carte.append(rng.choice(pool[r]))
     ordine = {r: i for i, r in enumerate(RARITA)}
     # rarità garantita: se nessuna carta la raggiunge, l'ultima viene sostituita
-    if tipo.garantita and all(ordine[rarita(c.rating)] < ordine[tipo.garantita] for c in carte):
+    if tipo.garantita and all(ordine[rarita_carta(c)] < ordine[tipo.garantita] for c in carte):
         carte[-1] = rng.choice(pool[tipo.garantita])
     garantita_pity = False
-    if pity + 1 >= PITY_MAX and not any(rarita(c.rating) == "leggendaria" for c in carte):
+    if pity + 1 >= PITY_MAX and not any(rarita_carta(c) == "leggendaria" for c in carte):
         carte[-1] = rng.choice(pool["leggendaria"])
         garantita_pity = True
     return carte, garantita_pity
@@ -154,7 +154,7 @@ def apri_pacchetto(profile_id: str, tipo_id: str, rng: random.Random | None = No
         out: list[CartaEstratta] = []
         rimborsati = 0
         for c in carte:
-            r = rarita(c.rating)
+            r = rarita_carta(c)
             nuova = c.id not in possedute and c.id not in viste
             rimb = 0 if nuova else RIMBORSO[r]
             rimborsati += rimb

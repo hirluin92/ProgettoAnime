@@ -52,7 +52,7 @@ export default function Fighter({
   floats,
   status,
 }: Props) {
-  const rar = rarity(ch.rating);
+  const rar = rarity(ch.rating, ch.id);
   const ko = hp <= 0;
   const pct = Math.max(0, Math.min(100, (hp / maxhp) * 100));
   const dir = side === "A" ? 1 : -1;

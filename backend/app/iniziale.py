@@ -8,7 +8,7 @@ per un mazzo valido (8 carte entro i limiti di `album.py`).
 
 from functools import lru_cache
 
-from app.album import MAX_COSTO, MAZZO, rarita
+from app.album import MAX_COSTO, MAZZO, VOTO_EPICA_DI_PRIMA
 from app.duello_api import _tutte
 
 NUMERO = 12
@@ -22,7 +22,7 @@ def carte_iniziali() -> tuple[str, ...]:
     for id_, (carta, _img) in _tutte().items():
         if carta.forma is not None or carta.costo > COSTO_MAX:
             continue
-        if rarita(carta.rating) not in ("comune", "rara"):
+        if carta.rating >= VOTO_EPICA_DI_PRIMA:  # le comuni e le rare di prima della milestone 96
             continue
         chiave = (-carta.rating, carta.costo, id_)
         if carta.anime not in per_anime or chiave < per_anime[carta.anime]:

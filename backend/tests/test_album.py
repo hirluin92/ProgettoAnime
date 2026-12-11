@@ -1,11 +1,15 @@
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app.album import MAX_COSTO, errori_mazzo, rarita
+from app.album import CAMPIONI, MAX_COSTO, errori_mazzo, rarita, rarita_carta
 from app.data_loader import load_characters, load_forms
 from app.db.models import ProfileRow
 from app.db.session import configure, session_scope
 from app.duello_api import _tutte
 from app.main import app
+from app.pacchetti import RARITA
 
 client = TestClient(app)
 
@@ -20,13 +24,34 @@ def profilo_con(carte: list[str], tmp_path, nome: str = "a.db") -> str:  # type:
 
 def economiche(n: int) -> list[str]:
     """Carte comuni e a basso costo, per mazzi validi."""
-    tutte = [c for c, _ in _tutte().values() if rarita(c.rating) == "comune" and c.costo <= 3]
+    tutte = [c for c, _ in _tutte().values() if rarita_carta(c) == "comune" and c.costo <= 3]
     return [c.id for c in tutte[:n]]
 
 
 def test_rarity_thresholds_and_catalog_size() -> None:
-    assert [rarita(r) for r in (60, 72, 82, 90)] == ["comune", "rara", "epica", "leggendaria"]
+    assert [rarita(r) for r in (84, 85, 91, 95)] == ["comune", "rara", "epica", "leggendaria"]
+    assert [rarita(r) for r in (90, 94)] == ["rara", "epica"]
     assert len(_tutte()) == len(load_characters()) + len(load_forms())
+
+
+def test_le_rarita_fanno_una_piramide_e_i_campioni_sono_leggendari() -> None:
+    # milestone 96: prima una carta su tre era leggendaria e le comuni erano 30
+    carte = [c for c, _ in _tutte().values() if c.forma is None]
+    n = {r: sum(1 for c in carte if rarita_carta(c) == r) for r in RARITA}
+    assert n["leggendaria"] < n["epica"] < n["rara"] < n["comune"]
+    assert n["leggendaria"] <= len(carte) // 8 and n["comune"] >= len(carte) * 2 // 5
+    # i campioni del Duello a basi sono leggendari qualunque voto abbiano, forme comprese
+    assert len(CAMPIONI) == 8
+    tutte = _tutte()
+    assert all(rarita_carta(tutte[c][0]) == "leggendaria" for c in CAMPIONI)
+    assert rarita(tutte["zenitsu-agatsuma"][0].rating) == "comune"
+    forme = [
+        c for c, _ in tutte.values() if c.forma is not None and c.id.split("--")[0] in CAMPIONI
+    ]
+    assert forme and all(rarita_carta(c) == "leggendaria" for c in forme)
+    # la lista dei campioni che usa l'interfaccia è la stessa
+    ts = (Path(__file__).parents[2] / "frontend" / "lib" / "campioni.ts").read_text("utf-8")
+    assert set(re.findall(r'"([a-z0-9-]+)"', ts)) == set(CAMPIONI)
 
 
 def test_album_lists_everything_and_marks_owned(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -42,13 +67,13 @@ def test_album_lists_everything_and_marks_owned(tmp_path) -> None:  # type: igno
 
 def test_deck_rules() -> None:
     tutte = list(_tutte().values())
-    comuni = [c.id for c, _ in tutte if rarita(c.rating) == "comune" and c.costo <= 3]
+    comuni = [c.id for c, _ in tutte if rarita_carta(c) == "comune" and c.costo <= 3]
     assert errori_mazzo(comuni[:8], set(comuni)) == []
     assert any("esattamente" in e for e in errori_mazzo(comuni[:7], set(comuni)))
     assert any("ripetute" in e for e in errori_mazzo([comuni[0]] * 8, set(comuni)))
     assert any("possiedi" in e for e in errori_mazzo(comuni[:8], set(comuni[:5])))
     assert any("sconosciute" in e for e in errori_mazzo([*comuni[:7], "nope"], set(comuni)))
-    legg = [c.id for c, _ in tutte if rarita(c.rating) == "leggendaria"]
+    legg = [c.id for c, _ in tutte if rarita_carta(c) == "leggendaria"]
     assert any(
         "leggendarie" in e for e in errori_mazzo([*legg[:3], *comuni[:5]], set(legg) | set(comuni))
     )

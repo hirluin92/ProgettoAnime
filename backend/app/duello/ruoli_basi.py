@@ -10,7 +10,7 @@ Una forma («son-goku--super-saiyan») ha il ruolo del personaggio, se non è sc
 
 _PER_RUOLO: dict[str, str] = {
     "attaccante": """
-        sasuke-uchiha itachi-uchiha neji-hyuga might-guy
+        sasuke-uchiha itachi-uchiha might-guy
         roronoa-zoro portgas-d-ace dracule-mihawk sabo
         vegeta trunks tenshinhan yamcha broly beerus gotenks
         inosuke-hashibira tengen-uzui kyojuro-rengoku sanemi-shinazugawa
@@ -24,7 +24,7 @@ _PER_RUOLO: dict[str, str] = {
         kenpachi-zaraki grimmjow-jaegerjaquez byakuya-kuchiki
         light-yagami mello teru-mikami
         denji power reze
-        saitama tatsumaki
+        saitama tatsumaki genos
         natsu-dragneel zeref laxus-dreyar
         asta mereoleona-vermillion
         escanor
@@ -35,15 +35,14 @@ _PER_RUOLO: dict[str, str] = {
         ryunosuke-tanaka asahi-azumane wakatoshi-ushijima
     """,
     "tank": """
-        gaara killer-bee kisame-hoshigaki
-        jinbe franky barbabianca kaido
+        gaara kisame-hoshigaki
+        jinbe franky kaido
         majin-bu jiren
         gyomei-himejima muzan-kibutsuji
-        aoi-todo panda hanami kinji-hakari
+        panda hanami kinji-hakari
         eijiro-kirishima
         reiner-braun annie-leonhart
         alphonse-elric greed olivier-mira-armstrong
-        ulquiorra-cifer
         ryuk rem soichiro-yagami
         zombieman puri-puri-prisoner boros
         gajeel-redfox
@@ -57,20 +56,23 @@ _PER_RUOLO: dict[str, str] = {
     """,
     "lottatore": """
         naruto-uzumaki kakashi-hatake jiraiya madara-uchiha orochimaru pain obito-uchiha
+        neji-hyuga killer-bee
         monkey-d-luffy trafalgar-law shanks boa-hancock charlotte-katakuri marshall-d-teach
+        barbabianca
         son-goku piccolo son-gohan freezer cell numero-18
         tanjiro-kamado giyu-tomioka obanai-iguro nezuko-kamado douma daki
-        yuji-itadori satoru-gojo megumi-fushiguro kento-nanami yuta-okkotsu mahito
+        yuji-itadori satoru-gojo megumi-fushiguro kento-nanami yuta-okkotsu mahito aoi-todo
         izuku-midoriya shoto-todoroki all-might fumikage-tokoyami
         eren-yeager jean-kirstein
         edward-elric alex-louis-armstrong envy
         kurapika hisoka-morow meruem kite
         ichigo-kurosaki rukia-kuchiki sousuke-aizen toshiro-hitsugaya shunsui-kyoraku
+        ulquiorra-cifer
         touta-matsuda naomi-misora
         aki-hayakawa pochita kishibe
-        genos garou bang
+        garou bang
         erza-scarlet gray-fullbuster juvia-lockser mirajane-strauss
-        yami-sukehiro nacht-faust
+        yami-sukehiro nacht-faust julius-novachrono
         meliodas zeldris gilthunder arthur-pendragon
         maki-oze joker
         lance-crown abel-walker innocent-zero
@@ -113,7 +115,7 @@ _PER_RUOLO: dict[str, str] = {
         makima diavolo-dell-angelo himeno
         fubuki king
         lucy-heartfilia happy wendy-marvell
-        julius-novachrono zora-ideale vanessa-enoteca charmy-pappitson mimosa-vermillion
+        zora-ideale vanessa-enoteca charmy-pappitson mimosa-vermillion
         finral-roulacase
         gowther merlin elizabeth-liones hawk
         tamaki-kotatsu iris princess-hibana

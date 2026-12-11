@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useId } from "react";
-import Carta from "@/components/carta/Carta";
+import Carta, { raritaDi, type Rarita } from "@/components/carta/Carta";
 import { paletteFor } from "@/lib/animePalette";
 import type { Character } from "@/lib/types/match";
 import { ARCH_NOMI } from "@/lib/battle/labels";
@@ -10,6 +10,7 @@ import CardArt from "./CardArt";
 
 interface Props {
   character: Pick<Character, "nome" | "anime" | "rating"> & {
+    id?: string;
     arch?: string;
     mossa?: { nome: string };
     immagine_url?: string | null;
@@ -25,34 +26,36 @@ interface Props {
   fluid?: boolean;
 }
 
-export function rarity(rating: number) {
-  if (rating >= 90)
-    return {
-      name: "Leggendaria",
-      frame: "linear-gradient(160deg,#ffe680,#f08a00)",
-      glow: "rgb(255 190 40 / .55)",
-      foil: true,
-    };
-  if (rating >= 82)
-    return {
-      name: "Epica",
-      frame: "linear-gradient(160deg,#ff7cc4,#7b3df0)",
-      glow: "rgb(160 90 255 / .5)",
-      foil: true,
-    };
-  if (rating >= 72)
-    return {
-      name: "Rara",
-      frame: "linear-gradient(160deg,#58d6f5,#1378b8)",
-      glow: "rgb(53 150 255 / .4)",
-      foil: false,
-    };
-  return {
+const STILE_RARITA: Record<Rarita, { name: string; frame: string; glow: string; foil: boolean }> = {
+  leggendaria: {
+    name: "Leggendaria",
+    frame: "linear-gradient(160deg,#ffe680,#f08a00)",
+    glow: "rgb(255 190 40 / .55)",
+    foil: true,
+  },
+  epica: {
+    name: "Epica",
+    frame: "linear-gradient(160deg,#ff7cc4,#7b3df0)",
+    glow: "rgb(160 90 255 / .5)",
+    foil: true,
+  },
+  rara: {
+    name: "Rara",
+    frame: "linear-gradient(160deg,#58d6f5,#1378b8)",
+    glow: "rgb(53 150 255 / .4)",
+    foil: false,
+  },
+  comune: {
     name: "Comune",
     frame: "linear-gradient(160deg,#77747e,#4a4850)",
     glow: "rgb(180 190 210 / .18)",
     foil: false,
-  };
+  },
+};
+
+/** Nome e colori della rarità: stesse soglie delle carte (`raritaDi`), campioni compresi. */
+export function rarity(rating: number, id?: string | null) {
+  return STILE_RARITA[raritaDi(rating, id)];
 }
 
 export function initials(name: string): string {
@@ -76,7 +79,7 @@ export default function CharacterCard({
   fluid,
 }: Props) {
   const pal = paletteFor(character.anime);
-  const rar = rarity(character.rating);
+  const rar = rarity(character.rating, character.id);
   const dir = side === "B" ? -1 : 1;
   const uid = useId().replace(/:/g, "");
   const sizeClass = compact
@@ -131,6 +134,7 @@ export default function CharacterCard({
             nome={character.nome}
             anime={character.anime}
             rating={character.rating}
+            idCarta={character.id}
             immagine={character.immagine_url}
             potenza={power ?? character.rating}
             forma={character.forma}

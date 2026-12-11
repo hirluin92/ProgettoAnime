@@ -1506,6 +1506,7 @@ function Posto({
           nome={c.nome}
           anime={c.anime}
           rating={c.rating}
+          idCarta={c.id}
           immagine={c.immagine_url}
           potenza={caduta.vita ?? 0}
           base={c.vita}
@@ -1554,6 +1555,7 @@ function Posto({
         nome={carta.nome}
         anime={carta.anime}
         rating={carta.rating}
+        idCarta={carta.id}
         immagine={carta.immagine_url}
         potenza={ist ? ist.vita : carta.vita}
         base={ist ? ist.vita_max : carta.vita}

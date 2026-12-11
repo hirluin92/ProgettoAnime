@@ -39,13 +39,14 @@ export default function DuelloCard({
       nome={carta.nome}
       anime={carta.anime}
       rating={carta.rating}
+      idCarta={carta.id}
       immagine={carta.immagine_url}
       costo={carta.costo}
       potenza={potenza ?? carta.potenza}
       base={carta.potenza}
       // in mano la forma si mostra solo se si gioca già trasformata (Duello sperimentale)
       forma={mano && !carta.dal_turno ? null : carta.forma}
-      sotto={`${ARCH_NOMI[carta.arch] ?? carta.arch} · ${NOMI_RARITA[raritaDi(carta.rating)]}`}
+      sotto={`${ARCH_NOMI[carta.arch] ?? carta.arch} · ${NOMI_RARITA[raritaDi(carta.rating, carta.id)]}`}
       misura={mano ? "mano" : "piena"}
       tilt={!mano || tilt}
       scelta={selected}
@@ -106,6 +107,7 @@ export function DuelloTile({
           nome={carta.nome}
           anime={carta.anime}
           rating={carta.rating}
+          idCarta={carta.id}
           immagine={carta.immagine_url}
           potenza={potenza}
           base={carta.potenza}
