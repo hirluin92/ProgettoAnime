@@ -76,6 +76,15 @@ test("Duello a basi con le regole del gioco: 9 turni, mossa gratis una volta, sc
   if ((await mie.count()) > 0) {
     await mie.first().click();
     await expect(page.getByTestId("basi-mossa-costo")).toHaveText(/Gratis · 1 volta|Già usata/);
+    // milestone 95: la ritirata rende metà del costo, chi difende può parare tutto
+    await expect(page.getByTestId("basi-ordine-ritirata")).toHaveAttribute(
+      "title",
+      /ti rende metà del suo costo in energia/,
+    );
+    await expect(page.getByTestId("basi-ordine-difendi")).toHaveAttribute(
+      "title",
+      /lo para tutto: nessun danno|Nessun alleato in questa pista/, // da sola non ha chi difendere
+    );
     await page.getByRole("button", { name: "Annulla" }).click();
   }
 
@@ -181,7 +190,7 @@ test.describe("base semplice", () => {
         .catch(() => false);
     }
     expect(visto).toBe(true);
-    await expect(conto).toHaveText(/^\d+ − \d+(: almeno 1| = \d+)$/);
+    await expect(conto).toHaveText(/^\d+ − \d+(: almeno 1|: parato| = \d+)$/);
     await page.getByTestId("basi-salta").click();
 
     // il racconto dice lo stesso conto, e la scheda di una carta dice il ruolo con i nomi nuovi

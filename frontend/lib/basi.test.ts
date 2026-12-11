@@ -290,6 +290,15 @@ describe("Duello a basi: turno a fasi", () => {
     expect(passi[1].conto).toBe("1 − 2: almeno 1");
     expect(passi[1].segni).toEqual({ 3: "−1" });
     expect(passi[1].contoSu).toBeUndefined();
+    // chi difende un alleato può parare tutto: nessun danno, e la barra dice «parato»
+    const parata = [
+      { t: "turno", turno: 2, iniziativa: 0 },
+      { t: "difende", uid: 1, per: 2 },
+      { t: "colpo", uid: 3, bersaglio: 1, n: 0, base: false, att: 3, dif: 3 },
+    ];
+    expect(passiTurno(prima, dopo, parata).passi.map((p) => p.conto)).toContain("3 − 3: parato");
+    expect(racconto(prima, parata).join(" ")).toContain("parato");
+    expect(racconto(prima, [{ t: "ritirata", uid: 1, n: 2 }])[0]).toContain("+2 energia");
   });
 
   test("i colpi diventano passi, chi cade lascia il KO dove stava", () => {
