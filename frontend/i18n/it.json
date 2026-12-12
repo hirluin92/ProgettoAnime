@@ -1739,6 +1739,8 @@
       "inDifesa": "{carta} si mette in difesa.",
       "inAttacco": "{carta} torna in attacco.",
       "argine": "{carta} cade in difesa: {n} di avanzo non passano alla base.",
+      "scudoMossa": "Lo scudo di {carta} assorbe {n} della mossa: ai colpi di questo turno ne resta meno.",
+      "scudoMossaPassa": "Lo scudo di {carta} assorbe {n} della mossa, il resto passa.",
       "potereTorneo": "Torneo, pista {corsia}: {chi} +1 energia al prossimo turno.",
       "trappolaMia": "Metti una trappola coperta in pista {corsia}: {nome}.",
       "trappolaSua": "Il rivale mette una carta coperta in pista {corsia}.",
@@ -2074,7 +2076,7 @@
         "si": "Con le posizioni",
         "no": "Senza",
         "stato": "Prova delle posizioni: {stato}",
-        "spiega": "Una prova, solo nel Duello libero: ogni carta è in attacco o in difesa, come nei giochi di carte coi mostri. In attacco lo scudo è l'Attacco, in difesa è la Difesa; i colpi del turno si sommano e passa solo ciò che supera lo scudo. Chi colpisce un muro senza superarlo si fa male. Niente tetto agli ordini."
+        "spiega": "Una prova, solo nel Duello libero: ogni carta è in attacco o in difesa, come nei giochi di carte coi mostri. In attacco lo scudo è l'Attacco, in difesa è la Difesa; i colpi del turno si sommano e passa solo ciò che supera lo scudo. Chi colpisce un muro senza superarlo si fa male. Niente tetto agli ordini. Le carte sono divise in quattro ranghi (scarse, medie, forti, campioni): dentro un rango costano uguale e si somigliano, e solo i campioni sono davvero duri da abbattere. L'energia sale più piano."
       },
       "regole": [
         "Regole di prova: tutto come nelle regole del gioco, tranne quello che segue.",
@@ -2082,10 +2084,40 @@
         "Scudo del turno: in attacco è il suo Attacco, in difesa è la sua Difesa. I colpi che una carta prende nello stesso turno si sommano e fa danno solo ciò che supera lo scudo. Esempio: una carta con Attacco 7, in attacco, prende un colpo da 5 e non si fa niente; ne prende un altro da 5 e perde 5 + 5 − 7 = 3 Vita. Al turno dopo lo scudo torna intero. Non c'è più «almeno 1 danno».",
         "Chi è in difesa non colpisce. Se cade, il colpo finisce lì: l'avanzo non arriva alla base. Chi cade in attacco lascia passare l'avanzo, come prima.",
         "Rimbalzo: se colpisci una carta in difesa e non superi il suo scudo, la differenza la perdi tu. Esempio: Attacco 5 contro una Difesa 8, la tua carta perde 3 Vita. I numeri rossi sulle carte te lo dicono prima: cambia bersaglio, spostati o mettiti in difesa.",
-        "Numeri nuovi: la Difesa è sulla stessa scala dell'Attacco. Il difensore ha la Difesa più alta di tutti, l'equilibrato regge quanto colpisce, attaccante e veloce in difesa sono fragili. La Vita è più bassa, perché i colpi fanno meno danni.",
+        "Quattro ranghi: scarse (costo 1 o 2), medie (costo 3), forti (costo 4) e campioni (costo 6). Il rango viene dalla rarità: le comuni sono scarse, le rare medie, le epiche e le leggendarie forti; campione è chi ha la trasformazione. Il costo scritto sulla carta nelle altre modalità qui non conta.",
+        "Dentro un rango le carte costano uguale e hanno numeri vicini. Il ruolo dà la forma: l'attaccante colpisce di più e regge poco, il difensore ha la Difesa più alta di tutti, l'equilibrato regge quanto colpisce. L'indole del personaggio la sposta di poco: aggressiva (+1 Attacco, −2 Vita), guardinga (+2 Difesa, −1 Vita), coriacea (+3 Vita, −1 Attacco).",
+        "I campioni sono i più duri da abbattere: Attacco da 5 a 7 prima del Risveglio e da 7 a 9 dopo, ognuno coi suoi numeri. Per scalfirli bisogna sommare più colpi nello stesso turno.",
+        "Mazzo: al massimo 2 campioni e 3 forti. I mazzi pronti hanno tutti la stessa ricetta (2 campioni, 2 forti, il resto medie e scarse): se il tuo è ancora quello avuto in regalo, qui lo giochi nella versione a ranghi.",
+        "Energia più lenta: 2, 3, 4, 4, 5, 5 e poi 6 a turno, invece di salire fino a 9. I danni alle basi raddoppiano dal turno 6.",
         "Ordini senza tetto: puoi darne uno a ogni tua carta in campo, non più solo 2 a turno.",
-        "Le mosse non guardano lo scudo, come prima non guardavano la Difesa."
-      ]
+        "Anche le mosse passano dallo scudo: i loro danni lo consumano come un colpo e fa male solo ciò che lo supera. Una mossa su un nemico apre la strada ai colpi delle tue carte nello stesso turno."
+      ],
+      "ranghi": {
+        "nomi": {
+          "scarsa": "Scarsa",
+          "media": "Media",
+          "forte": "Forte",
+          "campione": "Campione"
+        },
+        "plurali": {
+          "campione": "campioni",
+          "forte": "forti",
+          "media": "medie",
+          "scarsa": "scarse"
+        },
+        "indoli": {
+          "aggressiva": "Aggressiva",
+          "guardinga": "Guardinga",
+          "coriacea": "Coriacea"
+        },
+        "spiegaIndole": {
+          "aggressiva": "Indole aggressiva: colpisce di più, regge di meno.",
+          "guardinga": "Indole guardinga: più Difesa, un po' meno Vita.",
+          "coriacea": "Indole coriacea: più Vita, colpisce un po' meno."
+        },
+        "spiegaRango": "Rango della carta nelle regole di prova: decide il costo e la forza.",
+        "mazzoPronto": "Versione a ranghi del mazzo pronto, solo per la prova."
+      }
     },
     "sceltaRegole": {
       "titolo": "Regole della partita",

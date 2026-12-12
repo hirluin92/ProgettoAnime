@@ -12,6 +12,7 @@ import { useRegoleNuove } from "./regole";
 
 const B = it.basi;
 const U = it.basi.ui;
+const RG = it.basi.posizioni.ranghi;
 const fmt = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
@@ -503,9 +504,12 @@ export function SchedaCarta({
   dif,
   costo,
   rivale,
+  ranghi,
   children,
 }: {
   carta: CartaBasi;
+  /** regole a ranghi: mostra il rango della carta e l'indole del personaggio */
+  ranghi?: boolean;
   /** in campo: Vita, Attacco e Difesa di adesso */
   vita?: number;
   vitaMax?: number;
@@ -548,6 +552,25 @@ export function SchedaCarta({
           )}
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-black">
+          {ranghi && carta.rango && (
+            <span
+              className="rounded-[3px] px-1.5 py-0.5 text-[#1b1407]"
+              style={{ background: ORO }}
+              title={RG.spiegaRango}
+              data-testid="basi-scheda-rango"
+            >
+              {(RG.nomi as Record<string, string>)[carta.rango] ?? carta.rango}
+            </span>
+          )}
+          {ranghi && carta.indole && !carta.forma && carta.rango !== "campione" && (
+            <span
+              className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#d9c9ff]"
+              title={(RG.spiegaIndole as Record<string, string>)[carta.indole]}
+              data-testid="basi-scheda-indole"
+            >
+              {(RG.indoli as Record<string, string>)[carta.indole] ?? carta.indole}
+            </span>
+          )}
           <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#e8e2cf]">
             {(nuove ? { ...U.ruoli, ...U.ruoliNuove } : (U.ruoli as Record<string, string>))[
               carta.ruolo as keyof typeof U.ruoli

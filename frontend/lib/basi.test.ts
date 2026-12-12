@@ -490,4 +490,15 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
       "MIA cade in difesa: 2 di avanzo non passano alla base.",
     ]);
   });
+
+  test("milestone 99: il racconto dice quando lo scudo assorbe una mossa", () => {
+    const righe = racconto(prova(), [
+      { t: "scudo", uid: 1, n: 3, passa: 0 },
+      { t: "scudo", uid: 1, n: 5, passa: 2 },
+    ]);
+    expect(righe).toEqual([
+      "Lo scudo di MIA assorbe 3 della mossa: ai colpi di questo turno ne resta meno.",
+      "Lo scudo di MIA assorbe 5 della mossa, il resto passa.",
+    ]);
+  });
 });

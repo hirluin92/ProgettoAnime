@@ -27,6 +27,10 @@ export interface CartaBasi {
   forma: string | null;
   /** la passiva cambia i colpi che dà ("att") o che riceve ("dif") oltre i numeri scritti */
   segno_passiva?: "att" | "dif" | null;
+  /** regole a ranghi (milestone 99): scarsa, media, forte o campione */
+  rango?: string;
+  /** l'indole del personaggio (aggressiva, guardinga, coriacea), che sposta di poco i numeri */
+  indole?: string;
 }
 
 /** Cosa succede in questo turno se il rivale non fa nulla (milestone 87). */
@@ -195,6 +199,8 @@ export interface MazzoMioBasi {
   carte: string[];
   errori: string[];
   campioni: CampioneBasi[];
+  /** con le regole a ranghi: è la versione a ranghi di un mazzo pronto ancora com'era */
+  a_ranghi?: boolean;
 }
 
 export interface MieiBasi {
@@ -615,6 +621,16 @@ export function raccontoRicco(
         break;
       case "argine":
         r("difesa", fmt(E.argine, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
+        break;
+      case "scudo": // una mossa ha consumato lo scudo del turno (regole a ranghi)
+        r(
+          "difesa",
+          fmt(Number(e.passa) > 0 ? E.scudoMossaPassa : E.scudoMossa, {
+            carta: nome(e.uid),
+            n: Number(e.n),
+          }),
+          latoDi(e.uid),
+        );
         break;
       case "colpo":
         if (e.base)

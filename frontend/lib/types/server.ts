@@ -378,6 +378,8 @@ export type ImmagineUrl2 = string | null;
 export type Rating2 = number;
 export type Forma4 = string | null;
 export type SegnoPassiva = ("att" | "dif") | null;
+export type Rango = string;
+export type Indole = string;
 export type Mano1 = CartaBasiView[];
 export type ManoRivale = number;
 export type Mazzo1 = number[];
@@ -1057,6 +1059,8 @@ export interface CartaBasiView {
   rating: Rating2;
   forma: Forma4;
   segno_passiva: SegnoPassiva;
+  rango: Rango;
+  indole: Indole;
 }
 export interface CorsiaView {
   potere: Potere;

@@ -1392,6 +1392,7 @@ export default function BasiBoard({
                   dif={inCampo?.dif}
                   rivale={!!selRivale}
                   costo={cartaMano ? cartaMano.costo : undefined}
+                  ranghi={!!stato.posizioni}
                 />
                 {selCampo?.forma && (
                   <div className="mt-2">

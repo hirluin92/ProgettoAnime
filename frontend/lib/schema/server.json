@@ -501,6 +501,16 @@
           ],
           "default": null,
           "title": "Segno Passiva"
+        },
+        "rango": {
+          "default": "",
+          "title": "Rango",
+          "type": "string"
+        },
+        "indole": {
+          "default": "",
+          "title": "Indole",
+          "type": "string"
         }
       },
       "required": [
@@ -521,7 +531,9 @@
         "immagine_url",
         "rating",
         "forma",
-        "segno_passiva"
+        "segno_passiva",
+        "rango",
+        "indole"
       ],
       "title": "CartaBasiView",
       "type": "object"

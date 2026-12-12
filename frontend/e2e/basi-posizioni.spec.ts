@@ -41,9 +41,17 @@ test("Duello a basi, prova delle posizioni: si entra in difesa, la carta resta i
   await page.getByTestId("prova-posizioni-si").click();
   await expect(page.getByTestId("basi-regole")).toContainText("Scudo del turno");
   await expect(page.getByTestId("basi-regole")).toContainText("5 + 5 − 7 = 3");
+  // milestone 99: le carte sono a ranghi, e il mazzo avuto in regalo si vede nella sua versione
+  // a ranghi (2 campioni, 2 forti, il resto medie e scarse)
+  await expect(page.getByTestId("basi-regole")).toContainText("Quattro ranghi");
+  await expect(page.getByTestId("basi-mio-ranghi-0")).toContainText(
+    "2 campioni · 2 forti · 4 medie · 6 scarse",
+  );
+  await expect(page.getByTestId("basi-mio-ranghi-0")).toContainText("Versione a ranghi");
   // con le classiche la prova non c'è
   await page.getByTestId("regole-basi-no").click();
   await expect(page.getByTestId("prova-posizioni-si")).toHaveCount(0);
+  await expect(page.getByTestId("basi-mio-ranghi-0")).toHaveCount(0);
   await page.getByTestId("regole-basi-si").click();
   await expect(page.getByTestId("prova-posizioni-si")).toHaveAttribute("aria-pressed", "true");
 
@@ -84,5 +92,9 @@ test("Duello a basi, prova delle posizioni: si entra in difesa, la carta resta i
     await expect(attacca).toHaveAttribute("title", /Torna in attacco/);
     await expect(attacca).toHaveAttribute("aria-disabled", "false");
   }
+  // milestone 99: la scheda di una carta della mano dice il suo rango
+  await page.locator("[data-testid^='basi-mano-']").first().click();
+  await page.getByTestId("basi-dettagli").click();
+  await expect(page.getByTestId("basi-scheda-rango")).toHaveText(/^(Scarsa|Media|Forte|Campione)$/);
   await page.screenshot({ path: process.env.FOTO_POSIZIONI ?? "test-results/posizioni.png" });
 });
