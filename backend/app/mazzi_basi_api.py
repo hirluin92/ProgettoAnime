@@ -127,7 +127,7 @@ def _vista(row: ProfileRow, regole: str = REGOLE_DEL_GIOCO) -> MieiBasiOut:
                 nome=str(m.get("nome", "")),
                 carte=veri,
                 errori=err,
-                campioni=campioni_di(carte_di(validi)),
+                campioni=campioni_di(carte_di(validi), regole),
                 a_ranghi=veri != mids,
             )
         )

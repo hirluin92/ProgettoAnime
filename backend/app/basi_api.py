@@ -95,6 +95,7 @@ class FormaView(Model):
     dif_nuove: int | None = None
     vita_nuove: int | None = None
     testo_attiva_nuove: str | None = None
+    testo_passiva_nuove: str | None = None  # solo se i numeri sono in un'altra scala
 
 
 class CampioneView(Model):
@@ -238,21 +239,29 @@ def vista_carta_basi(c: B.Carta2, regole: B.Regole | None = None) -> CartaBasiVi
 
 
 def vista_forma(
-    f: B.Forma2, base: B.Carta2, anche_nuove: bool = False, regole: B.Regole | None = None
+    f: B.Forma2,
+    base: B.Carta2,
+    anche_nuove: bool = False,
+    regole: B.Regole | None = None,
+    nuove_regole: B.Regole = B.NUOVE,
 ) -> FormaView:
-    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri delle regole nuove.
-    `regole`: quelle con cui la forma è stata adattata (senza, quelle del gioco)."""
+    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri che la forma ha con
+    `nuove_regole` (quelle del gioco, o quelle di prova). `regole`: quelle con cui la forma è
+    stata adattata (senza, quelle del gioco)."""
     c = f.carta
     k = regole.scala if regole else 1
     nuove: dict[str, Any] = {}
     if anche_nuove:
-        n, b = B.adatta_forma(f, B.NUOVE, base).carta, B.adatta(base, B.NUOVE, campione=True)
+        R = nuove_regole
+        n, b = B.adatta_forma(f, R, base).carta, B.adatta(base, R, campione=True)
         nuove = {
             "att_nuove": n.att,
             "dif_nuove": n.dif,
             "vita_nuove": max(n.pv, b.pv),
-            "testo_attiva_nuove": B.testo_attiva(n.attiva),
+            "testo_attiva_nuove": B.testo_attiva(n.attiva, R.scala),
         }
+        if R.scala > 1:
+            nuove["testo_passiva_nuove"] = B.testo_passiva(n.passiva, R.scala)
     return FormaView(
         **nuove,
         id=c.id,
@@ -318,9 +327,15 @@ def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma
     return {c.id: rng.choice(fs) for c in carte if (fs := forme2(c))}
 
 
-def campioni_di(carte: list[B.Carta2]) -> list[CampioneView]:
+def campioni_di(carte: list[B.Carta2], regole: str = REGOLE_DEL_GIOCO) -> list[CampioneView]:
+    """I campioni del mazzo con le loro forme, coi numeri che hanno con queste regole."""
+    R = B.REGOLE[regole] if B.REGOLE[regole].base_semplice else B.NUOVE
     return [
-        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c, True) for f in fs])
+        CampioneView(
+            id=c.id,
+            nome=c.nome,
+            forme=[vista_forma(f, c, True, nuove_regole=R) for f in fs],
+        )
         for c in carte
         if (fs := forme2(c))
     ]
@@ -530,7 +545,7 @@ def mazzi_pronti(regole: str = REGOLE_DEL_GIOCO) -> list[MazzoBasiView]:
         carte = carte_di(mazzo_pronto(k, B.REGOLE[regole].ranghi))
         viste = [vista_carta_basi(carta_del_gioco(c, regole), B.REGOLE[regole]) for c in carte]
         out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0], carte=viste,
-                                 campioni=campioni_di(carte)))  # fmt: skip
+                                 campioni=campioni_di(carte, regole)))  # fmt: skip
     return out
 
 

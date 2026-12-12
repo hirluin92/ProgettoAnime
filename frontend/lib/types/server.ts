@@ -343,6 +343,8 @@ export type Giornata1 = number;
 export type Type12 = "basi";
 export type Regole1 = string;
 export type Posizioni = boolean;
+export type Scala = number;
+export type Tributi = boolean;
 export type MossaUna = boolean;
 export type Risveglio1 = boolean;
 export type EnergiaProssima = number;
@@ -380,6 +382,8 @@ export type Forma4 = string | null;
 export type SegnoPassiva = ("att" | "dif") | null;
 export type Rango = string;
 export type Indole = string;
+export type Livello1 = number;
+export type Tributi1 = number;
 export type Mano1 = CartaBasiView[];
 export type ManoRivale = number;
 export type Mazzo1 = number[];
@@ -411,10 +415,12 @@ export type TestoPassiva2 = string;
 export type Attiva1 = string;
 export type TestoAttiva1 = string;
 export type ImmagineUrl3 = string | null;
+export type Livello2 = number;
 export type AttNuove = number | null;
 export type DifNuove = number | null;
 export type VitaNuove = number | null;
 export type TestoAttivaNuove = string | null;
+export type TestoPassivaNuove = string | null;
 export type Trasformata = boolean;
 export type FormaMotivo = string | null;
 export type MossaUsata = boolean;
@@ -1014,6 +1020,8 @@ export interface BasiAggiornamento {
 export interface StatoBasiView {
   regole: Regole1;
   posizioni: Posizioni;
+  scala: Scala;
+  tributi: Tributi;
   mossa_una: MossaUna;
   risveglio: Risveglio1;
   energia_prossima: EnergiaProssima;
@@ -1061,6 +1069,8 @@ export interface CartaBasiView {
   segno_passiva: SegnoPassiva;
   rango: Rango;
   indole: Indole;
+  livello: Livello1;
+  tributi: Tributi1;
 }
 export interface CorsiaView {
   potere: Potere;
@@ -1107,10 +1117,12 @@ export interface FormaView {
   attiva: Attiva1;
   testo_attiva: TestoAttiva1;
   immagine_url: ImmagineUrl3;
+  livello: Livello2;
   att_nuove: AttNuove;
   dif_nuove: DifNuove;
   vita_nuove: VitaNuove;
   testo_attiva_nuove: TestoAttivaNuove;
+  testo_passiva_nuove: TestoPassivaNuove;
 }
 /**
  * Risposta privata a `basi_anteprima` (None: piano non valido o partita finita).

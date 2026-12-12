@@ -511,6 +511,16 @@
           "default": "",
           "title": "Indole",
           "type": "string"
+        },
+        "livello": {
+          "default": 0,
+          "title": "Livello",
+          "type": "integer"
+        },
+        "tributi": {
+          "default": 0,
+          "title": "Tributi",
+          "type": "integer"
         }
       },
       "required": [
@@ -533,7 +543,9 @@
         "forma",
         "segno_passiva",
         "rango",
-        "indole"
+        "indole",
+        "livello",
+        "tributi"
       ],
       "title": "CartaBasiView",
       "type": "object"
@@ -1168,6 +1180,11 @@
           "default": null,
           "title": "Immagine Url"
         },
+        "livello": {
+          "default": 0,
+          "title": "Livello",
+          "type": "integer"
+        },
         "att_nuove": {
           "anyOf": [
             {
@@ -1215,6 +1232,18 @@
           ],
           "default": null,
           "title": "Testo Attiva Nuove"
+        },
+        "testo_passiva_nuove": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Testo Passiva Nuove"
         }
       },
       "required": [
@@ -1231,10 +1260,12 @@
         "attiva",
         "testo_attiva",
         "immagine_url",
+        "livello",
         "att_nuove",
         "dif_nuove",
         "vita_nuove",
-        "testo_attiva_nuove"
+        "testo_attiva_nuove",
+        "testo_passiva_nuove"
       ],
       "title": "FormaView",
       "type": "object"
@@ -2987,6 +3018,16 @@
           "title": "Posizioni",
           "type": "boolean"
         },
+        "scala": {
+          "default": 1,
+          "title": "Scala",
+          "type": "integer"
+        },
+        "tributi": {
+          "default": false,
+          "title": "Tributi",
+          "type": "boolean"
+        },
         "mossa_una": {
           "default": false,
           "title": "Mossa Una",
@@ -3093,6 +3134,8 @@
       "required": [
         "regole",
         "posizioni",
+        "scala",
+        "tributi",
         "mossa_una",
         "risveglio",
         "energia_prossima",

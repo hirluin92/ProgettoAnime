@@ -839,7 +839,9 @@ def originale(i: Istanza) -> Carta2:
 
 def resa_ritirata(s: Stato, i: Istanza) -> int:
     """L'energia che torna al turno dopo a chi ritira la carta: 1, oppure metà del suo costo
-    arrotondata in su (`Regole.ritirata_meta`)."""
+    arrotondata in su (`Regole.ritirata_meta`). Senza energia (`Regole.tributi`), niente."""
+    if s.regole.tributi:
+        return 0
     return (originale(i).costo + 1) // 2 if s.regole.ritirata_meta else 1
 
 
@@ -1213,7 +1215,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
                 (L.mano if len(L.mano) < MANO_MAX else L.mazzo).append(originale(i))
                 resa = resa_ritirata(s, i)
                 L.bonus += resa
-                ev.append({"t": "ritirata", "uid": i.uid, "lato": lato, "n": resa})
+                ev.append({"t": "ritirata", "uid": i.uid, "lato": lato,
+                           **({} if s.regole.tributi else {"n": resa})})  # fmt: skip
             elif o.tipo == "sposta" or balzo:
                 assert o.corsia is not None and o.posto is not None
                 s.campo[i.corsia][lato][i.posto] = None
@@ -1234,9 +1237,12 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         for x in piani[lato].schiera:
             carta = next(c for c in L.mano if c.id == x.carta)
             L.mano.remove(carta)
-            for u in x.tributi:  # i tributi lasciano il campo prima che la carta entri
+            # i tributi lasciano il campo prima che la carta entri e tornano in fondo al mazzo,
+            # come chi cade
+            for u in x.tributi:
                 if (t := trova(s, u)) is not None:
                     s.campo[t.corsia][lato][t.posto] = None
+                    L.mazzo.append(originale(t))
                     ev.append({"t": "tributo", "uid": u, "lato": lato, "per": carta.id})
             dojo = s.poteri[x.corsia] == "dojo" and not L.basi[x.corsia].caduta
             palestra = PALESTRA if s.poteri[x.corsia] == "palestra" else 0
