@@ -6,7 +6,7 @@ import random
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -14,10 +14,25 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from app import basi_registro
+from app.album import rarita
+from app.data_loader import load_characters
 from app.duello import basi2 as B
 from app.duello import registro_basi as REG
 from app.duello.ai_basi2 import piano_cpu, piano_pensato
-from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, ORDINE_MAZZI_BASI
+from app.duello.mazzi_basi import (
+    MAZZI_PRONTI_BASI,
+    MAZZI_PRONTI_RANGHI,
+    ORDINE_MAZZI_BASI,
+    mazzo_pronto,
+)
+from app.duello.ranghi_basi import (
+    EFFETTI_DALLA_MANO,
+    effetto_di,
+    grado_di,
+    indole_di,
+    livello_di,
+    rango_di,
+)
 from app.duello.schede_basi2 import FORME2, carta2_da_catalogo, forme2
 from app.duello_api import _tutte
 from app.engine.models import Model
@@ -55,6 +70,19 @@ class CartaBasiView(Model):
     # la passiva cambia i colpi che dà ("att") o quelli che riceve ("dif") in un modo che i numeri
     # non dicono: la plancia mette un segno accanto al numero (milestone 87)
     segno_passiva: Literal["att", "dif"] | None = None
+    # milestone 99: il rango della carta (scarsa, media, forte, campione) e la sua indole
+    # (aggressiva, guardinga, coriacea); contano solo con le regole a ranghi
+    rango: str = ""
+    indole: str = ""
+    # milestone 100: le stelle della carta (1-10, dal rango e dal voto) e quante proprie carte
+    # in campo vanno sacrificate per schierarla (solo con le regole a tributi)
+    livello: int = 0
+    tributi: int = 0
+    # milestone 101: l'effetto della carta scarsa (nome e testo; vuoti se non ne ha) e, se si usa
+    # scartandola dalla mano, su chi: una propria carta in campo o un nemico
+    effetto: str = ""
+    testo_effetto: str = ""
+    effetto_mano: Literal["alleato", "nemico"] | None = None
 
 
 class FormaView(Model):
@@ -73,11 +101,13 @@ class FormaView(Model):
     attiva: str
     testo_attiva: str
     immagine_url: str | None = None  # ritratto della forma (milestone 68)
+    livello: int = 0  # le stelle della forma (milestone 100)
     # la stessa forma con le regole nuove (base semplice): solo nella scelta prima della partita
     att_nuove: int | None = None
     dif_nuove: int | None = None
     vita_nuove: int | None = None
     testo_attiva_nuove: str | None = None
+    testo_passiva_nuove: str | None = None  # solo se i numeri sono in un'altra scala
 
 
 class CampioneView(Model):
@@ -134,6 +164,12 @@ class StatoBasiView(Model):
     # milestone 98, regole di prova: carte in attacco o in difesa, scudo per turno. Sono le
     # nuove con questo in più: `regole` resta "nuove", così testi e pulsanti sono gli stessi
     posizioni: bool = False
+    # milestone 100: i numeri sono a centinaia (quanto vale un punto delle regole del gioco) e
+    # non c'è energia: una carta per turno, forti e campioni chiedono tributi
+    scala: int = 1
+    tributi: bool = False
+    # milestone 101: le carte scarse hanno un effetto, e alcune si scartano dalla mano
+    effetti: bool = False
     mossa_una: bool = False  # la mossa è gratis ma ogni carta la usa una volta
     risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
     energia_prossima: int = 0  # quanta ne arriva al prossimo turno
@@ -186,8 +222,10 @@ _PASSIVE_SUI_COLPI = {"perfora": "att", "spazza": "att", "vampiro": "att", "demo
                       "riflessi": "dif", "resiste": "dif", "spine": "dif"}  # fmt: skip
 
 
-def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
+def vista_carta_basi(c: B.Carta2, regole: B.Regole | None = None) -> CartaBasiView:
+    """`regole`: quelle con cui la carta è stata adattata (senza, quelle del gioco)."""
     cat = _tutte().get(c.id)
+    k = regole.scala if regole else 1
     return CartaBasiView(
         id=c.id,
         nome=c.nome,
@@ -198,30 +236,49 @@ def vista_carta_basi(c: B.Carta2) -> CartaBasiView:
         dif=c.dif,
         vita=c.pv,
         passiva=c.passiva.nome,
-        testo_passiva=B.testo_passiva(c.passiva),
+        testo_passiva=B.testo_passiva(c.passiva, k),
         attiva=c.attiva.nome,
-        testo_attiva=B.testo_attiva(c.attiva),
+        testo_attiva=B.testo_attiva(c.attiva, k),
         costo_attiva=c.attiva.costo,
         bersaglio_attiva=_bersaglio(c.attiva),
         immagine_url=immagine_di(c.id),
         rating=cat[0].rating if cat else 0,
         forma=c.forma,
         segno_passiva=_PASSIVE_SUI_COLPI.get(c.passiva.tipo),  # type: ignore[arg-type]
+        rango=c.rango,
+        indole=c.indole,
+        livello=livello_di(c.rango, c.voto, "--" in c.id) if c.rango else 0,
+        tributi=B.tributi_di(c) if regole and regole.tributi else 0,
+        effetto=c.dono.nome if c.dono.tipo != "-" else "",
+        testo_effetto=B.testo_passiva(c.dono, k) if c.dono.tipo != "-" else "",
+        effetto_mano=EFFETTI_DALLA_MANO.get(c.dono.tipo),  # type: ignore[arg-type]
     )
 
 
-def vista_forma(f: B.Forma2, base: B.Carta2, anche_nuove: bool = False) -> FormaView:
-    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri delle regole nuove."""
+def vista_forma(
+    f: B.Forma2,
+    base: B.Carta2,
+    anche_nuove: bool = False,
+    regole: B.Regole | None = None,
+    nuove_regole: B.Regole = B.NUOVE,
+) -> FormaView:
+    """`anche_nuove`: `f` e `base` sono com'è scritto; aggiunge i numeri che la forma ha con
+    `nuove_regole` (quelle del gioco, o quelle di prova). `regole`: quelle con cui la forma è
+    stata adattata (senza, quelle del gioco)."""
     c = f.carta
+    k = regole.scala if regole else 1
     nuove: dict[str, Any] = {}
     if anche_nuove:
-        n, b = B.adatta_forma(f, B.NUOVE, base).carta, B.adatta(base, B.NUOVE, campione=True)
+        R = nuove_regole
+        n, b = B.adatta_forma(f, R, base).carta, B.adatta(base, R, campione=True)
         nuove = {
             "att_nuove": n.att,
             "dif_nuove": n.dif,
             "vita_nuove": max(n.pv, b.pv),
-            "testo_attiva_nuove": B.testo_attiva(n.attiva),
+            "testo_attiva_nuove": B.testo_attiva(n.attiva, R.scala),
         }
+        if R.scala > 1:
+            nuove["testo_passiva_nuove"] = B.testo_passiva(n.passiva, R.scala)
     return FormaView(
         **nuove,
         id=c.id,
@@ -233,10 +290,11 @@ def vista_forma(f: B.Forma2, base: B.Carta2, anche_nuove: bool = False) -> Forma
         vita=max(c.pv, base.pv),  # la Vita non scende mai prendendo la forma
         attesa=f.attesa,
         passiva=c.passiva.nome,
-        testo_passiva=B.testo_passiva(c.passiva),
+        testo_passiva=B.testo_passiva(c.passiva, k),
         attiva=c.attiva.nome,
-        testo_attiva=B.testo_attiva(c.attiva),
+        testo_attiva=B.testo_attiva(c.attiva, k),
         immagine_url=immagine_di(c.id),
+        livello=livello_di(base.rango, base.voto, True) if base.rango else 0,
     )
 
 
@@ -246,13 +304,13 @@ def _vista_istanza(s: B.Stato, i: B.Istanza | None, mia: bool) -> IstanzaView | 
     f = B.forma_di(s, i) if mia else None
     return IstanzaView(
         uid=i.uid,
-        carta=vista_carta_basi(i.carta),
+        carta=vista_carta_basi(i.carta, s.regole),
         vita=i.vita,
         vita_max=i.vita_max,
         att=B.attacco(s, i),
         dif=B.difesa(s, i),
         entrata=i.entrata,
-        forma=vista_forma(f, i.carta) if f else None,
+        forma=vista_forma(f, i.carta, regole=s.regole) if f else None,
         trasformata=i.base is not None,
         forma_motivo=B.motivo_forma(s, i) if f else None,
         mossa_usata=s.regole.mossa_una and i.mossa_usata,
@@ -286,9 +344,15 @@ def forme_a_caso(carte: list[B.Carta2], rng: random.Random) -> dict[str, B.Forma
     return {c.id: rng.choice(fs) for c in carte if (fs := forme2(c))}
 
 
-def campioni_di(carte: list[B.Carta2]) -> list[CampioneView]:
+def campioni_di(carte: list[B.Carta2], regole: str = REGOLE_DEL_GIOCO) -> list[CampioneView]:
+    """I campioni del mazzo con le loro forme, coi numeri che hanno con queste regole."""
+    R = B.REGOLE[regole] if B.REGOLE[regole].base_semplice else B.NUOVE
     return [
-        CampioneView(id=c.id, nome=c.nome, forme=[vista_forma(f, c, True) for f in fs])
+        CampioneView(
+            id=c.id,
+            nome=c.nome,
+            forme=[vista_forma(f, c, True, nuove_regole=R) for f in fs],
+        )
         for c in carte
         if (fs := forme2(c))
     ]
@@ -308,14 +372,18 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
             for la in (lato, B.altro(lato))
         ]
         p = s.poteri[c]
-        corsie.append(CorsiaView(potere=p, testo_potere=B.POTERI.get(p) or B.PISTE.get(p, ""),
+        corsie.append(CorsiaView(potere=p, testo_potere=B.testo_pista(p, s.regole),
                                  favorito=s.favoriti[c] if s.favoriti else None,
                                  trappola_mia=(tm := s.trappole[lato][c]) and tm[0],
                                  trappola_sua=s.trappole[B.altro(lato)][c] is not None,
                                  basi=basi, posti=posti))  # fmt: skip
     trappole = [
         TrappolaView(
-            tipo=k, nome=t.nome, testo=t.testo, costo=t.costo, usata=k in s.trappole_usate[lato]
+            tipo=k,
+            nome=t.nome,
+            testo=B.testo_trappola(k, s.regole),
+            costo=0 if s.regole.tributi else t.costo,
+            usata=k in s.trappole_usate[lato],
         )  # fmt: skip
         for k, t in B.TRAPPOLE.items()
         if s.regole.trappole
@@ -324,6 +392,9 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
     return StatoBasiView(
         regole="nuove" if s.regole.posizioni else s.regole.nome,
         posizioni=s.regole.posizioni,
+        scala=s.regole.scala,
+        tributi=s.regole.tributi,
+        effetti=s.regole.effetti,
         mossa_una=s.regole.mossa_una,
         risveglio=s.regole.risveglio,
         energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
@@ -336,7 +407,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         energia_rivale=lui.energia,
         ordini_max=B.ordini_max(s.regole),
         iniziativa=0 if B.iniziativa(s) == lato else 1,
-        mano=[vista_carta_basi(c) for c in io.mano],
+        mano=[vista_carta_basi(c, s.regole) for c in io.mano],
         mano_rivale=len(lui.mano),
         mazzo=[len(io.mazzo), len(lui.mazzo)],
         corsie=corsie,
@@ -347,11 +418,14 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
              "abilita", "abilita_persa", "ripara", "turno", "trappola",
-             "scatta")  # fmt: skip
+             "scatta", "tributo", "scarto", "effetto")  # fmt: skip
 
 
 def eventi_basi(
-    eventi: list[dict[str, Any]], lato: int, carte: dict[str, B.Carta2] | None = None
+    eventi: list[dict[str, Any]],
+    lato: int,
+    carte: dict[str, B.Carta2] | None = None,
+    regole: B.Regole | None = None,
 ) -> list[dict[str, Any]]:
     """Gli eventi visti da `lato`: lato 0 = chi guarda; le carte schierate con la loro scheda."""
     out = []
@@ -365,10 +439,10 @@ def eventi_basi(
             e["iniziativa"] = 0 if e["iniziativa"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
-        if e["t"] in ("schiera", "trasforma", "cade") and carte is not None:
+        if e["t"] in ("schiera", "trasforma", "cade", "scarto") and carte is not None:
             cid = e["forma"] if e["t"] == "trasforma" else e["carta"]
             if cid in carte:
-                e["carta_view"] = vista_carta_basi(carte[cid]).model_dump()
+                e["carta_view"] = vista_carta_basi(carte[cid], regole).model_dump()
         out.append(e)
     return out
 
@@ -447,23 +521,50 @@ def anteprima_basi(s: B.Stato, lato: int, piano: B.Piano) -> AnteprimaView:
 
 # ---------- mazzi ----------
 def carte_di(ids: list[str]) -> list[B.Carta2]:
+    """Le carte del Duello a basi con questi id, ognuna col suo rango (dalla rarità), il voto e
+    l'indole (dai segni del personaggio): servono alle regole a ranghi, le altre non li usano."""
     tutte = _tutte()
-    return [
-        carta2_da_catalogo(
+    personaggi = load_characters()
+    out = []
+    for i in ids:
+        c = carta2_da_catalogo(
             i, tutte[i][0].nome, tutte[i][0].costo, tutte[i][0].mossa, tutte[i][0].passiva
         )  # fmt: skip
-        for i in ids
-    ]
+        if (p := personaggi.get(i)) is not None:
+            c = replace(c, rango=rango_di(rarita(p.rating), bool(forme2(c))), voto=p.rating,
+                        indole=indole_di(p.tags), grado=grado_di(p.tags))  # fmt: skip
+            c = replace(c, effetto=effetto_di(i, c.rango, p.tags))
+        out.append(c)
+    return out
 
 
-def mazzi_pronti() -> list[MazzoBasiView]:
-    """I mazzi pronti, con le carte come si giocano con le regole del gioco."""
+def mazzo_per_regole(ids: list[str], regole: str) -> list[str]:
+    """Le carte con cui si gioca davvero questo mazzo. Con le regole a ranghi un mazzo pronto
+    ancora com'era si gioca nella sua versione a ranghi (stessa serie, stessa ricetta di ranghi
+    degli altri): altrimenti chi lo ha avuto in regalo partirebbe con meno carte forti."""
+    if B.REGOLE[regole].ranghi:
+        for k, (_, v) in MAZZI_PRONTI_BASI.items():
+            if v == ids:
+                return mazzo_pronto(k, True)
+    return ids
+
+
+def mazzo_pronto_di(ids: list[str]) -> str:
+    """Il mazzo pronto che ha proprio queste carte (in una delle sue versioni), o ""."""
+    return next(
+        (k for k, (_, v) in MAZZI_PRONTI_BASI.items() if ids in (v, MAZZI_PRONTI_RANGHI.get(k))),
+        "",
+    )
+
+
+def mazzi_pronti(regole: str = REGOLE_DEL_GIOCO) -> list[MazzoBasiView]:
+    """I mazzi pronti, con le carte come si giocano con queste regole (quelle del gioco)."""
     out = []
     for k in ORDINE_MAZZI_BASI:
-        carte = carte_di(MAZZI_PRONTI_BASI[k][1])
-        out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0],
-                                 carte=[vista_carta_basi(carta_del_gioco(c)) for c in carte],
-                                 campioni=campioni_di(carte)))  # fmt: skip
+        carte = carte_di(mazzo_pronto(k, B.REGOLE[regole].ranghi))
+        viste = [vista_carta_basi(carta_del_gioco(c, regole), B.REGOLE[regole]) for c in carte]
+        out.append(MazzoBasiView(id=k, nome=MAZZI_PRONTI_BASI[k][0], carte=viste,
+                                 campioni=campioni_di(carte, regole)))  # fmt: skip
     return out
 
 
@@ -473,6 +574,8 @@ class SchieraIn(Model):
     corsia: int
     posto: int
     difesa: bool = False  # regole «posizioni»: la carta entra in difesa
+    # regole a tributi: le proprie carte in campo sacrificate per schierarla (uid)
+    tributi: list[int] = Field(default_factory=list, max_length=3)
 
 
 class OrdineIn(Model):
@@ -488,18 +591,26 @@ class TrappolaIn(Model):
     corsia: int
 
 
+class ScartoIn(Model):
+    carta: str
+    bersaglio: int
+
+
 class PianoIn(Model):
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     # quanti ordini si possono dare lo dicono le regole della partita (`B.valida`)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.CORSIE * B.POSTI)
     trappole: list[TrappolaIn] = Field(default_factory=list, max_length=B.CORSIE)
+    # regola «effetti»: la carta della mano scartata per il suo effetto (una per turno)
+    scarti: list[ScartoIn] = Field(default_factory=list, max_length=1)
 
 
 def piano_da(p: PianoIn) -> B.Piano:
     return B.Piano(
-        tuple(B.Schiera(x.carta, x.corsia, x.posto, x.difesa) for x in p.schiera),
+        tuple(B.Schiera(x.carta, x.corsia, x.posto, x.difesa, tuple(x.tributi)) for x in p.schiera),
         tuple(B.Ordine(o.tipo, o.uid, o.bersaglio, o.corsia, o.posto) for o in p.ordini),
         tuple(B.Trappola(t.tipo, t.corsia) for t in p.trappole),
+        tuple(B.Scarto(x.carta, x.bersaglio) for x in p.scarti),
     )
 
 
@@ -577,8 +688,10 @@ class TurnoBasiOut(Model):
 
 
 @router.get("/mazzi")
-def get_mazzi() -> list[MazzoBasiView]:
-    return mazzi_pronti()
+def get_mazzi(regole: str = REGOLE_DEL_GIOCO) -> list[MazzoBasiView]:
+    if regole not in B.REGOLE:
+        raise HTTPException(422, "regole sconosciute")
+    return mazzi_pronti(regole)
 
 
 @router.post("/start")
@@ -591,18 +704,17 @@ def start(body: StartBasiIn) -> BasiState:
             raise HTTPException(422, "serve il profilo")
         from app.mazzi_basi_api import mazzo_basi_di
 
-        _, mio = mazzo_basi_di(body.profile_id, body.indice)
+        _, mio = mazzo_basi_di(body.profile_id, body.indice, body.regole)
         # un mazzo pronto ancora com'era: la CPU ne sceglie un altro
-        ids = [c.id for c in mio]
-        scelta = next((k for k, (_, v) in MAZZI_PRONTI_BASI.items() if v == ids), "")
+        scelta = mazzo_pronto_di([c.id for c in mio])
     elif body.mazzo in MAZZI_PRONTI_BASI:
-        mio = carte_di(MAZZI_PRONTI_BASI[body.mazzo][1])
+        mio = carte_di(mazzo_pronto(body.mazzo, B.REGOLE[body.regole].ranghi))
         scelta = body.mazzo
     else:
         raise HTTPException(422, "mazzo sconosciuto")
     rng = random.Random(f"basi:{seed}")
     cpu = rng.choice([k for k in ORDINE_MAZZI_BASI if k != scelta])
-    suo = carte_di(MAZZI_PRONTI_BASI[cpu][1])
+    suo = carte_di(mazzo_pronto(cpu, B.REGOLE[body.regole].ranghi))
     p = crea_partita(seed, mio, suo, body.forme, body.livello, [scelta, cpu], rng,
                      regole=body.regole)  # fmt: skip
     return stato_di(p, MAZZI_PRONTI_BASI[cpu][0])
@@ -685,7 +797,8 @@ def turno(pid: str, body: PianoIn) -> TurnoBasiOut:
         vinto = None if not s.finita or s.vincitore is None else s.vincitore == 0
         if s.finita:
             _chiudi(p, vinto)
-        return TurnoBasiOut(id=p.id, eventi=eventi_basi(ev, 0, carte), stato=vista_basi(s, 0),
+        return TurnoBasiOut(id=p.id, eventi=eventi_basi(ev, 0, carte, s.regole),
+                            stato=vista_basi(s, 0),
                             finita=s.finita, vinto=vinto, ranked=p.ranked_esito,
                             scala=p.scala_esito)  # fmt: skip
 

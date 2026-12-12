@@ -12,9 +12,13 @@ import {
   uidNuova,
   energiaRimasta,
   manoRimasta,
+  motivoSchiera,
   ordinePossibile,
   passiTurno,
   postoLibero,
+  puoScartare,
+  puoSchierare,
+  tributiPossibili,
   racconto,
   type CartaBasi,
   type IstanzaBasi,
@@ -488,6 +492,142 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
       "NEMICA colpisce MIA: 5 contro scudo 7. Nessun danno.",
       "NEMICA colpisce MIA: 5 contro scudo 2 = 3 danni. Lo scudo del turno era 7: altri colpi lo avevano già consumato.",
       "MIA cade in difesa: 2 di avanzo non passano alla base.",
+    ]);
+  });
+
+  test("milestone 99: il racconto dice quando lo scudo assorbe una mossa", () => {
+    const righe = racconto(prova(), [
+      { t: "scudo", uid: 1, n: 3, passa: 0 },
+      { t: "scudo", uid: 1, n: 5, passa: 2 },
+    ]);
+    expect(righe).toEqual([
+      "Lo scudo di MIA assorbe 3 della mossa: ai colpi di questo turno ne resta meno.",
+      "Lo scudo di MIA assorbe 5 della mossa, il resto passa.",
+    ]);
+  });
+
+  test("milestone 100: una carta per turno, e forti e campioni chiedono un tributo", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, scala: 500, energia: 0 };
+    const libera = { ...carta("libera"), tributi: 0 };
+    const forte = { ...carta("forte", 4), tributi: 1 };
+    s.mano = [libera, forte];
+    // niente energia: non costa niente, ma se ne schiera una sola
+    expect(energiaRimasta(s, PIANO_VUOTO)).toBeGreaterThan(50);
+    expect(puoSchierare(s, PIANO_VUOTO, libera, 1, 0)).toBe(true);
+    const una = { ...PIANO_VUOTO, schiera: [{ carta: "libera", corsia: 1, posto: 0 }] };
+    expect(puoSchierare(s, una, forte, 1, 1)).toBe(false);
+    expect(motivoSchiera(s, una, forte)).toBe("unaPerTurno");
+    // la forte vuole un tributo: senza non entra, con sì, anche al posto della carta sacrificata
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 1, 0)).toBe(false);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 1, 0, [1])).toBe(true);
+    expect(postoLibero(s, PIANO_VUOTO, 0, 0)).toBe(false);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 0, 0, [1])).toBe(true);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 0, 1, [1])).toBe(false); // lì c'è ALLEATA
+    expect(puoSchierare(s, PIANO_VUOTO, libera, 1, 0, [1])).toBe(false); // non ne chiede
+    expect(motivoSchiera(s, PIANO_VUOTO, forte)).toBeNull();
+    // chi è sacrificato nel piano non riceve ordini e non si sacrifica due volte
+    const piano = {
+      ...PIANO_VUOTO,
+      schiera: [{ carta: "forte", corsia: 0, posto: 0, tributi: [1] }],
+    };
+    expect(ordinePossibile(s, piano, 1, "ritirata")).toBe(false);
+    expect(motivoOrdine(s, piano, 1, "ritirata")).toBe("tributo");
+    expect(ordinePossibile(s, piano, 2, "ritirata")).toBe(true);
+    expect(tributiPossibili(s, piano).map((x) => x.uid)).toEqual([2]);
+    // senza carte in campo la forte resta in mano
+    const vuoto: StatoBasi = {
+      ...s,
+      corsie: s.corsie.map((c) => ({ ...c, posti: [[null, null, null], c.posti[1]] })),
+    };
+    expect(motivoSchiera(vuoto, PIANO_VUOTO, forte)).toBe("tributi");
+    expect(motivoSchiera(vuoto, PIANO_VUOTO, libera)).toBeNull();
+    // con l'energia niente di tutto questo
+    expect(motivoSchiera(prova(), una, forte)).toBeNull();
+  });
+
+  test("milestone 100: il racconto dice il tributo e il Torneo senza energia", () => {
+    const s: StatoBasi = { ...prova(), tributi: true };
+    const nuova = { ...carta("goku"), nome: "Son Goku" };
+    const righe = racconto(s, [
+      { t: "tributo", uid: 1, lato: 0, per: "goku" },
+      { t: "schiera", uid: 9, lato: 0, carta: "goku", carta_view: nuova },
+      { t: "potere", potere: "torneo", lato: 0, corsia: 1 },
+      { t: "ritirata", uid: 2, lato: 0 },
+    ]);
+    expect(righe).toEqual([
+      "Tu sacrifica MIA per schierare Son Goku.",
+      "Tu schiera Son Goku.",
+      "Torneo, pista 2: Tu pesca una carta.",
+      "ALLEATA si ritira.",
+    ]);
+  });
+
+  test("milestone 101: una scarsa con l'effetto dalla mano si scarta su una carta in campo", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, effetti: true };
+    const medico: CartaBasi = { ...carta("medico"), effetto: "Soccorso", effetto_mano: "alleato" };
+    const ombra: CartaBasi = { ...carta("ombra"), effetto: "Intralcio", effetto_mano: "nemico" };
+    const muro: CartaBasi = { ...carta("muro"), effetto: "Baluardo", effetto_mano: null };
+    s.mano = [medico, ombra, muro];
+    const mia = s.corsie[0].posti[0][0];
+    const sua = s.corsie[0].posti[1][2];
+    // chi cura vuole una mia carta, chi blocca un nemico; chi non ha l'effetto dalla mano niente
+    expect(puoScartare(s, PIANO_VUOTO, medico, mia, 0)).toBe(true);
+    expect(puoScartare(s, PIANO_VUOTO, medico, sua, 1)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, ombra, sua, 1)).toBe(true);
+    expect(puoScartare(s, PIANO_VUOTO, ombra, mia, 0)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, muro, mia, 0)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, medico, null, 0)).toBe(false);
+    // uno solo per turno, e la carta scartata esce dalla mano; schierarne un'altra resta possibile
+    const piano = { ...PIANO_VUOTO, scarti: [{ carta: "medico", bersaglio: 1 }] };
+    expect(puoScartare(s, piano, ombra, sua, 1)).toBe(false);
+    expect(manoRimasta(s, piano).map((c) => c.id)).toEqual(["ombra", "muro"]);
+    expect(motivoSchiera(s, piano, muro)).toBeNull();
+    expect(puoSchierare(s, piano, muro, 1, 0)).toBe(true);
+    // dopo aver schierato si può ancora scartare; chi sarà sacrificato non si aiuta
+    const una = { ...PIANO_VUOTO, schiera: [{ carta: "muro", corsia: 1, posto: 0 }] };
+    expect(puoScartare(s, una, medico, mia, 0)).toBe(true);
+    const sacr = { ...PIANO_VUOTO, schiera: [{ carta: "x", corsia: 0, posto: 0, tributi: [1] }] };
+    expect(puoScartare(s, sacr, medico, mia, 0)).toBe(false);
+    // con le altre regole non si scarta
+    expect(puoScartare({ ...s, effetti: false }, PIANO_VUOTO, medico, mia, 0)).toBe(false);
+  });
+
+  test("milestone 101: il racconto dice gli effetti delle carte scarse", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, effetti: true };
+    const medico = { ...carta("medico"), nome: "Sakura", effetto: "Soccorso" };
+    const righe = racconto(s, [
+      {
+        t: "scarto",
+        lato: 0,
+        carta: "medico",
+        tipo: "mano_cura",
+        bersaglio: 1,
+        n: 1000,
+        carta_view: medico,
+      },
+      {
+        t: "scarto",
+        lato: 1,
+        carta: "ombra",
+        tipo: "mano_blocca",
+        bersaglio: 1,
+        n: 1000,
+        carta_view: carta("ombra"),
+      },
+      { t: "effetto", tipo: "pesca", uid: 2, lato: 0 },
+      { t: "effetto", tipo: "sprone", uid: 2, lato: 0, per: 1, n: 300 },
+      { t: "effetto", tipo: "agguato", uid: 1, lato: 0, per: 3, n: 1000 },
+      { t: "tributo", uid: 2, lato: 0, per: "goku", torna: true },
+      { t: "schiera", uid: 9, lato: 0, carta: "goku", carta_view: carta("goku") },
+    ]);
+    expect(righe).toEqual([
+      "Tu scarta Sakura: MIA recupera 1000 Vita.",
+      "Rivale scarta OMBRA: MIA ha −1000 Attacco in questo turno.",
+      "ALLEATA entra: Tu pesca una carta.",
+      "ALLEATA cade: MIA ha +300 Attacco finché resta in campo.",
+      "Agguato di MIA: NEMICA perde 1000 Vita.",
+      "Tu sacrifica ALLEATA per schierare GOKU: ALLEATA torna in mano.",
+      "Tu schiera GOKU.",
     ]);
   });
 });

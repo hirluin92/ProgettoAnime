@@ -47,8 +47,15 @@ export default function SceltaForme({
                         dif: f.dif_nuove ?? f.dif,
                         vita: f.vita_nuove ?? f.vita,
                         testo: f.testo_attiva_nuove ?? f.testo_attiva,
+                        passiva: f.testo_passiva_nuove ?? f.testo_passiva,
                       }
-                    : { att: f.att, dif: f.dif, vita: f.vita, testo: f.testo_attiva };
+                    : {
+                        att: f.att,
+                        dif: f.dif,
+                        vita: f.vita,
+                        testo: f.testo_attiva,
+                        passiva: f.testo_passiva,
+                      };
                 return (
                   <label
                     key={f.id}
@@ -79,7 +86,7 @@ export default function SceltaForme({
                       {fmt(F.numeri, { att: n.att, dif: n.dif, vita: n.vita })}
                     </span>
                     <span className="block muted">
-                      {f.attiva}: {n.testo} {f.passiva}: {f.testo_passiva}
+                      {f.attiva}: {n.testo} {f.passiva}: {n.passiva}
                     </span>
                     <span className="block clear-both" />
                   </label>

@@ -8,6 +8,11 @@ import it from "@/i18n/it.json";
 export const RegoleNuove = createContext(true);
 export const useRegoleNuove = () => useContext(RegoleNuove);
 
+/** Vero nella prova senza energia (milestone 100): una carta per turno e tributi. Lo dice la
+ * plancia, dallo stato della partita: cambia i testi che parlavano di energia. */
+export const Tributi = createContext(false);
+export const useTributi = () => useContext(Tributi);
+
 /** Il cartellino che ricorda, in partita, che si provano le posizioni (milestone 98). */
 export function EtichettaPosizioni() {
   return (

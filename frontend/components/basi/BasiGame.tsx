@@ -106,6 +106,7 @@ export default function BasiGame() {
       <p className="muted">{B.sottotitolo}</p>
       <RegoleNuove.Provider value={nuove}>
         <SceltaMazzoBasi
+          regole={posizioni ? "posizioni" : undefined}
           onInizia={async ({ profilo, indice, forme }) => {
             setPartita(
               await api<BasiState>("/api/basi/start", {
