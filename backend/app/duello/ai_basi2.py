@@ -134,6 +134,49 @@ def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> flo
     return v
 
 
+def _div(x: int, k: int) -> int:
+    return x / k  # type: ignore[return-value]
+
+
+def in_punti(s: Stato) -> Stato:
+    """Scala larga: una copia della partita coi numeri riportati ai punti delle regole del gioco
+    (anche con la virgola). Le stime a occhio della CPU sono tarate su quei punti; le prove vere
+    dei piani restano sulla partita vera."""
+    k = s.regole.scala
+    if k == 1:
+        return s
+    fatte: dict[int, Carta2] = {}
+
+    def carta(c: Carta2) -> Carta2:
+        n = fatte.get(id(c))
+        if n is None:
+            a, p = c.attiva, c.passiva
+            mossa = replace(
+                a, n=_div(a.n, k) if a.tipo in B.MOSSE_A_NUMERO else a.n, k=_div(a.k, k)
+            )
+            passiva = replace(p, n=_div(p.n, k)) if p.tipo in B.PASSIVE_A_NUMERO else p
+            n = replace(c, att=_div(c.att, k), dif=_div(c.dif, k), pv=_div(c.pv, k),
+                        attiva=mossa, passiva=passiva)  # fmt: skip
+            fatte[id(c)] = n
+        return n
+
+    t = B.clona(s)
+    t.regole = replace(s.regole, scala=1)
+    for i in carte_in_campo(t):
+        i.carta = carta(i.carta)
+        i.base = carta(i.base) if i.base is not None else None
+        i.vita, i.vita_max = _div(i.vita, k), _div(i.vita_max, k)
+        i.att_extra, i.dif_extra = _div(i.att_extra, k), _div(i.dif_extra, k)
+        i.scudo_perso = _div(i.scudo_perso, k)
+    for L in t.lati:
+        L.mano = [carta(c) for c in L.mano]
+        L.mazzo = [carta(c) for c in L.mazzo]
+        for b in L.basi:
+            b.vita, b.massimo = _div(b.vita, k), _div(b.massimo, k)
+    t.forme = [{x: replace(f, carta=carta(f.carta)) for x, f in fs.items()} for fs in s.forme]
+    return t
+
+
 def _peso_campo(i: Istanza) -> float:
     """Quanto vale tenere in campo questa carta (per scegliere chi sacrificare)."""
     return i.carta.costo * 2 + i.vita * 0.7 + i.carta.att * 0.4
@@ -388,7 +431,7 @@ def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) 
 
 
 def piano_cpu(s: Stato, lato: int, rng: random.Random) -> Piano:
-    s = B.senza_trappole_rivali(s, lato)
+    s = in_punti(B.senza_trappole_rivali(s, lato))
     p = _piano(s, lato, rng, tuple(_semplici(s, lato, rng)))
     return replace(p, trappole=trappole_cpu(s, lato, p, rng))
 
@@ -396,13 +439,14 @@ def piano_cpu(s: Stato, lato: int, rng: random.Random) -> Piano:
 def valuta(s: Stato, lato: int) -> float:
     nem = altro(lato)
     v = 0.0
+    k = s.regole.scala  # i pesi sono in punti: con la scala larga i numeri si riportano lì
     for c in range(CORSIE):
         mia, sua = s.lati[lato].basi[c], s.lati[nem].basi[c]
-        v += max(mia.vita, 0) - max(sua.vita, 0)
+        v += (max(mia.vita, 0) - max(sua.vita, 0)) / k
         v += 30 * (sua.caduta - mia.caduta)
     for i in carte_in_campo(s):
         segno = 1 if i.lato == lato else -1
-        v += segno * (i.vita * 0.7 + i.carta.costo * 0.8 + i.carta.att * 0.4)
+        v += segno * (i.vita / k * 0.7 + i.carta.costo * 0.8 + i.carta.att / k * 0.4)
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
     if not s.finita:
@@ -445,17 +489,19 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
     s = B.senza_trappole_rivali(s, lato)  # le trappole del rivale sono coperte: non le conosce
     r2 = random.Random(rng.random())
     vista = cio_che_vede(s, lato)
+    # le stime a occhio lavorano in punti (`in_punti`); le prove dei piani sulla partita vera
+    sp = in_punti(s)
     # due ipotesi sul rivale, fatte solo con ciò che è in campo: sta fermo, o dà ordini semplici
-    suoi = [_piano(vista, nem, r2, ()), piano_cpu(vista, nem, r2)]
+    suoi = [_piano(in_punti(vista), nem, r2, ()), piano_cpu(vista, nem, r2)]
     seme = rng.random()
 
     def piano(os: tuple[Ordine, ...]) -> Piano:
-        return _piano(s, lato, random.Random(seme), os)
+        return _piano(sp, lato, random.Random(seme), os)
 
     migliore = piano(())
     valore = _prova(s, lato, migliore, suoi)
     singoli = []
-    for o in candidati(s, lato):
+    for o in candidati(sp, lato):
         p = piano((o,))
         singoli.append((_prova(s, lato, p, suoi), o, p))
     singoli.sort(key=lambda x: -x[0])
@@ -488,9 +534,9 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
         fermi = frozenset(o.uid for o in migliore.ordini)
         posti_presi = {(o.corsia, o.posto) for o in migliore.ordini if o.corsia is not None}
         scelte: list[tuple[Schiera, ...]] = [()]
-        for x in schiere_a_tributi(s, lato, fermi):
+        for x in schiere_a_tributi(sp, lato, fermi):
             if (x.corsia, x.posto) not in posti_presi:
-                scelte.append((replace(x, difesa=_entra_in_difesa(s, lato, x)),))
+                scelte.append((replace(x, difesa=_entra_in_difesa(sp, lato, x)),))
         for sch in scelte:
             if sch == migliore.schiera:
                 continue
@@ -510,4 +556,4 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
             v = _prova(s, lato, p, suoi)
             if v > valore:
                 valore, migliore = v, p
-    return replace(migliore, trappole=trappole_cpu(s, lato, migliore, rng))
+    return replace(migliore, trappole=trappole_cpu(sp, lato, migliore, rng))

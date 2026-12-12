@@ -115,7 +115,7 @@ def _vista(row: ProfileRow, regole: str = REGOLE_DEL_GIOCO) -> MieiBasiOut:
     possedute = set(row.collezione or [])
     ids = sorted(i for i in possedute if giocabile(i))
     # le carte come si giocano con queste regole (un campione costa da campione)
-    viste = (vista_carta_basi(carta_del_gioco(c, regole)) for c in carte_di(ids))
+    viste = (vista_carta_basi(carta_del_gioco(c, regole), B.REGOLE[regole]) for c in carte_di(ids))
     carte = sorted(viste, key=lambda c: (c.costo, c.nome))
     mazzi = []
     for m in row.mazzi_basi or []:

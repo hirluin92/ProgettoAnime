@@ -19,7 +19,9 @@ from tests.test_album import profilo_con
 from tests.test_posizioni import FERMO, carta, in_campo, partita
 
 client = TestClient(app)
-P = B.POSIZIONI
+# le meccaniche della prova com'erano prima della scala larga e dei tributi (milestone 100,
+# `test_scala.py`): non sono cambiate, e qui i numeri restano piccoli
+P = B.POSIZIONI_99
 
 
 def tutte() -> list[B.Carta2]:
@@ -62,7 +64,7 @@ def test_ogni_carta_del_catalogo_ha_il_suo_rango() -> None:
     (gohan,) = carte_di(["son-gohan"])
     assert (gohan.rango, gohan.indole) == ("media", "aggressiva")
     assert carta_del_gioco(gohan).costo == 5
-    g = carta_del_gioco(gohan, "posizioni")
+    g = B.adatta(gohan, P)
     assert (g.costo, g.att, g.dif, g.pv) == (3, 4, 3, 2)
 
 
@@ -188,7 +190,6 @@ def test_api_mazzi_e_partite_a_ranghi(tmp_path) -> None:  # type: ignore[no-unty
     st = client.post("/api/basi/start", json={**corpo, "regole": "posizioni"})
     assert st.status_code == 200, st.text
     assert {c["id"] for c in st.json()["stato"]["mano"]} <= set(mazzo_pronto("ciurma", True))
-    assert st.json()["stato"]["energia"] == 2
 
     # un mazzo fatto a mano con quattro forti: nel gioco va bene, nella prova supera il tetto
     forti = [c.id for c in tutte() if c.rango == "forte"][:4]
@@ -210,8 +211,8 @@ def test_api_mazzi_e_partite_a_ranghi(tmp_path) -> None:  # type: ignore[no-unty
 
 
 def test_variante_tributi_una_carta_a_turno_e_sacrifici() -> None:
-    # variante solo misurata (non accesa in nessuna regola): niente energia, una carta per turno,
-    # una forte chiede un tributo e un campione due
+    # niente energia, una carta per turno, una forte e un campione chiedono un tributo (accesa
+    # nella prova con la milestone 100: qui sulle regole di prima, coi numeri piccoli)
     import random
     from dataclasses import replace
 
@@ -223,8 +224,9 @@ def test_variante_tributi_una_carta_a_turno_e_sacrifici() -> None:
     assert not P.tributi and not B.NUOVE.tributi
     piccola, altra = carta("piccola", "lottatore", 2), carta("altra", "lottatore", 3)
     forte, asso = carta("forte", "lottatore", 4), carta("asso", "lottatore", 6)
-    assert [B.tributi_di(c) for c in (piccola, altra, forte, asso)] == [0, 0, 1, 2]
-    assert B.tributi_di(replace(piccola, rango="campione")) == 2
+    assert [B.tributi_di(c) for c in (piccola, altra, forte, asso)] == [0, 0, 1, 1]
+    assert B.tributi_di(replace(piccola, rango="campione")) == 1
+    assert B.tributi_di(replace(asso, rango="media")) == 0  # conta il rango, se c'è
     s = partita([piccola, altra, forte, asso], [], T)
     for lato in (0, 1):
         s.lati[lato].energia = 0  # l'energia non serve
@@ -235,8 +237,10 @@ def test_variante_tributi_una_carta_a_turno_e_sacrifici() -> None:
     B.gioca_turno(s, B.Piano((B.Schiera("piccola", 0, 0),)), FERMO)
     B.gioca_turno(s, B.Piano((B.Schiera("altra", 0, 1),)), FERMO)
     p, a = in_campo(s, "piccola"), in_campo(s, "altra")
-    with pytest.raises(B.MossaNonValida, match="servono 2 tributi"):
-        B.valida(s, 0, B.Piano((B.Schiera("asso", 1, 0, tributi=(p.uid,)),)))
+    with pytest.raises(B.MossaNonValida, match="servono 1 tributi"):
+        B.valida(s, 0, B.Piano((B.Schiera("asso", 1, 0, tributi=(p.uid, a.uid)),)))
+    with pytest.raises(B.MossaNonValida, match="proprie carte in campo"):
+        B.valida(s, 0, B.Piano((B.Schiera("asso", 1, 0, tributi=(999,)),)))
     with pytest.raises(B.MossaNonValida, match="non riceve ordini"):
         B.valida(s, 0, B.Piano((B.Schiera("forte", 1, 0, tributi=(p.uid,)),),
                                (B.Ordine("difendi", p.uid),)))  # fmt: skip
@@ -244,11 +248,10 @@ def test_variante_tributi_una_carta_a_turno_e_sacrifici() -> None:
     ev = B.gioca_turno(s, B.Piano((B.Schiera("forte", 0, 0, tributi=(p.uid,)),)), FERMO)
     assert {"t": "tributo", "uid": p.uid, "lato": 0, "per": "forte"} in ev
     assert B.trova(s, p.uid) is None and in_campo(s, "forte").posto == 0
-    # il campione ne chiede due
-    f = in_campo(s, "forte")
-    ev = B.gioca_turno(s, B.Piano((B.Schiera("asso", 1, 0, tributi=(a.uid, f.uid)),)), FERMO)
-    assert [e["uid"] for e in ev if e["t"] == "tributo"] == [a.uid, f.uid]
-    assert [i.carta.id for i in B.carte_in_campo(s, 0)] == ["asso"]
+    # anche il campione ne chiede uno
+    ev = B.gioca_turno(s, B.Piano((B.Schiera("asso", 1, 0, tributi=(a.uid,)),)), FERMO)
+    assert [e["uid"] for e in ev if e["t"] == "tributo"] == [a.uid]
+    assert sorted(i.carta.id for i in B.carte_in_campo(s, 0)) == ["asso", "forte"]
     # senza la regola i tributi non esistono
     s = partita([piccola], [])
     with pytest.raises(B.MossaNonValida, match="non ci sono tributi"):

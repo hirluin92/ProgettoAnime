@@ -16,7 +16,9 @@ from app.duello.ranghi_basi import con_indole
 from app.main import app
 
 client = TestClient(app)
-P = B.POSIZIONI
+# le meccaniche della prova com'erano prima della scala larga e dei tributi (milestone 100,
+# `test_scala.py`): non sono cambiate, e qui i numeri restano piccoli
+P = B.POSIZIONI_99
 FERMO = B.Piano()
 
 
@@ -55,7 +57,7 @@ def pronti(s: B.Stato) -> None:
 
 def test_le_regole_del_gioco_non_cambiano() -> None:
     assert not B.NUOVE.posizioni and not B.NUOVE.ordini_liberi and not B.CLASSICHE.posizioni
-    assert B.REGOLE["posizioni"] is P and P.posizioni and P.ordini_liberi and P.rimbalzo
+    assert B.REGOLE["posizioni"] is B.POSIZIONI and P.posizioni and P.ordini_liberi and P.rimbalzo
     assert not B.NUOVE.rimbalzo
     assert B.ordini_max(B.NUOVE) == 2 and B.ordini_max(P) == B.CORSIE * B.POSTI
     (gaara,) = carte_di(["gaara"])
@@ -213,7 +215,7 @@ def test_partite_intere_cpu_usa_la_difesa_e_il_registro_le_rigioca() -> None:
     for seed in range(4):
         mazzi = [_mazzo("ciurma"), _mazzo("shinobi")]
         forme = [forme_forti(m) for m in mazzi]
-        s = B.nuovo(seed, *mazzi, forme=forme, regole=P)
+        s = B.nuovo(seed, *mazzi, forme=forme, regole=B.POSIZIONI)  # le regole di prova di adesso
         reg = REG.nuovo_registro("cpu", seed, mazzi, s.poteri, forme,
                                  {"regole": "posizioni", "piste": True})  # fmt: skip
         r = random.Random(seed)
@@ -231,7 +233,7 @@ def test_partite_intere_cpu_usa_la_difesa_e_il_registro_le_rigioca() -> None:
 
 
 def test_api_partita_di_prova_con_le_posizioni() -> None:
-    # un seme con una carta in mano che si può schierare al primo turno (2 energia)
+    # un seme con una carta in mano che si può schierare al primo turno (senza tributi)
     for seed in range(20):
         st = client.post(
             "/api/basi/start", json={"mazzo": "ciurma", "seed": seed, "regole": "posizioni"}
@@ -239,15 +241,17 @@ def test_api_partita_di_prova_con_le_posizioni() -> None:
         assert st.status_code == 200
         d = st.json()
         v = d["stato"]
-        if min(c["costo"] for c in v["mano"]) <= v["energia"]:
+        if any(c["tributi"] == 0 for c in v["mano"]):
             break
     # per lo schermo sono le regole del gioco, con le posizioni in più
     assert (v["regole"], v["posizioni"], v["ordini_max"]) == ("nuove", True, 9)
     carta_mia = min(v["mano"], key=lambda c: c["costo"])
     assert carta_mia["rango"] in ("scarsa", "media") and carta_mia["costo"] <= 3
-    assert (carta_mia["att"], carta_mia["dif"], carta_mia["vita"]) == con_indole(
-        B.FORMA_RUOLO_POS[carta_mia["ruolo"]][carta_mia["costo"] - 1], carta_mia["indole"]
-    )
+    (scritta,) = carte_di([carta_mia["id"]])
+    giocata = B.adatta(scritta, B.POSIZIONI)
+    assert (carta_mia["att"], carta_mia["dif"], carta_mia["vita"]) == (
+        giocata.att, giocata.dif, giocata.pv
+    )  # fmt: skip
     piano = {"schiera": [{"carta": carta_mia["id"], "corsia": 1, "posto": 1, "difesa": True}]}
     t = client.post(f"/api/basi/{d['id']}/turno", json=piano)
     assert t.status_code == 200, t.text

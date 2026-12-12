@@ -70,6 +70,64 @@ def con_indole(numeri: tuple[int, int, int], indole: str) -> tuple[int, int, int
     return numeri if att < 1 or pv < 1 or dif < 0 else (att, dif, pv)
 
 
+def livello_di(rango: str, voto: int, risvegliato: bool = False) -> int:
+    """Le stelle della carta, da 1 a 10: tre gradini fra le scarse, uno per le medie, due per
+    le forti e due per i campioni, secondo il voto del personaggio. Il Risveglio ne aggiunge due."""
+    if rango == "campione":
+        return (7 if voto < 90 else 8) + (2 if risvegliato else 0)
+    if rango == "forte":
+        return 5 if voto <= 93 else 6
+    if rango == "media":
+        return 4
+    return 1 if voto <= 67 else 2 if voto <= 74 else 3
+
+
+def grado_di(segni: Sequence[str]) -> int:
+    """Quanto è marcata l'indole: quanti segni del personaggio la dicono (0 se non ne ha)."""
+    indole = indole_di(segni)
+    return sum(1 for s in segni if INDOLE_DEL_SEGNO.get(s) == indole) if indole else 0
+
+
+# Scala larga (milestone 100): i numeri in centinaia. L'indole pesa di più se è più marcata;
+# le proporzioni sono quelle misurate per `INDOLE` (un punto d'Attacco vale due di Vita).
+INDOLE_LARGA: dict[str, tuple[tuple[int, int, int], ...]] = {
+    "aggressiva": ((3, 0, -6), (4, 0, -8), (5, 0, -10)),
+    "guardinga": ((0, 6, -3), (0, 8, -4), (0, 10, -5)),
+    "coriacea": ((-3, 0, 9), (-4, 0, 12), (-5, 0, 15)),
+}
+# dove sta una carta dentro il suo rango, dal voto: (voto più basso, voto più alto, riga di
+# partenza e riga d'arrivo nella tabella del ruolo, quanta strada fa fra le due)
+FASCIA_RANGO = {
+    "scarsa": (60, 80, 0, 1, 1.0),
+    "media": (85, 90, 2, 3, 0.4),
+    "forte": (91, 97, 3, 4, 0.4),
+    "campione": (80, 98, 5, 5, 0.0),
+}
+ATTACCO_MINIMO, VITA_MINIMA = 2, 3  # in centinaia
+
+
+def numeri_larghi(
+    rango: str,
+    voto: int,
+    indole: str,
+    grado: int,
+    righe: Sequence[tuple[int, int, int]],
+) -> tuple[int, int, int]:
+    """Attacco, Difesa e Vita a centinaia di una carta di questo rango. `righe`: i numeri del
+    suo ruolo per gradino (in punti, uno vale 500). Dentro il rango la carta sale col voto del
+    personaggio; l'indole la sposta, tanto più quanto è marcata (se non c'è spazio, di meno)."""
+    basso, alto, da, a, strada = FASCIA_RANGO.get(rango, FASCIA_RANGO["scarsa"])
+    t = strada * min(1.0, max(0.0, (voto - basso) / (alto - basso)))
+    cento = [round((righe[da][k] + (righe[a][k] - righe[da][k]) * t) * 5) for k in range(3)]
+    for g in range(min(grado, 3), 0, -1):
+        d = INDOLE_LARGA.get(indole, ((0, 0, 0),) * 3)[g - 1]
+        att, dif, pv = cento[0] + d[0], cento[1] + d[1], cento[2] + d[2]
+        if att >= ATTACCO_MINIMO and pv >= VITA_MINIMA and dif >= 0:
+            cento = [att, dif, pv]
+            break
+    return cento[0] * 100, cento[1] * 100, max(1, cento[2]) * 100
+
+
 def errori_ranghi(ranghi: Sequence[str]) -> list[str]:
     """Perché un mazzo non rispetta i tetti dei ranghi (lista vuota: li rispetta)."""
     nomi = {"campione": "campioni", "forte": "carte forti"}
