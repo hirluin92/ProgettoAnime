@@ -16,7 +16,7 @@ import type {
 } from "@/lib/basi";
 import { motivoTrappola } from "@/lib/basi";
 import { Icona, ORO, PANNELLO, RIVALE } from "./BasiHud";
-import { useRegoleNuove } from "./regole";
+import { useRegoleNuove, useTributi } from "./regole";
 
 const B = it.basi;
 const U = it.basi.ui;
@@ -30,8 +30,11 @@ export function spiegazione(
   motivo: MotivoOrdine | null,
   max: number,
   nuove = false,
+  tributi = false,
 ) {
   if (motivo !== null) return fmt((U.motivi as Record<string, string>)[motivo], { max });
+  // senza energia la ritirata non rende niente
+  if (tributi && tipo === "ritirata") return B.posizioni.tributi.spiegaRitirata;
   const testi: Record<string, string> = nuove
     ? { ...B.spiegaOrdini, ...B.spiegaOrdiniNuove }
     : B.spiegaOrdini;
@@ -64,8 +67,9 @@ export function IconaOrdine({
   onSpiega: (testo: string) => void;
 }) {
   const nuove = useRegoleNuove();
+  const tributi = useTributi();
   const spenta = motivo !== null;
-  const testo = !spenta && cosaFa ? cosaFa : spiegazione(tipo, motivo, max, nuove);
+  const testo = !spenta && cosaFa ? cosaFa : spiegazione(tipo, motivo, max, nuove, tributi);
   return (
     <button
       type="button"

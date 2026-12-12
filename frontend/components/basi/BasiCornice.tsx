@@ -234,6 +234,10 @@ export function CartaMano({
   carta,
   scelta,
   spenta,
+  stelle,
+  tributo,
+  effetto,
+  effettoMano,
   testId,
   ariaLabel,
   onClick,
@@ -241,11 +245,19 @@ export function CartaMano({
   carta: CartaBasi;
   scelta: boolean;
   spenta: boolean;
+  /** regole a tributi (numeri a centinaia): le stelle al posto del costo, la Vita in fila con
+   * Attacco e Difesa, e il cartellino di chi chiede un tributo (il testo da scrivere) */
+  stelle?: number;
+  tributo?: string | null;
+  /** il nome dell'effetto della carta scarsa; `effettoMano`: si usa scartandola dalla mano */
+  effetto?: string | null;
+  effettoMano?: boolean;
   testId?: string;
   ariaLabel?: string;
   /** senza onClick la carta è solo un disegno (home, vetrine) */
   onClick?: () => void;
 }) {
+  const larga = stelle !== undefined;
   const classe = `relative block aspect-[7/10] w-full rounded-[7px] p-[2.5px] text-left ${
     scelta
       ? "bg-[linear-gradient(150deg,#fffbe0,#ffd34a_40%,#ffb000)] shadow-[0_0_0_1.5px_#000,0_0_18px_4px_#ffd34acc,0_10px_16px_#000]"
@@ -269,7 +281,7 @@ export function CartaMano({
         {/* sul telefono Attacco e Difesa stanno in colonna a sinistra: nel ventaglio la carta
             accanto copre il lato destro, mai quello sinistro */}
         <span
-          className="absolute bottom-[17%] left-[4%] flex flex-col gap-px md:flex-row md:gap-0.5"
+          className={`absolute bottom-[17%] left-[4%] flex flex-col gap-px ${larga ? "items-start" : "md:flex-row md:gap-0.5"}`}
           data-testid="basi-mano-numeri"
         >
           <span className="num flex items-center gap-px rounded-full border border-black bg-[linear-gradient(#ff5a3c,#a8180c)] py-px pl-0.5 pr-1 text-[0.7rem] leading-none text-white md:text-sm">
@@ -284,15 +296,60 @@ export function CartaMano({
             </svg>
             {carta.dif}
           </span>
+          {larga && (
+            <span
+              className="num flex items-center gap-px rounded-full border border-black bg-[linear-gradient(#ff7a8a,#b0142a)] py-px pl-0.5 pr-1 text-[0.7rem] leading-none text-white md:text-sm"
+              data-testid="basi-mano-vita"
+            >
+              <svg viewBox="0 0 24 24" className="size-[0.7rem] fill-current" aria-hidden="true">
+                <path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 5.7-8 11-8 11z" />
+              </svg>
+              {carta.vita}
+            </span>
+          )}
         </span>
         <span className="absolute inset-x-0 bottom-0 h-[15%] truncate border-t border-[#e2bd62] bg-[linear-gradient(#3a0d08,#1a0604)] px-0.5 text-center text-[0.55rem] font-black uppercase leading-[1.45] text-[#f7ead0] md:text-[0.62rem]">
           {carta.nome}
         </span>
       </span>
       {spenta && <span className="absolute inset-0 rounded-[7px] bg-black/45" />}
-      <Gemma n={carta.costo} className="!absolute -left-2 -top-2 size-[1.6rem] md:size-8" />
+      {larga ? (
+        <span
+          className="absolute -left-1.5 -top-2 flex flex-col items-start gap-px"
+          aria-hidden="true"
+        >
+          <span
+            className="num rounded-full border border-black bg-[linear-gradient(#fff6b0,#ffcf1f_45%,#b86f00)] px-1 py-px text-[0.72rem] leading-none text-[#2a1800] shadow-[0_1px_2px_#000] md:text-sm"
+            data-testid="basi-mano-stelle"
+          >
+            ★{stelle}
+          </span>
+          {!!tributo && (
+            <span
+              className="rounded-full border border-black bg-[linear-gradient(#b06cff,#5a1fa8)] px-1 py-px text-[0.5rem] font-black uppercase leading-none tracking-wide text-white shadow-[0_1px_2px_#000] md:text-[0.6rem]"
+              data-testid="basi-mano-tributo"
+            >
+              {tributo}
+            </span>
+          )}
+          {!!effetto && (
+            <span
+              className={`max-w-full truncate rounded-full border border-black px-1 py-px text-[0.5rem] font-black uppercase leading-none tracking-wide shadow-[0_1px_2px_#000] md:text-[0.6rem] ${
+                effettoMano
+                  ? "bg-[linear-gradient(#ffb36b,#c8550a)] text-[#2a0d00]"
+                  : "bg-[linear-gradient(#7effd0,#12805c)] text-[#00231a]"
+              }`}
+              data-testid="basi-mano-effetto"
+            >
+              {effetto}
+            </span>
+          )}
+        </span>
+      ) : (
+        <Gemma n={carta.costo} className="!absolute -left-2 -top-2 size-[1.6rem] md:size-8" />
+      )}
       <span
-        className="absolute -left-[7px] top-[1.15rem] size-[1.6rem] md:top-6 md:size-8"
+        className={`absolute -left-[7px] top-[1.15rem] size-[1.6rem] md:top-6 md:size-8 ${larga ? "hidden" : ""}`}
         aria-hidden="true"
       >
         <svg viewBox="0 0 24 24" className="absolute inset-0 size-full">

@@ -141,6 +141,10 @@ export type Corsia1 = number;
 export type Posto = number;
 export type Difesa = boolean;
 /**
+ * @maxItems 3
+ */
+export type Tributi = [] | [number] | [number, number] | [number, number, number];
+/**
  * @maxItems 2
  */
 export type Ordini = [] | [OrdineIn] | [OrdineIn, OrdineIn];
@@ -368,6 +372,7 @@ export interface SchieraIn {
   corsia: Corsia1;
   posto: Posto;
   difesa: Difesa;
+  tributi: Tributi;
 }
 export interface OrdineIn {
   tipo: Tipo2;

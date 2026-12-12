@@ -725,9 +725,17 @@
           "default": false,
           "title": "Difesa",
           "type": "boolean"
+        },
+        "tributi": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "title": "Tributi",
+          "type": "array"
         }
       },
-      "required": ["carta", "corsia", "posto", "difesa"],
+      "required": ["carta", "corsia", "posto", "difesa", "tributi"],
       "title": "SchieraIn",
       "type": "object"
     },

@@ -24,10 +24,24 @@ interface Props {
   testoInizia?: string;
   /** contenuto in più prima del pulsante (es. il livello della CPU) */
   extra?: ReactNode;
+  /** le regole con cui si giocherà, se non sono quelle del gioco: i mazzi si vedono con quelle */
+  regole?: string;
+}
+
+const RANGHI = ["campione", "forte", "media", "scarsa"] as const;
+
+/** «2 campioni · 2 forti · 5 medie · 5 scarse»: quante carte di ogni rango ha il mazzo. */
+export function ricettaRanghi(carte: { rango?: string }[]): string {
+  const P = B.posizioni.ranghi.plurali as Record<string, string>;
+  return RANGHI.map((r) => [carte.filter((c) => c.rango === r).length, P[r]] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, nome]) => `${n} ${nome}`)
+    .join(" · ");
 }
 
 /** Profilo, mazzo in regalo e scelta del mazzo a basi e delle forme (milestone 78, riusata dalla 80). */
-export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props) {
+export default function SceltaMazzoBasi({ onInizia, testoInizia, extra, regole }: Props) {
+  const q = regole ? `?regole=${encodeURIComponent(regole)}` : "";
   const { profile, loading, errore: profiloIgnoto, reload } = useProfile();
   const [pronti, setPronti] = useState<MazzoBasi[]>([]);
   const [miei, setMiei] = useState<MieiBasi | null>(null);
@@ -38,21 +52,21 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
   const [errore, setErrore] = useState<string | null>(null);
 
   const caricaPronti = useCallback(() => {
-    api<MazzoBasi[]>("/api/basi/mazzi")
+    api<MazzoBasi[]>(`/api/basi/mazzi${q}`)
       .then(setPronti)
       .catch((e) => setErrore(e instanceof Error ? e.message : it.duello.errore));
-  }, []);
+  }, [q]);
   useEffect(caricaPronti, [caricaPronti]);
   const caricaMiei = useCallback(() => {
     if (!profile) return;
-    api<MieiBasi>(`/api/basi/miei/${profile.id}`)
+    api<MieiBasi>(`/api/basi/miei/${profile.id}${q}`)
       .then((m) => {
         setMiei(m);
         const primo = m.mazzi.findIndex((x) => !x.errori.length);
         setScelto((k) => (m.mazzi[k] && !m.mazzi[k].errori.length ? k : Math.max(0, primo)));
       })
       .catch((e) => setErrore(e instanceof Error ? e.message : it.duello.errore));
-  }, [profile]);
+  }, [profile, q]);
   useEffect(caricaMiei, [caricaMiei]);
 
   const creaIlProfilo = async () => {
@@ -74,6 +88,7 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
       });
       setMiei(m);
       setScelto(m.mazzi.length - 1);
+      if (q) caricaMiei(); // con altre regole i mazzi si vedono con quelle
     } catch (e) {
       setErrore(e instanceof Error ? e.message : it.duello.errore);
     }
@@ -231,6 +246,12 @@ export default function SceltaMazzoBasi({ onInizia, testoInizia, extra }: Props)
                 <span className="ml-auto text-xs muted">{fmt(M.carte, { n: m.carte.length })}</span>
               </span>
               <RitrattiMazzo carte={carteDi(m.carte)} />
+              {regole === "posizioni" && (
+                <span className="text-xs muted" data-testid={`basi-mio-ranghi-${k}`}>
+                  {ricettaRanghi(carteDi(m.carte))}
+                  {m.a_ranghi ? `. ${B.posizioni.ranghi.mazzoPronto}` : ""}
+                </span>
+              )}
               {m.errori.length > 0 && (
                 <span className="text-xs font-bold text-[#ff9a8a]">
                   {fmt(M.nonValido, { motivo: m.errori.join("; ") })}

@@ -9,17 +9,20 @@ from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from app.basi_api import (
+    REGOLE_DEL_GIOCO,
     CampioneView,
     CartaBasiView,
     campioni_di,
     carta_del_gioco,
     carte_di,
+    mazzo_per_regole,
     vista_carta_basi,
 )
 from app.db.models import ProfileRow
 from app.db.session import session_scope
 from app.duello import basi2 as B
 from app.duello.mazzi_basi import MAZZI_PRONTI_BASI
+from app.duello.ranghi_basi import errori_ranghi
 from app.duello_api import _tutte
 from app.engine.models import Model
 from app.profilo import UUID_RE
@@ -59,6 +62,9 @@ class MazzoMioView(Model):
     carte: list[str]
     errori: list[str]
     campioni: list[CampioneView]
+    # milestone 99: con le regole a ranghi un mazzo pronto ancora com'era si gioca nella sua
+    # versione a ranghi; `carte` sono già quelle
+    a_ranghi: bool = False
 
 
 class MieiBasiOut(Model):
@@ -87,22 +93,42 @@ def _riga(s, profile_id: str) -> ProfileRow:  # type: ignore[no-untyped-def]
     return row  # type: ignore[no-any-return]
 
 
-def _vista(row: ProfileRow) -> MieiBasiOut:
+def errori_per_regole(
+    ids: list[str], possedute: set[str], regole: str
+) -> tuple[list[str], list[str]]:
+    """Le carte con cui questo mazzo si gioca con queste regole e le ragioni per cui non si può
+    (lista vuota: si può). Con le regole a ranghi un mazzo pronto ancora com'era si gioca nella
+    sua versione a ranghi, anche se non tutte quelle carte sono nell'album; gli altri mazzi
+    rispettano i tetti dei ranghi."""
+    veri = mazzo_per_regole(ids, regole)
+    if veri != ids:
+        return veri, []
+    err = errori_mazzo_basi(ids, possedute)
+    if not err and B.REGOLE[regole].ranghi:
+        err = [
+            "con le regole di prova: " + e for e in errori_ranghi([c.rango for c in carte_di(ids)])
+        ]
+    return ids, err
+
+
+def _vista(row: ProfileRow, regole: str = REGOLE_DEL_GIOCO) -> MieiBasiOut:
     possedute = set(row.collezione or [])
     ids = sorted(i for i in possedute if giocabile(i))
-    # le carte come si giocano con le regole del gioco (un campione costa da campione)
-    viste = (vista_carta_basi(carta_del_gioco(c)) for c in carte_di(ids))
+    # le carte come si giocano con queste regole (un campione costa da campione)
+    viste = (vista_carta_basi(carta_del_gioco(c, regole), B.REGOLE[regole]) for c in carte_di(ids))
     carte = sorted(viste, key=lambda c: (c.costo, c.nome))
     mazzi = []
     for m in row.mazzi_basi or []:
         mids = [i for i in m.get("carte", []) if i in _tutte()]
-        validi = [i for i in mids if giocabile(i)]
+        veri, err = errori_per_regole(mids, possedute, regole)
+        validi = [i for i in veri if giocabile(i)]
         mazzi.append(
             MazzoMioView(
                 nome=str(m.get("nome", "")),
-                carte=mids,
-                errori=errori_mazzo_basi(mids, possedute),
-                campioni=campioni_di(carte_di(validi)),
+                carte=veri,
+                errori=err,
+                campioni=campioni_di(carte_di(validi), regole),
+                a_ranghi=veri != mids,
             )
         )
     return MieiBasiOut(carte=carte, mazzi=mazzi, regalo=row.regalo_basi,
@@ -110,9 +136,13 @@ def _vista(row: ProfileRow) -> MieiBasiOut:
 
 
 @router.get("/{profile_id}")
-def miei(profile_id: str) -> MieiBasiOut:
+def miei(profile_id: str, regole: str = REGOLE_DEL_GIOCO) -> MieiBasiOut:
+    """I mazzi del profilo. `regole`: con quali regole li si vuole giocare (numeri delle carte,
+    versione a ranghi dei mazzi pronti, tetti dei ranghi); senza, quelle del gioco."""
+    if regole not in B.REGOLE:
+        raise HTTPException(422, "regole sconosciute")
     with session_scope() as s:
-        return _vista(_riga(s, profile_id))
+        return _vista(_riga(s, profile_id), regole)
 
 
 @router.put("/{profile_id}")
@@ -147,14 +177,18 @@ def regalo(profile_id: str, body: RegaloIn) -> MieiBasiOut:
         return _vista(row)
 
 
-def mazzo_basi_di(profile_id: str, indice: int) -> tuple[str, list[B.Carta2]]:
-    """Il mazzo a basi `indice` di un profilo, già validato (per le partite)."""
+def mazzo_basi_di(
+    profile_id: str, indice: int, regole: str = REGOLE_DEL_GIOCO
+) -> tuple[str, list[B.Carta2]]:
+    """Il mazzo a basi `indice` di un profilo, già validato (per le partite), con le carte con
+    cui si gioca con queste regole."""
     with session_scope() as s:
         row = _riga(s, profile_id)
         mazzi = row.mazzi_basi or []
         if not 0 <= indice < len(mazzi):
             raise HTTPException(404, "mazzo non trovato")
         nome, ids = str(mazzi[indice]["nome"]), list(mazzi[indice]["carte"])
-        if err := errori_mazzo_basi(ids, set(row.collezione or [])):
+        ids, err = errori_per_regole(ids, set(row.collezione or []), regole)
+        if err:
             raise HTTPException(422, f"«{nome}» non è valido: " + "; ".join(err))
     return nome, carte_di(ids)
