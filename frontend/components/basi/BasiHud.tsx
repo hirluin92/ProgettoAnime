@@ -639,6 +639,19 @@ export function SchedaCarta({
             {carta.testo_passiva}
           </p>
         )}
+        {carta.effetto && (
+          <p
+            className="text-[0.78rem] leading-snug text-[#e1e6d9] md:text-sm"
+            data-testid="basi-scheda-effetto"
+          >
+            <span
+              className={`font-black ${carta.effetto_mano ? "text-[#ffb36b]" : "text-[#7effd0]"}`}
+            >
+              {fmt(B.posizioni.effetti.scheda, { nome: carta.effetto })} ·{" "}
+            </span>
+            {carta.testo_effetto}
+          </p>
+        )}
         {children}
       </div>
     </div>

@@ -65,6 +65,7 @@ import {
   uidNuova,
   energiaRimasta,
   manoRimasta,
+  puoScartare,
   nomiCarte,
   puoSchierare,
   motivoSchiera,
@@ -89,6 +90,7 @@ import {
 const B = it.basi;
 const U = it.basi.ui;
 const T = it.basi.posizioni.tributi;
+const F = it.basi.posizioni.effetti;
 const VISTA = "inkiri-basi-vista";
 /** quanto dura ogni colpo del turno a fasi */
 const PASSO_MS = 750;
@@ -555,8 +557,20 @@ export default function BasiBoard({
     setSel(null);
   };
 
+  /** effetto dalla mano: la carta scelta si scarta su questa carta in campo */
+  const scarta = (carta: CartaBasi, uid: number) => {
+    setPiano((x) => ({ ...x, scarti: [{ carta: carta.id, bersaglio: uid }] }));
+    setSel(null);
+  };
+  const scarto = (piano.scarti ?? [])[0];
+  const effettoScartato = scarto ? stato.mano.find((x) => x.id === scarto.carta) : undefined;
+
   const toccaMio = (c: number, p: number, ist: IstanzaBasi | null) => {
     if (bloccato) return;
+    if (sel?.k === "mano" && ist && puoScartare(stato, piano, sel.carta, ist, 0)) {
+      scarta(sel.carta, ist.uid);
+      return;
+    }
     // regole a tributi: prima si toccano le proprie carte da sacrificare, poi il posto
     const scelti = sel?.k === "mano" ? (sel.tributi ?? []) : [];
     if (sel?.k === "mano" && stato.tributi && ist && piano.schiera.length === 0) {
@@ -640,6 +654,10 @@ export default function BasiBoard({
 
   const toccaSuo = (c: number, p: number, ist: IstanzaBasi | null) => {
     if (!ist || stato.finita) return;
+    if (sel?.k === "mano" && !bloccato && puoScartare(stato, piano, sel.carta, ist, 1)) {
+      scarta(sel.carta, ist.uid);
+      return;
+    }
     if (sel?.k === "ordine") {
       if (
         !bloccato &&
@@ -708,6 +726,12 @@ export default function BasiBoard({
 
   const istruzioneMano = (carta: CartaBasi, scelti: number[]) => {
     const no = motivoSchiera(stato, piano, carta);
+    // una scarsa con l'effetto dalla mano: si schiera o si scarta su una carta in campo
+    if (stato.effetti && carta.effetto_mano && !scarto && no !== "tributi")
+      return fmt((no ? F.soloScarto : F.scegli)[carta.effetto_mano], {
+        nome: carta.nome,
+        effetto: carta.effetto ?? "",
+      });
     if (no) return fmt(T.no[no], { nome: carta.nome });
     if (!stato.tributi || !carta.tributi) return fmt(B.selezionaPosto, { nome: carta.nome });
     return fmt(scelti.length < carta.tributi ? T.scegli : T.posto, { nome: carta.nome });
@@ -754,15 +778,17 @@ export default function BasiBoard({
         rivale: true,
         previsto: previstoDi(vp, ist?.uid),
         scelto: sel?.k === "rivale" && !!ist && sel.uid === ist.uid,
+        etichetta: ist && scarto?.bersaglio === ist.uid ? (effettoScartato?.effetto ?? null) : null,
         bersaglio:
-          sel?.k === "ordine" &&
-          !!ist &&
-          bersaglioValido(stato, piano, sel.uid, sel.tipo, {
-            uid: ist.uid,
-            corsia: c,
-            posto: p,
-            lato: 1,
-          }),
+          (sel?.k === "mano" && puoScartare(stato, piano, sel.carta, ist, 1)) ||
+          (sel?.k === "ordine" &&
+            !!ist &&
+            bersaglioValido(stato, piano, sel.uid, sel.tipo, {
+              uid: ist.uid,
+              corsia: c,
+              posto: p,
+              lato: 1,
+            })),
         lampo: !!ist && trasformate.has(ist.uid),
         guardia: !!ist?.guardia,
         onClick: () => toccaSuo(c, p, ist),
@@ -783,6 +809,7 @@ export default function BasiBoard({
       piano.schiera.length === 0 &&
       sceltiOra.length < (sel.carta.tributi ?? 0);
     const valido =
+      (sel?.k === "mano" && puoScartare(stato, piano, sel.carta, ist, 0)) ||
       (cercoTributo && !!ist && !inScelta) ||
       (sel?.k === "mano" &&
         !cercoTributo &&
@@ -806,7 +833,9 @@ export default function BasiBoard({
       etichetta: vista
         ? sacrificata || inScelta
           ? T.etichetta
-          : etichettaOrdine(vista.uid)
+          : scarto?.bersaglio === vista.uid && effettoScartato?.effetto
+            ? [effettoScartato.effetto, etichettaOrdine(vista.uid)].filter(Boolean).join(" · ")
+            : etichettaOrdine(vista.uid)
         : nuova && stato.posizioni && !bloccato
           ? nuova.difesa
             ? B.posizioni.entraDifesa
@@ -826,6 +855,7 @@ export default function BasiBoard({
     piano.ordini.length === 0 &&
     piano.schiera.length === 0 &&
     (piano.trappole ?? []).length === 0 &&
+    (piano.scarti ?? []).length === 0 &&
     stato.mano.some((c) =>
       stato.tributi ? motivoSchiera(stato, piano, c) === null : c.costo <= stato.energia,
     ) &&
@@ -1506,16 +1536,36 @@ export default function BasiBoard({
                     ▲ {B.tu.toUpperCase()}
                   </span>
                   {stato.tributi ? (
-                    <span
-                      className={`rounded-full border px-1.5 py-px text-[0.62rem] font-black uppercase tracking-wide md:text-[0.7rem] ${
-                        piano.schiera.length
-                          ? "border-[#7effd0] bg-[#0d3b2e] text-[#7effd0]"
-                          : "border-[#ffd34a] bg-[#3a2a05] text-[#ffd34a]"
-                      }`}
-                      data-testid="basi-una-carta"
-                    >
-                      {piano.schiera.length ? T.schierata : T.unaCarta}
-                    </span>
+                    <>
+                      <span
+                        className={`rounded-full border px-1.5 py-px text-[0.62rem] font-black uppercase tracking-wide md:text-[0.7rem] ${
+                          piano.schiera.length
+                            ? "border-[#7effd0] bg-[#0d3b2e] text-[#7effd0]"
+                            : "border-[#ffd34a] bg-[#3a2a05] text-[#ffd34a]"
+                        }`}
+                        data-testid="basi-una-carta"
+                      >
+                        {piano.schiera.length ? T.schierata : T.unaCarta}
+                      </span>
+                      {scarto && effettoScartato && (
+                        // l'effetto dalla mano del turno: toccarlo lo toglie e la carta torna in mano
+                        <button
+                          type="button"
+                          className="min-w-0 truncate rounded-full border border-[#ffb36b] bg-[#3a1c05] px-1.5 py-px text-[0.62rem] font-black uppercase tracking-wide text-[#ffb36b] md:text-[0.7rem]"
+                          data-testid="basi-scarto"
+                          aria-label={fmt(F.togli, { carta: effettoScartato.nome })}
+                          title={fmt(F.togli, { carta: effettoScartato.nome })}
+                          disabled={bloccato}
+                          onClick={() => setPiano((x) => ({ ...x, scarti: [] }))}
+                        >
+                          {fmt(F.usato, {
+                            effetto: effettoScartato.effetto ?? "",
+                            su: trovaIstanza(stato, scarto.bersaglio)?.carta.nome ?? "",
+                          })}{" "}
+                          ✕
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <span className="flex items-center gap-0.5" data-testid="basi-energia">
                       {Array.from({ length: Math.max(stato.energia, energia) }, (_, k) => (
@@ -1593,15 +1643,22 @@ export default function BasiBoard({
                           scelta={scelta}
                           spenta={
                             stato.tributi
-                              ? motivoSchiera(stato, piano, carta) !== null
+                              ? motivoSchiera(stato, piano, carta) !== null &&
+                                !(stato.effetti && carta.effetto_mano && !scarto)
                               : carta.costo > energia
                           }
+                          effetto={stato.effetti ? carta.effetto : null}
+                          effettoMano={!!carta.effetto_mano}
                           stelle={stato.tributi ? (carta.livello ?? 0) : undefined}
                           tributo={stato.tributi && carta.tributi ? T.etichetta : null}
                           testId={`basi-mano-${k}`}
                           ariaLabel={`${carta.nome}, ${
                             stato.tributi
-                              ? `${fmt(T.stelle, { n: carta.livello ?? 0 })}, ${carta.tributi ? T.chiede : T.libera}`
+                              ? `${fmt(T.stelle, { n: carta.livello ?? 0 })}, ${carta.tributi ? T.chiede : T.libera}${
+                                  stato.effetti && carta.effetto
+                                    ? ` ${fmt(F.scheda, { nome: carta.effetto })}. ${carta.testo_effetto ?? ""}`
+                                    : ""
+                                }`
                               : fmt(B.costa, { n: carta.costo })
                           }, ${fmt(U.numeriCarta, { att: carta.att, dif: carta.dif, vita: carta.vita })}`}
                           onClick={() => !bloccato && setSel(scelta ? null : { k: "mano", carta })}

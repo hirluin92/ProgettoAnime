@@ -345,6 +345,7 @@ export type Regole1 = string;
 export type Posizioni = boolean;
 export type Scala = number;
 export type Tributi = boolean;
+export type Effetti = boolean;
 export type MossaUna = boolean;
 export type Risveglio1 = boolean;
 export type EnergiaProssima = number;
@@ -384,6 +385,9 @@ export type Rango = string;
 export type Indole = string;
 export type Livello1 = number;
 export type Tributi1 = number;
+export type Effetto3 = string;
+export type TestoEffetto = string;
+export type EffettoMano = ("alleato" | "nemico") | null;
 export type Mano1 = CartaBasiView[];
 export type ManoRivale = number;
 export type Mazzo1 = number[];
@@ -1022,6 +1026,7 @@ export interface StatoBasiView {
   posizioni: Posizioni;
   scala: Scala;
   tributi: Tributi;
+  effetti: Effetti;
   mossa_una: MossaUna;
   risveglio: Risveglio1;
   energia_prossima: EnergiaProssima;
@@ -1071,6 +1076,9 @@ export interface CartaBasiView {
   indole: Indole;
   livello: Livello1;
   tributi: Tributi1;
+  effetto: Effetto3;
+  testo_effetto: TestoEffetto;
+  effetto_mano: EffettoMano;
 }
 export interface CorsiaView {
   potere: Potere;

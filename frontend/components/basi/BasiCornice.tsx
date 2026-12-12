@@ -236,6 +236,8 @@ export function CartaMano({
   spenta,
   stelle,
   tributo,
+  effetto,
+  effettoMano,
   testId,
   ariaLabel,
   onClick,
@@ -247,6 +249,9 @@ export function CartaMano({
    * Attacco e Difesa, e il cartellino di chi chiede un tributo (il testo da scrivere) */
   stelle?: number;
   tributo?: string | null;
+  /** il nome dell'effetto della carta scarsa; `effettoMano`: si usa scartandola dalla mano */
+  effetto?: string | null;
+  effettoMano?: boolean;
   testId?: string;
   ariaLabel?: string;
   /** senza onClick la carta è solo un disegno (home, vetrine) */
@@ -325,6 +330,18 @@ export function CartaMano({
               data-testid="basi-mano-tributo"
             >
               {tributo}
+            </span>
+          )}
+          {!!effetto && (
+            <span
+              className={`max-w-full truncate rounded-full border border-black px-1 py-px text-[0.5rem] font-black uppercase leading-none tracking-wide shadow-[0_1px_2px_#000] md:text-[0.6rem] ${
+                effettoMano
+                  ? "bg-[linear-gradient(#ffb36b,#c8550a)] text-[#2a0d00]"
+                  : "bg-[linear-gradient(#7effd0,#12805c)] text-[#00231a]"
+              }`}
+              data-testid="basi-mano-effetto"
+            >
+              {effetto}
             </span>
           )}
         </span>

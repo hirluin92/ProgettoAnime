@@ -35,6 +35,11 @@ export interface CartaBasi {
   livello?: number;
   /** regole a tributi: quante mie carte in campo vanno sacrificate per schierarla */
   tributi?: number;
+  /** l'effetto della carta scarsa (milestone 101): nome e testo, vuoti se non ne ha */
+  effetto?: string;
+  testo_effetto?: string;
+  /** l'effetto si usa scartandola dalla mano: su una mia carta in campo o su un nemico */
+  effetto_mano?: "alleato" | "nemico" | null;
 }
 
 /** Cosa succede in questo turno se il rivale non fa nulla (milestone 87). */
@@ -141,6 +146,8 @@ export interface StatoBasi {
   scala?: number;
   /** niente energia: una carta per turno, forti e campioni chiedono tributi (milestone 100) */
   tributi?: boolean;
+  /** le carte scarse hanno un effetto, e alcune si scartano dalla mano (milestone 101) */
+  effetti?: boolean;
   /** la mossa è gratis, ma ogni carta la usa una volta sola */
   mossa_una?: boolean;
   /** la forma non si paga: si prende quando la carta ha perso metà della Vita */
@@ -200,11 +207,18 @@ export interface TrappolaPiano {
   tipo: string;
   corsia: number;
 }
+/** Una carta della mano scartata per il suo effetto, su una carta in campo (uid). */
+export interface ScartoBasi {
+  carta: string;
+  bersaglio: number;
+}
 export interface PianoBasi {
   schiera: SchieraBasi[];
   ordini: OrdineBasi[];
   /** le trappole coperte piazzate in questo turno */
   trappole?: TrappolaPiano[];
+  /** l'effetto dalla mano usato in questo turno (uno solo) */
+  scarti?: ScartoBasi[];
 }
 
 /** Un mazzo a basi del profilo (milestone 78): 14 carte possedute; `errori` vuoto = giocabile. */
@@ -396,9 +410,24 @@ export function postoLibero(
   );
 }
 
-/** Carte della mano non ancora schierate nel piano (le copie con lo stesso id contano una volta l'una). */
+/** Si può scartare questa carta della mano per il suo effetto su `ist` (lato 0: mia carta)?
+ * Uno solo per turno; una mia carta sacrificata in questo turno non si aiuta. */
+export function puoScartare(
+  stato: StatoBasi,
+  piano: PianoBasi,
+  carta: CartaBasi,
+  ist: IstanzaBasi | null,
+  lato: number,
+): boolean {
+  if (!stato.effetti || !carta.effetto_mano || !ist || (piano.scarti ?? []).length > 0)
+    return false;
+  if ((carta.effetto_mano === "alleato") !== (lato === 0)) return false;
+  return !tributiDelPiano(piano).includes(ist.uid);
+}
+
+/** Carte della mano non ancora schierate né scartate nel piano (le copie con lo stesso id contano una volta l'una). */
 export function manoRimasta(stato: StatoBasi, piano: PianoBasi): CartaBasi[] {
-  const usate = piano.schiera.map((x) => x.carta);
+  const usate = [...piano.schiera.map((x) => x.carta), ...(piano.scarti ?? []).map((x) => x.carta)];
   return stato.mano.filter((c) => {
     const k = usate.indexOf(c.id);
     if (k >= 0) {
@@ -681,18 +710,52 @@ export function raccontoRicco(
       case "argine":
         r("difesa", fmt(E.argine, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
         break;
+      case "scarto": {
+        // effetto dalla mano: la carta scartata e chi lo riceve
+        const F = it.basi.posizioni.effetti;
+        const v = e.carta_view as CartaBasi | undefined;
+        r(
+          "abilita",
+          fmt((F.ev as Record<string, string>)[String(e.tipo)] ?? "", {
+            chi: chi(e.lato),
+            carta: v?.nome ?? nomeDaId(stato, String(e.carta)),
+            effetto: v?.effetto ?? "",
+            su: nome(e.bersaglio),
+            n: Number(e.n),
+          }),
+          Number(e.lato),
+        );
+        break;
+      }
+      case "effetto": {
+        const F = it.basi.posizioni.effetti;
+        r(
+          "abilita",
+          fmt((F.ev as Record<string, string>)[String(e.tipo)] ?? "", {
+            chi: chi(e.lato),
+            carta: nome(e.uid),
+            su: nome(e.per),
+            n: Number(e.n),
+          }),
+          Number(e.lato),
+        );
+        break;
+      }
       case "tributo": // regole a tributi: una mia carta lascia il campo per schierarne un'altra
         r(
           "movimento",
-          fmt(it.basi.posizioni.tributi.ev.tributo, {
-            chi: chi(e.lato),
-            carta: nome(e.uid),
-            per:
-              (
-                eventi.find((x) => x.t === "schiera" && x.carta === e.per)?.carta_view as
-                  CartaBasi | undefined
-              )?.nome ?? nomeDaId(stato, String(e.per)),
-          }),
+          fmt(
+            e.torna ? it.basi.posizioni.effetti.ev.ritorno : it.basi.posizioni.tributi.ev.tributo,
+            {
+              chi: chi(e.lato),
+              carta: nome(e.uid),
+              per:
+                (
+                  eventi.find((x) => x.t === "schiera" && x.carta === e.per)?.carta_view as
+                    CartaBasi | undefined
+                )?.nome ?? nomeDaId(stato, String(e.per)),
+            },
+          ),
           Number(e.lato),
         );
         break;

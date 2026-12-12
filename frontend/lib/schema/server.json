@@ -521,6 +521,29 @@
           "default": 0,
           "title": "Tributi",
           "type": "integer"
+        },
+        "effetto": {
+          "default": "",
+          "title": "Effetto",
+          "type": "string"
+        },
+        "testo_effetto": {
+          "default": "",
+          "title": "Testo Effetto",
+          "type": "string"
+        },
+        "effetto_mano": {
+          "anyOf": [
+            {
+              "enum": ["alleato", "nemico"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effetto Mano"
         }
       },
       "required": [
@@ -545,7 +568,10 @@
         "rango",
         "indole",
         "livello",
-        "tributi"
+        "tributi",
+        "effetto",
+        "testo_effetto",
+        "effetto_mano"
       ],
       "title": "CartaBasiView",
       "type": "object"
@@ -3028,6 +3054,11 @@
           "title": "Tributi",
           "type": "boolean"
         },
+        "effetti": {
+          "default": false,
+          "title": "Effetti",
+          "type": "boolean"
+        },
         "mossa_una": {
           "default": false,
           "title": "Mossa Una",
@@ -3136,6 +3167,7 @@
         "posizioni",
         "scala",
         "tributi",
+        "effetti",
         "mossa_una",
         "risveglio",
         "energia_prossima",

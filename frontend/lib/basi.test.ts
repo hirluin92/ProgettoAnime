@@ -16,6 +16,7 @@ import {
   ordinePossibile,
   passiTurno,
   postoLibero,
+  puoScartare,
   puoSchierare,
   tributiPossibili,
   racconto,
@@ -558,6 +559,75 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
       "Tu schiera Son Goku.",
       "Torneo, pista 2: Tu pesca una carta.",
       "ALLEATA si ritira.",
+    ]);
+  });
+
+  test("milestone 101: una scarsa con l'effetto dalla mano si scarta su una carta in campo", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, effetti: true };
+    const medico: CartaBasi = { ...carta("medico"), effetto: "Soccorso", effetto_mano: "alleato" };
+    const ombra: CartaBasi = { ...carta("ombra"), effetto: "Blocco", effetto_mano: "nemico" };
+    const muro: CartaBasi = { ...carta("muro"), effetto: "Baluardo", effetto_mano: null };
+    s.mano = [medico, ombra, muro];
+    const mia = s.corsie[0].posti[0][0];
+    const sua = s.corsie[0].posti[1][2];
+    // chi cura vuole una mia carta, chi blocca un nemico; chi non ha l'effetto dalla mano niente
+    expect(puoScartare(s, PIANO_VUOTO, medico, mia, 0)).toBe(true);
+    expect(puoScartare(s, PIANO_VUOTO, medico, sua, 1)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, ombra, sua, 1)).toBe(true);
+    expect(puoScartare(s, PIANO_VUOTO, ombra, mia, 0)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, muro, mia, 0)).toBe(false);
+    expect(puoScartare(s, PIANO_VUOTO, medico, null, 0)).toBe(false);
+    // uno solo per turno, e la carta scartata esce dalla mano; schierarne un'altra resta possibile
+    const piano = { ...PIANO_VUOTO, scarti: [{ carta: "medico", bersaglio: 1 }] };
+    expect(puoScartare(s, piano, ombra, sua, 1)).toBe(false);
+    expect(manoRimasta(s, piano).map((c) => c.id)).toEqual(["ombra", "muro"]);
+    expect(motivoSchiera(s, piano, muro)).toBeNull();
+    expect(puoSchierare(s, piano, muro, 1, 0)).toBe(true);
+    // dopo aver schierato si può ancora scartare; chi sarà sacrificato non si aiuta
+    const una = { ...PIANO_VUOTO, schiera: [{ carta: "muro", corsia: 1, posto: 0 }] };
+    expect(puoScartare(s, una, medico, mia, 0)).toBe(true);
+    const sacr = { ...PIANO_VUOTO, schiera: [{ carta: "x", corsia: 0, posto: 0, tributi: [1] }] };
+    expect(puoScartare(s, sacr, medico, mia, 0)).toBe(false);
+    // con le altre regole non si scarta
+    expect(puoScartare({ ...s, effetti: false }, PIANO_VUOTO, medico, mia, 0)).toBe(false);
+  });
+
+  test("milestone 101: il racconto dice gli effetti delle carte scarse", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, effetti: true };
+    const medico = { ...carta("medico"), nome: "Sakura", effetto: "Soccorso" };
+    const righe = racconto(s, [
+      {
+        t: "scarto",
+        lato: 0,
+        carta: "medico",
+        tipo: "mano_cura",
+        bersaglio: 1,
+        n: 1000,
+        carta_view: medico,
+      },
+      {
+        t: "scarto",
+        lato: 1,
+        carta: "ombra",
+        tipo: "mano_blocca",
+        bersaglio: 1,
+        n: 0,
+        carta_view: carta("ombra"),
+      },
+      { t: "effetto", tipo: "pesca", uid: 2, lato: 0 },
+      { t: "effetto", tipo: "sprone", uid: 2, lato: 0, per: 1, n: 300 },
+      { t: "effetto", tipo: "agguato", uid: 1, lato: 0, per: 3, n: 1000 },
+      { t: "tributo", uid: 2, lato: 0, per: "goku", torna: true },
+      { t: "schiera", uid: 9, lato: 0, carta: "goku", carta_view: carta("goku") },
+    ]);
+    expect(righe).toEqual([
+      "Tu scarta Sakura: MIA recupera 1000 Vita.",
+      "Rivale scarta OMBRA: MIA in questo turno non colpisce e non usa la mossa.",
+      "ALLEATA entra: Tu pesca una carta.",
+      "ALLEATA cade: MIA ha +300 Attacco finché resta in campo.",
+      "Agguato di MIA: NEMICA perde 1000 Vita.",
+      "Tu sacrifica ALLEATA per schierare GOKU: ALLEATA torna in mano.",
+      "Tu schiera GOKU.",
     ]);
   });
 });
