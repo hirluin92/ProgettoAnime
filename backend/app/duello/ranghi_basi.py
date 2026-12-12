@@ -128,6 +128,68 @@ def numeri_larghi(
     return cento[0] * 100, cento[1] * 100, max(1, cento[2]) * 100
 
 
+# Milestone 101: gli effetti delle carte scarse, sul modello delle carte deboli che nei giochi di
+# carte coi mostri si giocano lo stesso perché portano un vantaggio. Ogni scarsa ne ha uno solo,
+# preso dai segni del personaggio (il primo di quest'ordine che ha) o scritto a mano per i
+# personaggi più noti. Il numero è in centinaia (0: l'effetto non ha numeri).
+EFFETTO_DEL_SEGNO: tuple[tuple[str, str], ...] = (
+    ("HEAL", "mano_cura"),  # chi cura soccorre dalla mano
+    ("PSYCHIC", "mano_blocca"),  # chi lega o confonde ferma un nemico dalla mano
+    ("BARRIER", "baluardo"),  # chi ha barriere fa muro
+    ("STEALTH", "agguato"),  # ninja e assassini colpiscono chi li tocca
+    ("SUMMON", "ritorno"),  # chi evoca torna in mano se lo sacrifichi
+    ("AURA", "sprone"),  # la sua caduta dà forza a un compagno
+    ("REGEN", "resiste"),  # chi si rigenera non cade al primo colpo
+    ("MOBILITY", "mano_riparo"),  # chi si muove svelto si mette in mezzo
+    ("SPEED", "assalto"),  # chi è veloce colpisce forte appena entra
+    ("GIANT", "resiste"),
+    ("TRANSFORM", "resiste"),
+)
+EFFETTO_DI_TUTTI = "lascito"  # chi non ha altro: quando cade, peschi
+EFFETTO_A_MANO: dict[str, str] = {
+    "bulma": "pesca",  # il genio: quando entra peschi
+    "crilin": "sprone",  # l'amico che cade e fa infuriare i compagni
+    "yamcha": "lascito",
+    "shikamaru-nara": "mano_blocca",  # il controllo dell'ombra
+    "nezuko-kamado": "baluardo",  # fa scudo ai suoi
+    "sakura-haruno": "mano_cura",
+    "tony-tony-chopper": "mano_cura",
+    "hinata-hyuga": "mano_riparo",  # si mette davanti a Naruto
+    "tenshinhan": "mano_blocca",  # il Colpo del sole acceca
+    "brook": "resiste",  # è già morto una volta
+}
+EFFETTO_NUMERO = {  # in centinaia
+    "mano_cura": 10,
+    "mano_riparo": 10,
+    "agguato": 10,
+    "sprone": 3,
+    "assalto": 5,
+}
+EFFETTI_DALLA_MANO = {"mano_cura": "alleato", "mano_riparo": "alleato", "mano_blocca": "nemico"}
+NOME_EFFETTO = {
+    "pesca": "Ricerca",
+    "lascito": "Lascito",
+    "baluardo": "Baluardo",
+    "agguato": "Agguato",
+    "ritorno": "Ritorno",
+    "sprone": "Sprone",
+    "resiste": "Tenacia",
+    "assalto": "Assalto",
+    "mano_cura": "Soccorso",
+    "mano_riparo": "Riparo",
+    "mano_blocca": "Blocco",
+}
+
+
+def effetto_di(carta_id: str, rango: str, segni: Sequence[str]) -> str:
+    """L'effetto di una carta scarsa (vuoto per gli altri ranghi)."""
+    if rango != "scarsa":
+        return ""
+    if carta_id in EFFETTO_A_MANO:
+        return EFFETTO_A_MANO[carta_id]
+    return next((e for s, e in EFFETTO_DEL_SEGNO if s in segni), EFFETTO_DI_TUTTI)
+
+
 def errori_ranghi(ranghi: Sequence[str]) -> list[str]:
     """Perché un mazzo non rispetta i tetti dei ranghi (lista vuota: li rispetta)."""
     nomi = {"campione": "campioni", "forte": "carte forti"}

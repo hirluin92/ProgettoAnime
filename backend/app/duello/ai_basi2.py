@@ -38,6 +38,7 @@ from app.duello.basi2 import (
     motivo_forma,
     nemici,
 )
+from app.duello.ranghi_basi import EFFETTI_DALLA_MANO
 
 PESO_ENERGIA = 3.0  # quanto vale, nella valutazione, un punto di energia rimasto
 PESO_RISERVA = 0.5  # lo stesso quando l'energia non spesa resta solo in piccola parte
@@ -156,7 +157,8 @@ def in_punti(s: Stato) -> Stato:
             )
             passiva = replace(p, n=_div(p.n, k)) if p.tipo in B.PASSIVE_A_NUMERO else p
             n = replace(c, att=_div(c.att, k), dif=_div(c.dif, k), pv=_div(c.pv, k),
-                        attiva=mossa, passiva=passiva)  # fmt: skip
+                        attiva=mossa, passiva=passiva,
+                        dono=replace(c.dono, n=_div(c.dono.n, k)))  # fmt: skip
             fatte[id(c)] = n
         return n
 
@@ -168,6 +170,7 @@ def in_punti(s: Stato) -> Stato:
         i.vita, i.vita_max = _div(i.vita, k), _div(i.vita_max, k)
         i.att_extra, i.dif_extra = _div(i.att_extra, k), _div(i.dif_extra, k)
         i.scudo_perso = _div(i.scudo_perso, k)
+        i.att_bonus = _div(i.att_bonus, k)
     for L in t.lati:
         L.mano = [carta(c) for c in L.mano]
         L.mazzo = [carta(c) for c in L.mazzo]
@@ -447,6 +450,7 @@ def valuta(s: Stato, lato: int) -> float:
     for i in carte_in_campo(s):
         segno = 1 if i.lato == lato else -1
         v += segno * (i.vita / k * 0.7 + i.carta.costo * 0.8 + i.carta.att / k * 0.4)
+        v += segno * i.att_bonus / k * 0.4
     v += 1.5 * (len(s.lati[lato].mano) - len(s.lati[nem].mano))
     v += 0.6 * (s.lati[lato].bonus - s.lati[nem].bonus)
     if not s.finita:
@@ -544,6 +548,23 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
             v = _prova(s, lato, p, suoi)
             if v > valore:
                 valore, migliore = v, p
+    if s.regole.effetti:
+        # effetti dalla mano: prova ogni carta che ne ha uno su ogni bersaglio, e tiene il meglio
+        # (una sola per turno). Se è la carta che stava per schierare, prova a scartarla invece
+        base = migliore
+        for carta in sorted({c.id: c for c in s.lati[lato].mano}.values(), key=lambda c: c.id):
+            verso = EFFETTI_DALLA_MANO.get(carta.dono.tipo)
+            if verso is None:
+                continue
+            sch = tuple(x for x in base.schiera if x.carta != carta.id)
+            via = {u for x in sch for u in x.tributi}  # chi sarà sacrificato non c'entra
+            for su in carte_in_campo(s, lato if verso == "alleato" else nem):
+                if su.uid in via:
+                    continue
+                p = replace(base, schiera=sch, scarti=(B.Scarto(carta.id, su.uid),))
+                v = _prova(s, lato, p, suoi)
+                if v > valore:
+                    valore, migliore = v, p
     if s.regole.posizioni:
         # chi entra: prova anche la posizione contraria a quella scelta a occhio
         for k, x in enumerate(migliore.schiera):

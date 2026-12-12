@@ -20,7 +20,8 @@ def carta_a_dict(c: B.Carta2) -> dict[str, Any]:
 
 def carta_da_dict(d: dict[str, Any]) -> B.Carta2:
     return B.Carta2(**{**d, "passiva": B.Abilita(**d["passiva"]),
-                       "attiva": B.Abilita(**d["attiva"])})  # fmt: skip
+                       "attiva": B.Abilita(**d["attiva"]),
+                       "dono": B.Abilita(**d["dono"]) if "dono" in d else B.NESSUNA})  # fmt: skip
 
 
 def piano_a_dict(p: B.Piano) -> dict[str, Any]:
@@ -34,6 +35,7 @@ def piano_da_dict(d: dict[str, Any]) -> B.Piano:
         ),
         tuple(B.Ordine(**x) for x in d.get("ordini", [])),
         tuple(B.Trappola(**x) for x in d.get("trappole", [])),
+        tuple(B.Scarto(**x) for x in d.get("scarti", [])),
     )
 
 

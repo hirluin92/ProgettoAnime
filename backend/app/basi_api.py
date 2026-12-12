@@ -25,7 +25,14 @@ from app.duello.mazzi_basi import (
     ORDINE_MAZZI_BASI,
     mazzo_pronto,
 )
-from app.duello.ranghi_basi import grado_di, indole_di, livello_di, rango_di
+from app.duello.ranghi_basi import (
+    EFFETTI_DALLA_MANO,
+    effetto_di,
+    grado_di,
+    indole_di,
+    livello_di,
+    rango_di,
+)
 from app.duello.schede_basi2 import FORME2, carta2_da_catalogo, forme2
 from app.duello_api import _tutte
 from app.engine.models import Model
@@ -71,6 +78,11 @@ class CartaBasiView(Model):
     # in campo vanno sacrificate per schierarla (solo con le regole a tributi)
     livello: int = 0
     tributi: int = 0
+    # milestone 101: l'effetto della carta scarsa (nome e testo; vuoti se non ne ha) e, se si usa
+    # scartandola dalla mano, su chi: una propria carta in campo o un nemico
+    effetto: str = ""
+    testo_effetto: str = ""
+    effetto_mano: Literal["alleato", "nemico"] | None = None
 
 
 class FormaView(Model):
@@ -156,6 +168,8 @@ class StatoBasiView(Model):
     # non c'è energia: una carta per turno, forti e campioni chiedono tributi
     scala: int = 1
     tributi: bool = False
+    # milestone 101: le carte scarse hanno un effetto, e alcune si scartano dalla mano
+    effetti: bool = False
     mossa_una: bool = False  # la mossa è gratis ma ogni carta la usa una volta
     risveglio: bool = False  # la forma si prende quando la carta ha perso metà Vita
     energia_prossima: int = 0  # quanta ne arriva al prossimo turno
@@ -235,6 +249,9 @@ def vista_carta_basi(c: B.Carta2, regole: B.Regole | None = None) -> CartaBasiVi
         indole=c.indole,
         livello=livello_di(c.rango, c.voto, "--" in c.id) if c.rango else 0,
         tributi=B.tributi_di(c) if regole and regole.tributi else 0,
+        effetto=c.dono.nome if c.dono.tipo != "-" else "",
+        testo_effetto=B.testo_passiva(c.dono, k) if c.dono.tipo != "-" else "",
+        effetto_mano=EFFETTI_DALLA_MANO.get(c.dono.tipo),  # type: ignore[arg-type]
     )
 
 
@@ -377,6 +394,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
         posizioni=s.regole.posizioni,
         scala=s.regole.scala,
         tributi=s.regole.tributi,
+        effetti=s.regole.effetti,
         mossa_una=s.regole.mossa_una,
         risveglio=s.regole.risveglio,
         energia_prossima=B.entrata_energia(s.turno + 1, s.regole),
@@ -400,7 +418,7 @@ def vista_basi(s: B.Stato, lato: int) -> StatoBasiView:
 
 _CON_LATO = ("schiera", "cade", "ritirata", "potere", "caduta_base", "base", "trasforma",
              "abilita", "abilita_persa", "ripara", "turno", "trappola",
-             "scatta", "tributo")  # fmt: skip
+             "scatta", "tributo", "scarto", "effetto")  # fmt: skip
 
 
 def eventi_basi(
@@ -421,7 +439,7 @@ def eventi_basi(
             e["iniziativa"] = 0 if e["iniziativa"] == lato else 1
         if e["t"] == "fine" and e["vincitore"] is not None:
             e["vincitore"] = 0 if e["vincitore"] == lato else 1
-        if e["t"] in ("schiera", "trasforma", "cade") and carte is not None:
+        if e["t"] in ("schiera", "trasforma", "cade", "scarto") and carte is not None:
             cid = e["forma"] if e["t"] == "trasforma" else e["carta"]
             if cid in carte:
                 e["carta_view"] = vista_carta_basi(carte[cid], regole).model_dump()
@@ -515,6 +533,7 @@ def carte_di(ids: list[str]) -> list[B.Carta2]:
         if (p := personaggi.get(i)) is not None:
             c = replace(c, rango=rango_di(rarita(p.rating), bool(forme2(c))), voto=p.rating,
                         indole=indole_di(p.tags), grado=grado_di(p.tags))  # fmt: skip
+            c = replace(c, effetto=effetto_di(i, c.rango, p.tags))
         out.append(c)
     return out
 
@@ -572,11 +591,18 @@ class TrappolaIn(Model):
     corsia: int
 
 
+class ScartoIn(Model):
+    carta: str
+    bersaglio: int
+
+
 class PianoIn(Model):
     schiera: list[SchieraIn] = Field(default_factory=list, max_length=7)
     # quanti ordini si possono dare lo dicono le regole della partita (`B.valida`)
     ordini: list[OrdineIn] = Field(default_factory=list, max_length=B.CORSIE * B.POSTI)
     trappole: list[TrappolaIn] = Field(default_factory=list, max_length=B.CORSIE)
+    # regola «effetti»: la carta della mano scartata per il suo effetto (una per turno)
+    scarti: list[ScartoIn] = Field(default_factory=list, max_length=1)
 
 
 def piano_da(p: PianoIn) -> B.Piano:
@@ -584,6 +610,7 @@ def piano_da(p: PianoIn) -> B.Piano:
         tuple(B.Schiera(x.carta, x.corsia, x.posto, x.difesa, tuple(x.tributi)) for x in p.schiera),
         tuple(B.Ordine(o.tipo, o.uid, o.bersaglio, o.corsia, o.posto) for o in p.ordini),
         tuple(B.Trappola(t.tipo, t.corsia) for t in p.trappole),
+        tuple(B.Scarto(x.carta, x.bersaglio) for x in p.scarti),
     )
 
 
