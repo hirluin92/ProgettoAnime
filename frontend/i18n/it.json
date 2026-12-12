@@ -2096,7 +2096,7 @@
         "Ordini senza tetto: puoi darne uno a ogni tua carta in campo, non più solo 2 a turno.",
         "Anche le mosse passano dallo scudo: i loro danni lo consumano come un colpo e fa male solo ciò che lo supera. Una mossa su un nemico apre la strada ai colpi delle tue carte nello stesso turno.",
         "Le carte scarse hanno un effetto: è per quello che si giocano. Alcune fanno pescare quando entrano o quando cadono, alcune in difesa fanno muro o feriscono chi le colpisce, una che cade può lasciare +300 Attacco a una compagna finché resta in campo.",
-        "Effetti dalla mano: certe scarse non serve schierarle. Tocchi la carta in mano e poi una carta in campo: la scarti (torna in fondo al mazzo) e curi 1000 Vita, dai +1000 di scudo per un turno, o fermi un nemico per un turno. Uno solo per turno, e non conta come la carta schierata."
+        "Effetti dalla mano: certe scarse non serve schierarle. Tocchi la carta in mano e poi una carta in campo: la scarti (torna in fondo al mazzo) e curi 1000 Vita, dai +1000 di scudo per un turno, o togli 1000 Attacco a un nemico per un turno. Uno solo per turno, e non conta come la carta schierata."
       ],
       "ranghi": {
         "nomi": {
@@ -2176,7 +2176,7 @@
         "ev": {
           "mano_cura": "{chi} scarta {carta}: {su} recupera {n} Vita.",
           "mano_riparo": "{chi} scarta {carta}: {su} ha +{n} di scudo in questo turno.",
-          "mano_blocca": "{chi} scarta {carta}: {su} in questo turno non colpisce e non usa la mossa.",
+          "mano_blocca": "{chi} scarta {carta}: {su} ha −{n} Attacco in questo turno.",
           "pesca": "{carta} entra: {chi} pesca una carta.",
           "lascito": "{carta} cade: {chi} pesca una carta.",
           "sprone": "{carta} cade: {su} ha +{n} Attacco finché resta in campo.",

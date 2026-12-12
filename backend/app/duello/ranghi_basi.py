@@ -134,7 +134,7 @@ def numeri_larghi(
 # personaggi più noti. Il numero è in centinaia (0: l'effetto non ha numeri).
 EFFETTO_DEL_SEGNO: tuple[tuple[str, str], ...] = (
     ("HEAL", "mano_cura"),  # chi cura soccorre dalla mano
-    ("PSYCHIC", "mano_blocca"),  # chi lega o confonde ferma un nemico dalla mano
+    ("PSYCHIC", "mano_blocca"),  # chi lega o confonde intralcia un nemico dalla mano
     ("BARRIER", "baluardo"),  # chi ha barriere fa muro
     ("STEALTH", "agguato"),  # ninja e assassini colpiscono chi li tocca
     ("SUMMON", "ritorno"),  # chi evoca torna in mano se lo sacrifichi
@@ -147,19 +147,38 @@ EFFETTO_DEL_SEGNO: tuple[tuple[str, str], ...] = (
 )
 EFFETTO_DI_TUTTI = "lascito"  # chi non ha altro: quando cade, peschi
 EFFETTO_A_MANO: dict[str, str] = {
-    "bulma": "pesca",  # il genio: quando entra peschi
-    "crilin": "sprone",  # l'amico che cade e fa infuriare i compagni
-    "yamcha": "lascito",
-    "shikamaru-nara": "mano_blocca",  # il controllo dell'ombra
-    "nezuko-kamado": "baluardo",  # fa scudo ai suoi
-    "sakura-haruno": "mano_cura",
-    "tony-tony-chopper": "mano_cura",
-    "hinata-hyuga": "mano_riparo",  # si mette davanti a Naruto
+    # I quattro mazzi pronti hanno la stessa dote: un Intralcio e un aiuto dalla mano, tre effetti
+    # in campo. Con doti diverse (tre effetti dalla mano a un mazzo, uno a un altro) i mazzi si
+    # sbilanciavano: l'ha notato l'utente guardando l'elenco, e le misure lo confermavano.
+    # Saiyan
     "tenshinhan": "mano_blocca",  # il Colpo del sole acceca
+    "yamcha": "mano_riparo",  # si mette in mezzo
+    "crilin": "sprone",  # l'amico che cade e fa infuriare i compagni
+    "bulma": "pesca",  # il genio: quando entra peschi
+    "goten": "assalto",
+    "numero-18": "assalto",
+    # Shinobi
+    "shikamaru-nara": "mano_blocca",  # il controllo dell'ombra
+    "sakura-haruno": "mano_cura",
+    "hinata-hyuga": "sprone",  # cade davanti a Naruto, e lui si scatena
+    "rock-lee": "assalto",  # apre le porte appena entra
+    "neji-hyuga": "baluardo",  # la rotazione
+    # Ciurma
+    "nico-robin": "mano_blocca",  # le sue mani trattengono chiunque
+    "tony-tony-chopper": "mano_cura",
     "brook": "resiste",  # è già morto una volta
+    "jinbe": "baluardo",
+    "franky": "assalto",
+    # Cacciatori
+    "obanai-iguro": "mano_blocca",  # il serpente avvolge
+    "mitsuri-kanroji": "mano_riparo",  # la frusta che copre i compagni
+    "tengen-uzui": "agguato",  # era uno shinobi
+    "inosuke-hashibira": "assalto",  # carica a testa bassa
+    "nezuko-kamado": "baluardo",  # fa scudo ai suoi
 }
 EFFETTO_NUMERO = {  # in centinaia
     "mano_cura": 10,
+    "mano_blocca": 10,
     "mano_riparo": 10,
     "agguato": 10,
     "sprone": 3,
@@ -177,7 +196,7 @@ NOME_EFFETTO = {
     "assalto": "Assalto",
     "mano_cura": "Soccorso",
     "mano_riparo": "Riparo",
-    "mano_blocca": "Blocco",
+    "mano_blocca": "Intralcio",
 }
 
 

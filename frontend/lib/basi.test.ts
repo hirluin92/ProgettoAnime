@@ -565,7 +565,7 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
   test("milestone 101: una scarsa con l'effetto dalla mano si scarta su una carta in campo", () => {
     const s: StatoBasi = { ...prova(), tributi: true, effetti: true };
     const medico: CartaBasi = { ...carta("medico"), effetto: "Soccorso", effetto_mano: "alleato" };
-    const ombra: CartaBasi = { ...carta("ombra"), effetto: "Blocco", effetto_mano: "nemico" };
+    const ombra: CartaBasi = { ...carta("ombra"), effetto: "Intralcio", effetto_mano: "nemico" };
     const muro: CartaBasi = { ...carta("muro"), effetto: "Baluardo", effetto_mano: null };
     s.mano = [medico, ombra, muro];
     const mia = s.corsie[0].posti[0][0];
@@ -611,7 +611,7 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
         carta: "ombra",
         tipo: "mano_blocca",
         bersaglio: 1,
-        n: 0,
+        n: 1000,
         carta_view: carta("ombra"),
       },
       { t: "effetto", tipo: "pesca", uid: 2, lato: 0 },
@@ -622,7 +622,7 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
     ]);
     expect(righe).toEqual([
       "Tu scarta Sakura: MIA recupera 1000 Vita.",
-      "Rivale scarta OMBRA: MIA in questo turno non colpisce e non usa la mossa.",
+      "Rivale scarta OMBRA: MIA ha −1000 Attacco in questo turno.",
       "ALLEATA entra: Tu pesca una carta.",
       "ALLEATA cade: MIA ha +300 Attacco finché resta in campo.",
       "Agguato di MIA: NEMICA perde 1000 Vita.",

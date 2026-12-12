@@ -13,6 +13,7 @@ from app.data_loader import load_characters
 from app.duello import ai_basi2 as AI
 from app.duello import basi2 as B
 from app.duello import ranghi_basi as R
+from app.duello.mazzi_basi import MAZZI_PRONTI_BASI, mazzo_pronto
 from app.main import app
 from tests.test_posizioni import partita
 
@@ -68,6 +69,12 @@ def test_solo_le_scarse_hanno_un_effetto_e_viene_dal_personaggio() -> None:
     assert R.effetto_di("x", "scarsa", ["STEALTH", "SPEED"]) == "agguato"
     assert R.effetto_di("x", "scarsa", ["MELEE"]) == "lascito"
     assert R.effetto_di("x", "media", ["HEAL"]) == ""
+    # i mazzi pronti hanno la stessa dote: un Intralcio, un aiuto dalla mano, il resto in campo
+    for nome in MAZZI_PRONTI_BASI:
+        doti = [c.effetto for c in carte_di(mazzo_pronto(nome, True)) if c.effetto]
+        dalla_mano = [e for e in doti if e in R.EFFETTI_DALLA_MANO]
+        assert doti.count("mano_blocca") == 1 and len(dalla_mano) == 2, (nome, doti)
+        assert len(doti) - len(dalla_mano) >= 3, (nome, doti)
     # tanti effetti diversi, nessuno che copre più di un terzo delle scarse
     scarse = [c for c in carte if c.rango == "scarsa"]
     conta = {e: sum(c.effetto == e for c in scarse) for e in R.NOME_EFFETTO}
@@ -210,15 +217,15 @@ def test_dalla_mano_la_carta_si_scarta_e_non_conta_come_la_carta_del_turno() -> 
     prima = mio.vita
     B.gioca_turno(s, B.Piano(), B.Piano())
     assert B.trova(s, mio.uid) is None or mio.vita == prima - 2000
-    # blocco: il nemico in questo turno non colpisce
+    # intralcio: il nemico in questo turno ha meno Attacco (colpisce meno e para meno)
     s = campo()
     mio = metti(s, 0, 0, 0, carta("mio", 1000, 1000, 5000))
     suo = metti(s, 1, 0, 0, carta("suo", 3000, 0, 5000))
-    s.lati[0].mano = [carta("ombra", 200, 500, 500, dono("mano_blocca"))]
+    s.lati[0].mano = [carta("ombra", 200, 500, 500, dono("mano_blocca", 1500))]
     B.gioca_turno(s, B.Piano(scarti=(B.Scarto("ombra", suo.uid),)), B.Piano())
-    assert mio.vita == 5000  # senza il blocco ne avrebbe persi 2000
-    B.gioca_turno(s, B.Piano(), B.Piano())  # dal turno dopo torna a colpire
-    assert mio.vita == 3000
+    assert mio.vita == 5000 - (1500 - 1000)  # senza ne avrebbe persi 2000
+    B.gioca_turno(s, B.Piano(), B.Piano())  # dal turno dopo torna a colpire pieno
+    assert mio.vita == 4500 - 2000
 
 
 def test_i_piani_con_uno_scarto_sbagliato_sono_rifiutati() -> None:
@@ -285,7 +292,8 @@ def test_api_gli_effetti_si_vedono_e_si_usano() -> None:
     bulma, shika, goku = carte["bulma"], carte["shikamaru-nara"], carte["son-goku"]
     assert (bulma["effetto"], bulma["effetto_mano"]) == ("Ricerca", None)
     assert "peschi una carta" in bulma["testo_effetto"]
-    assert (shika["effetto"], shika["effetto_mano"]) == ("Blocco", "nemico")
+    assert (shika["effetto"], shika["effetto_mano"]) == ("Intralcio", "nemico")
+    assert "−1000 Attacco in questo turno" in shika["testo_effetto"]
     assert (goku["effetto"], goku["testo_effetto"], goku["effetto_mano"]) == ("", "", None)
     for c in carte.values():
         assert bool(c["effetto"]) == (c["rango"] == "scarsa"), c["id"]

@@ -212,7 +212,9 @@ def _mazzo(k: str) -> list[B.Carta2]:
 
 def test_partite_intere_cpu_usa_la_difesa_e_il_registro_le_rigioca() -> None:
     in_difesa = ordini_max = 0
-    for seed in range(4):
+    # quattro partite; la 7 è fra quelle in cui la CPU dà più di due ordini (con una carta per
+    # turno in campo ce ne sono poche, e capita di rado)
+    for seed in (0, 1, 2, 7):
         mazzi = [_mazzo("ciurma"), _mazzo("shinobi")]
         forme = [forme_forti(m) for m in mazzi]
         s = B.nuovo(seed, *mazzi, forme=forme, regole=B.POSIZIONI)  # le regole di prova di adesso

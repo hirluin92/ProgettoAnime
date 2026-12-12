@@ -503,11 +503,11 @@ CAMPIONE_POS: dict[str, tuple[int, int, int]] = {
 CAMPIONE_LARGO: dict[str, tuple[int, int, int]] = {
     "son-goku": (3100, 2900, 3400),
     "vegeta": (3600, 1400, 2500),
-    "monkey-d-luffy": (2900, 2400, 3700),
-    "roronoa-zoro": (3200, 1600, 2600),
-    "naruto-uzumaki": (3100, 3100, 3600),
-    "sasuke-uchiha": (3500, 1500, 2700),
-    "tanjiro-kamado": (2500, 2100, 3000),
+    "monkey-d-luffy": (2800, 2400, 3700),
+    "roronoa-zoro": (3100, 1600, 2600),
+    "naruto-uzumaki": (3200, 3100, 3700),
+    "sasuke-uchiha": (3600, 1500, 2800),
+    "tanjiro-kamado": (2500, 2100, 2800),
     "zenitsu-agatsuma": (2600, 1300, 2900),
 }
 RISVEGLIO_LARGO: dict[str, tuple[int, int, int]] = {
@@ -526,8 +526,6 @@ MOSSE_A_NUMERO = ("colpo", "cecchino", "raffica", "stordisci", "assorbi", "esegu
 PASSIVE_A_NUMERO = ("furia", "solitario", "orgoglio", "crescita", "assalto", "maledetto",
                     "aura_att", "aura_dif", "intimorisce", "rigenera", "medico", "guardiano",
                     "riparatore", "spine", "riflessi", "spazza", "demolitore")  # fmt: skip
-# gli effetti delle scarse che hanno un numero: è già nella scala delle regole (`adatta`)
-EFFETTI_A_NUMERO = tuple(EFFETTO_NUMERO)
 
 
 def in_scala(c: Carta2, k: int) -> Carta2:
@@ -1287,8 +1285,8 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
             eff = carta.dono
             ev.append({"t": "scarto", "lato": lato, "carta": carta.id, "tipo": eff.tipo,
                        "bersaglio": b.uid, "n": eff.n})  # fmt: skip
-            if eff.tipo == "mano_blocca":
-                b.stordita = True
+            if eff.tipo == "mano_blocca":  # gli toglie Attacco per questo turno
+                b.att_extra -= eff.n
             elif eff.tipo == "mano_cura":
                 _cura(b, eff.n, ev)
             elif eff.tipo == "mano_riparo":
@@ -1694,8 +1692,8 @@ def testo_passiva(p: Abilita, k: int = 1) -> str:
         "ritorno": "Se la sacrifichi come tributo, torna in mano invece che nel mazzo.",
         "sprone": f"Quando cade: la tua carta con più Attacco della pista ha +{n} Attacco "
         "finché resta in campo.",
-        "mano_blocca": "Dalla mano: scartala e un nemico in campo, in questo turno, non colpisce "
-        "e non usa la mossa.",
+        "mano_blocca": f"Dalla mano: scartala e un nemico in campo ha −{n} Attacco in questo "
+        "turno.",
         "mano_cura": f"Dalla mano: scartala e una tua carta in campo recupera {n} Vita.",
         "mano_riparo": f"Dalla mano: scartala e una tua carta in campo ha +{n} di scudo in "
         "questo turno.",

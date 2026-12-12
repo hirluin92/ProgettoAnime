@@ -150,11 +150,11 @@ test("Duello a basi, prova delle posizioni: una carta scarsa si scarta dalla man
   page,
 }) => {
   test.setTimeout(150_000);
-  // sempre la stessa partita: in mano ci sono Hinata (Riparo, su una mia carta) e Shikamaru
-  // (Blocco, su un nemico)
+  // sempre la stessa partita: in mano ci sono Sakura (Soccorso, su una mia carta) e Shikamaru
+  // (Intralcio, su un nemico)
   await page.route("**/api/basi/start", (route) =>
     route.continue({
-      postData: JSON.stringify({ ...route.request().postDataJSON(), seed: 1 }),
+      postData: JSON.stringify({ ...route.request().postDataJSON(), seed: 5 }),
     }),
   );
   await page.goto("/duello/basi");
@@ -168,21 +168,21 @@ test("Duello a basi, prova delle posizioni: una carta scarsa si scarta dalla man
   await expect(page.getByTestId("basi-gioco")).toBeVisible();
 
   const mano = page.locator(MANO);
-  const hinata = mano.filter({ hasText: "Hinata" });
+  const sakura = mano.filter({ hasText: "Sakura" });
   const shikamaru = mano.filter({ hasText: "Shikamaru" });
   // le scarse portano il cartellino del loro effetto; le altre no
-  await expect(hinata.getByTestId("basi-mano-effetto")).toHaveText("Riparo");
-  await expect(shikamaru.getByTestId("basi-mano-effetto")).toHaveText("Blocco");
-  await expect(mano.filter({ hasText: "Jiraiya" }).getByTestId("basi-mano-effetto")).toHaveCount(0);
+  await expect(sakura.getByTestId("basi-mano-effetto")).toHaveText("Soccorso");
+  await expect(shikamaru.getByTestId("basi-mano-effetto")).toHaveText("Intralcio");
+  await expect(mano.filter({ hasText: "Kakashi" }).getByTestId("basi-mano-effetto")).toHaveCount(0);
   // la scheda dice l'effetto per esteso
-  await hinata.click();
+  await sakura.click();
   await page.getByTestId("basi-dettagli").click();
-  await expect(page.getByTestId("basi-scheda-effetto")).toContainText("Effetto: Riparo");
-  await expect(page.getByTestId("basi-scheda-effetto")).toContainText("+1000 di scudo");
+  await expect(page.getByTestId("basi-scheda-effetto")).toContainText("Effetto: Soccorso");
+  await expect(page.getByTestId("basi-scheda-effetto")).toContainText("recupera 1000 Vita");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
-  // turno 1: schiero una carta (la prima libera è Jiraiya), così dopo ho chi riparare
+  // turno 1: schiero una carta (la prima libera è Kakashi), così dopo ho chi curare
   expect(await schieraUna(page)).toBe(true);
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 2 di 9", { timeout: 30_000 });
@@ -191,21 +191,21 @@ test("Duello a basi, prova delle posizioni: una carta scarsa si scarta dalla man
   const sue = page.locator("[data-testid^='basi-posto-1-'][data-carta]");
   await expect(mie).not.toHaveCount(0);
   const inMano = await mano.count();
-  // Riparo: tocco Hinata e poi una mia carta in campo
-  await hinata.click();
+  // Soccorso: tocco Sakura e poi una mia carta in campo
+  await sakura.click();
   await expect(page.getByTestId("basi-istruzione")).toContainText(
-    "una tua carta in campo per scartarla e usare Riparo",
+    "una tua carta in campo per scartarla e usare Soccorso",
   );
   await mie.first().click();
-  await expect(page.getByTestId("basi-scarto")).toContainText("Riparo →");
-  await expect(mie.first().getByTestId("basi-etichetta")).toContainText("Riparo");
+  await expect(page.getByTestId("basi-scarto")).toContainText("Soccorso →");
+  await expect(mie.first().getByTestId("basi-etichetta")).toContainText("Soccorso");
   await expect(mano).toHaveCount(inMano - 1);
-  await expect(hinata).toHaveCount(0);
+  await expect(sakura).toHaveCount(0);
   // uno solo per turno: con Shikamaru in mano, toccare un nemico adesso apre solo la sua scheda
   if ((await sue.count()) > 0) {
     await shikamaru.click();
     await sue.first().click();
-    await expect(page.getByTestId("basi-scarto")).toContainText("Riparo →");
+    await expect(page.getByTestId("basi-scarto")).toContainText("Soccorso →");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
   }
@@ -214,15 +214,15 @@ test("Duello a basi, prova delle posizioni: una carta scarsa si scarta dalla man
   await expect(page.getByTestId("basi-scarto")).toHaveCount(0);
   await expect(mano).toHaveCount(inMano);
   // lo rimetto, schiero anche una carta (lo scarto non conta come la carta del turno) e confermo
-  await hinata.click();
+  await sakura.click();
   await mie.first().click();
   await expect(page.getByTestId("basi-scarto")).toBeVisible();
   await schieraUna(page);
   await confermaTurno(page);
   await expect(page.getByTestId("basi-turno")).toContainText("Turno 3 di 9", { timeout: 30_000 });
   await page.getByTestId("basi-apri-racconto").click();
-  await expect(page.getByTestId("basi-racconto")).toContainText("Tu scarta Hinata Hyuga");
-  await expect(page.getByTestId("basi-racconto")).toContainText("+1000 di scudo in questo turno");
-  // Hinata non è più in mano: è tornata in fondo al mazzo
-  await expect(hinata).toHaveCount(0);
+  await expect(page.getByTestId("basi-racconto")).toContainText("Tu scarta Sakura Haruno");
+  await expect(page.getByTestId("basi-racconto")).toContainText("recupera 1000 Vita");
+  // Sakura non è più in mano: è tornata in fondo al mazzo
+  await expect(sakura).toHaveCount(0);
 });
