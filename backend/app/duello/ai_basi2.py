@@ -134,8 +134,42 @@ def _valore_base(s: Stato, lato: int, c: Carta2, corsia: int, posto: int) -> flo
     return v
 
 
+def _peso_campo(i: Istanza) -> float:
+    """Quanto vale tenere in campo questa carta (per scegliere chi sacrificare)."""
+    return i.carta.costo * 2 + i.vita * 0.7 + i.carta.att * 0.4
+
+
+def schiere_a_tributi(s: Stato, lato: int, fermi: frozenset[int] = frozenset()) -> list[Schiera]:
+    """Regola «tributi»: per ogni carta in mano che si può schierare, la mossa migliore a occhio
+    (i tributi sono le proprie carte che valgono meno, il posto è il migliore fra quelli liberi
+    e quelli lasciati dai tributi). `fermi`: carte che hanno già un ordine, non si sacrificano."""
+    L = s.lati[lato]
+    mie = sorted(
+        (i for i in carte_in_campo(s, lato) if i.uid not in fermi), key=lambda i: _peso_campo(i)
+    )
+    liberi = {(c, p) for c in range(CORSIE) for p in range(POSTI) if s.campo[c][lato][p] is None}
+    out = []
+    for carta in sorted({c.id: c for c in L.mano}.values(), key=lambda c: c.id):
+        n = B.tributi_di(carta)
+        if n > len(mie):
+            continue
+        tributi = mie[:n]
+        if tributi and tributi[-1].carta.costo >= carta.costo:
+            continue  # non si sacrifica una carta che vale quanto quella che entra
+        posti = liberi | {(t.corsia, t.posto) for t in tributi}
+        if not posti:
+            continue
+        _, c, p = max((_valore_posto(s, lato, carta, c, p), c, p) for c, p in sorted(posti))
+        out.append(Schiera(carta.id, c, p, tributi=tuple(t.uid for t in tributi)))
+    return out
+
+
 def schiera(s: Stato, lato: int, rng: random.Random, riserva: int = 0) -> list[Schiera]:
     L = s.lati[lato]
+    if s.regole.tributi:  # una carta sola: la più cara che si può, campione davanti
+        mosse = schiere_a_tributi(s, lato)
+        costo = {c.id: c.costo + (PESO_CAMPIONE if c.id in s.forme[lato] else 0) for c in L.mano}
+        return sorted(mosse, key=lambda x: (-costo[x.carta], x.carta))[:1]
     budget = L.energia - riserva
     prossima = entrata_energia(s.turno + 1, s.regole)
     grosse = [c for c in L.mano if budget < c.costo <= budget + prossima]
@@ -345,6 +379,9 @@ def _piano(s: Stato, lato: int, rng: random.Random, ordini: tuple[Ordine, ...]) 
     riserva = sum(B.costo_ordine(s, o) for o in ordini)
     presi = {(o.corsia, o.posto) for o in ordini if o.corsia is not None}
     sch = [x for x in schiera(s, lato, rng, riserva) if (x.corsia, x.posto) not in presi]
+    if s.regole.tributi:  # chi ha un ordine non si sacrifica
+        con_ordini = {o.uid for o in ordini}
+        sch = [x for x in sch if not con_ordini & set(x.tributi)]
     if s.regole.posizioni:
         sch = [replace(x, difesa=True) if _entra_in_difesa(s, lato, x) else x for x in sch]
     return Piano(tuple(sch), ordini)
@@ -446,6 +483,21 @@ def piano_pensato(s: Stato, lato: int, rng: random.Random) -> Piano:
             if not prove or max(prove)[0] <= valore:
                 break
             valore, _, migliore = max(prove)
+    if s.regole.tributi:
+        # una carta sola per turno: prova tutte quelle che può schierare, e anche nessuna
+        fermi = frozenset(o.uid for o in migliore.ordini)
+        posti_presi = {(o.corsia, o.posto) for o in migliore.ordini if o.corsia is not None}
+        scelte: list[tuple[Schiera, ...]] = [()]
+        for x in schiere_a_tributi(s, lato, fermi):
+            if (x.corsia, x.posto) not in posti_presi:
+                scelte.append((replace(x, difesa=_entra_in_difesa(s, lato, x)),))
+        for sch in scelte:
+            if sch == migliore.schiera:
+                continue
+            p = replace(migliore, schiera=sch)
+            v = _prova(s, lato, p, suoi)
+            if v > valore:
+                valore, migliore = v, p
     if s.regole.posizioni:
         # chi entra: prova anche la posizione contraria a quella scelta a occhio
         for k, x in enumerate(migliore.schiera):

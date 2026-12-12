@@ -207,3 +207,59 @@ def test_api_mazzi_e_partite_a_ranghi(tmp_path) -> None:  # type: ignore[no-unty
     assert client.post("/api/basi/start", json=corpo).status_code == 200
     r = client.post("/api/basi/start", json={**corpo, "regole": "posizioni"})
     assert r.status_code == 422 and "al massimo 3 carte forti" in r.json()["detail"]
+
+
+def test_variante_tributi_una_carta_a_turno_e_sacrifici() -> None:
+    # variante solo misurata (non accesa in nessuna regola): niente energia, una carta per turno,
+    # una forte chiede un tributo e un campione due
+    import random
+    from dataclasses import replace
+
+    import pytest
+
+    from app.duello import ai_basi2 as AI
+
+    T = replace(P, tributi=True)
+    assert not P.tributi and not B.NUOVE.tributi
+    piccola, altra = carta("piccola", "lottatore", 2), carta("altra", "lottatore", 3)
+    forte, asso = carta("forte", "lottatore", 4), carta("asso", "lottatore", 6)
+    assert [B.tributi_di(c) for c in (piccola, altra, forte, asso)] == [0, 0, 1, 2]
+    assert B.tributi_di(replace(piccola, rango="campione")) == 2
+    s = partita([piccola, altra, forte, asso], [], T)
+    for lato in (0, 1):
+        s.lati[lato].energia = 0  # l'energia non serve
+    with pytest.raises(B.MossaNonValida, match="una sola carta per turno"):
+        B.valida(s, 0, B.Piano((B.Schiera("piccola", 0, 0), B.Schiera("altra", 0, 1))))
+    with pytest.raises(B.MossaNonValida, match="servono 1 tributi"):
+        B.valida(s, 0, B.Piano((B.Schiera("forte", 0, 0),)))
+    B.gioca_turno(s, B.Piano((B.Schiera("piccola", 0, 0),)), FERMO)
+    B.gioca_turno(s, B.Piano((B.Schiera("altra", 0, 1),)), FERMO)
+    p, a = in_campo(s, "piccola"), in_campo(s, "altra")
+    with pytest.raises(B.MossaNonValida, match="servono 2 tributi"):
+        B.valida(s, 0, B.Piano((B.Schiera("asso", 1, 0, tributi=(p.uid,)),)))
+    with pytest.raises(B.MossaNonValida, match="non riceve ordini"):
+        B.valida(s, 0, B.Piano((B.Schiera("forte", 1, 0, tributi=(p.uid,)),),
+                               (B.Ordine("difendi", p.uid),)))  # fmt: skip
+    # la forte entra nel posto lasciato dal tributo
+    ev = B.gioca_turno(s, B.Piano((B.Schiera("forte", 0, 0, tributi=(p.uid,)),)), FERMO)
+    assert {"t": "tributo", "uid": p.uid, "lato": 0, "per": "forte"} in ev
+    assert B.trova(s, p.uid) is None and in_campo(s, "forte").posto == 0
+    # il campione ne chiede due
+    f = in_campo(s, "forte")
+    ev = B.gioca_turno(s, B.Piano((B.Schiera("asso", 1, 0, tributi=(a.uid, f.uid)),)), FERMO)
+    assert [e["uid"] for e in ev if e["t"] == "tributo"] == [a.uid, f.uid]
+    assert [i.carta.id for i in B.carte_in_campo(s, 0)] == ["asso"]
+    # senza la regola i tributi non esistono
+    s = partita([piccola], [])
+    with pytest.raises(B.MossaNonValida, match="non ci sono tributi"):
+        B.valida(s, 0, B.Piano((B.Schiera("piccola", 0, 0, tributi=(1,)),)))
+    # la CPU ci gioca una partita intera, una carta per turno
+    mazzi = [carte_di(mazzo_pronto(k, True)) for k in ("saiyan", "shinobi")]
+    s = B.nuovo(7, *mazzi, forme=[forme_forti(m) for m in mazzi], regole=T)
+    r = random.Random(7)
+    tributi = 0
+    while not s.finita:
+        piani = [AI.piano_pensato(s, lato, r) for lato in (0, 1)]
+        assert all(len(x.schiera) <= 1 for x in piani)
+        tributi += sum(e["t"] == "tributo" for e in B.gioca_turno(s, *piani))
+    assert tributi > 0

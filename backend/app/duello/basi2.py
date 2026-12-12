@@ -146,6 +146,10 @@ class Regole:
     # consumano e fa male solo ciò che lo supera. Prima lo saltavano, e con la Vita bassa delle
     # posizioni una mossa abbatteva una carta da sola, campioni compresi
     mosse_sullo_scudo: bool = False
+    # variante in misura (non accesa in nessuna regola): niente energia. Si schiera una sola
+    # carta per turno; scarse e medie entrano gratis, una forte chiede di sacrificare una propria
+    # carta in campo, un campione due (`tributi_di`). Trappole e mosse non costano
+    tributi: bool = False
 
 
 ENERGIA_TETTO = 9
@@ -249,6 +253,8 @@ class Schiera:
     corsia: int
     posto: int
     difesa: bool = False  # regola «posizioni»: la carta entra in difesa (non colpisce)
+    # regola «tributi»: le proprie carte in campo sacrificate per schierarla (uid)
+    tributi: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -781,7 +787,21 @@ def costo_ordine(s: Stato, o: Ordine) -> int:
     return 0
 
 
+# regola «tributi»: quante proprie carte in campo costa schierare una carta di ogni rango
+TRIBUTI_RANGO: dict[str, int] = {"forte": 1, "campione": 2}
+
+
+def tributi_di(c: Carta2) -> int:
+    """Regola «tributi»: quante proprie carte in campo vanno sacrificate per schierare questa
+    (dal rango; per una carta senza rango, dal costo)."""
+    if c.rango:
+        return TRIBUTI_RANGO.get(c.rango, 0)
+    return 2 if c.costo >= 6 else 1 if c.costo >= 4 else 0
+
+
 def costo_piano(s: Stato, lato: int, piano: Piano) -> int:
+    if s.regole.tributi:  # non c'è energia da spendere
+        return 0
     mano = {c.id: c for c in s.lati[lato].mano}
     n = sum(mano[x.carta].costo for x in piano.schiera if x.carta in mano)
     n += sum(TRAPPOLE[t.tipo].costo for t in piano.trappole if t.tipo in TRAPPOLE)
@@ -850,10 +870,26 @@ def valida(s: Stato, lato: int, piano: Piano) -> None:
         ):
             occupati.discard((i.corsia, i.posto))
     mano = [c.id for c in L.mano]
+    if s.regole.tributi and len(piano.schiera) > 1:
+        raise MossaNonValida("si schiera una sola carta per turno")
+    con_ordini = {o.uid for o in piano.ordini}
     for x in piano.schiera:
         if x.carta not in mano:
             raise MossaNonValida("carta non in mano")
         mano.remove(x.carta)
+        if s.regole.tributi:
+            serve = tributi_di(next(c for c in L.mano if c.id == x.carta))
+            if len(x.tributi) != serve or len(set(x.tributi)) != serve:
+                raise MossaNonValida(f"per questa carta servono {serve} tributi")
+            for u in x.tributi:
+                sacr = trova(s, u)
+                if sacr is None or sacr.lato != lato:
+                    raise MossaNonValida("si sacrificano le proprie carte in campo")
+                if u in con_ordini:
+                    raise MossaNonValida("una carta sacrificata non riceve ordini")
+                occupati.discard((sacr.corsia, sacr.posto))
+        elif x.tributi:
+            raise MossaNonValida("con queste regole non ci sono tributi")
         if not (0 <= x.corsia < CORSIE and 0 <= x.posto < POSTI):
             raise MossaNonValida("posto non valido")
         if (x.corsia, x.posto) in occupati:
@@ -1111,6 +1147,10 @@ def gioca_turno(s: Stato, piano0: Piano, piano1: Piano) -> list[dict[str, Any]]:
         for x in piani[lato].schiera:
             carta = next(c for c in L.mano if c.id == x.carta)
             L.mano.remove(carta)
+            for u in x.tributi:  # i tributi lasciano il campo prima che la carta entri
+                if (t := trova(s, u)) is not None:
+                    s.campo[t.corsia][lato][t.posto] = None
+                    ev.append({"t": "tributo", "uid": u, "lato": lato, "per": carta.id})
             dojo = s.poteri[x.corsia] == "dojo" and not L.basi[x.corsia].caduta
             vita = carta.pv + (2 if dojo else PALESTRA if s.poteri[x.corsia] == "palestra" else 0)
             i = Istanza(s.prossimo_uid, carta, lato, x.corsia, x.posto, vita, vita, s.turno)
