@@ -31,6 +31,10 @@ export interface CartaBasi {
   rango?: string;
   /** l'indole del personaggio (aggressiva, guardinga, coriacea), che sposta di poco i numeri */
   indole?: string;
+  /** le stelle della carta, 1-10 (milestone 100) */
+  livello?: number;
+  /** regole a tributi: quante mie carte in campo vanno sacrificate per schierarla */
+  tributi?: number;
 }
 
 /** Cosa succede in questo turno se il rivale non fa nulla (milestone 87). */
@@ -64,11 +68,15 @@ export interface FormaBasi {
   testo_attiva: string;
   /** ritratto della forma (milestone 68), servito dal sito */
   immagine_url?: string | null;
+  /** le stelle della forma (milestone 100) */
+  livello?: number;
   /** la stessa forma con le regole nuove: solo nella scelta prima della partita */
   att_nuove?: number | null;
   dif_nuove?: number | null;
   vita_nuove?: number | null;
   testo_attiva_nuove?: string | null;
+  /** solo se con quelle regole i numeri sono in un'altra scala */
+  testo_passiva_nuove?: string | null;
 }
 
 export interface CampioneBasi {
@@ -129,6 +137,10 @@ export interface StatoBasi {
   regole?: string;
   /** regole di prova (milestone 98): carte in attacco o in difesa, scudo per turno */
   posizioni?: boolean;
+  /** i numeri sono a centinaia: quanto vale un punto delle regole del gioco (milestone 100) */
+  scala?: number;
+  /** niente energia: una carta per turno, forti e campioni chiedono tributi (milestone 100) */
+  tributi?: boolean;
   /** la mossa è gratis, ma ogni carta la usa una volta sola */
   mossa_una?: boolean;
   /** la forma non si paga: si prende quando la carta ha perso metà della Vita */
@@ -174,6 +186,8 @@ export interface SchieraBasi {
   posto: number;
   /** regole «posizioni»: la carta entra in difesa */
   difesa?: boolean;
+  /** regole a tributi: le mie carte in campo sacrificate per schierarla (uid) */
+  tributi?: number[];
 }
 export interface OrdineBasi {
   tipo: TipoOrdine;
@@ -305,6 +319,7 @@ export function costoOrdine(stato: StatoBasi, o: OrdineBasi): number {
 }
 
 export function energiaRimasta(stato: StatoBasi, piano: PianoBasi): number {
+  if (stato.tributi) return 99; // non c'è energia: niente costa
   const costo = (id: string) => stato.mano.find((c) => c.id === id)?.costo ?? 0;
   const ordini = piano.ordini.reduce((s, o) => s + costoOrdine(stato, o), 0);
   const trappole = (piano.trappole ?? []).reduce(
@@ -329,13 +344,39 @@ export function motivoTrappola(
   return null;
 }
 
+/** Le mie carte in campo che il piano sacrifica come tributo (uid). */
+export function tributiDelPiano(piano: PianoBasi): number[] {
+  return piano.schiera.flatMap((x) => x.tributi ?? []);
+}
+
+/** Le mie carte in campo che si possono ancora sacrificare: non già scelte come tributo. */
+export function tributiPossibili(stato: StatoBasi, piano: PianoBasi): IstanzaBasi[] {
+  const presi = tributiDelPiano(piano);
+  return stato.corsie.flatMap((c) =>
+    c.posti[0].filter((x): x is IstanzaBasi => !!x && !presi.includes(x.uid)),
+  );
+}
+
+/** Regole a tributi: perché questa carta della mano non si può schierare adesso (o null). */
+export function motivoSchiera(
+  stato: StatoBasi,
+  piano: PianoBasi,
+  carta: CartaBasi,
+): "unaPerTurno" | "tributi" | null {
+  if (!stato.tributi) return null;
+  if (piano.schiera.length > 0) return "unaPerTurno";
+  if ((carta.tributi ?? 0) > tributiPossibili(stato, piano).length) return "tributi";
+  return null;
+}
+
 /** Il mio posto è libero, tenendo conto del piano (chi esce o si sposta lo libera; chi arriva lo
- * occupa). */
+ * occupa). `tributi`: le carte che si stanno per sacrificare (il loro posto si libera). */
 export function postoLibero(
   stato: StatoBasi,
   piano: PianoBasi,
   corsia: number,
   posto: number,
+  tributi: number[] = [],
 ): boolean {
   if (piano.schiera.some((x) => x.corsia === corsia && x.posto === posto)) return false;
   if (
@@ -347,6 +388,7 @@ export function postoLibero(
     return false;
   const qui = stato.corsie[corsia].posti[0][posto];
   if (!qui) return true;
+  if (tributi.includes(qui.uid) || tributiDelPiano(piano).includes(qui.uid)) return true;
   return piano.ordini.some(
     (o) =>
       o.uid === qui.uid &&
@@ -373,7 +415,14 @@ export function puoSchierare(
   carta: CartaBasi,
   corsia: number,
   posto: number,
+  tributi: number[] = [],
 ) {
+  if (stato.tributi)
+    return (
+      piano.schiera.length === 0 &&
+      tributi.length === (carta.tributi ?? 0) &&
+      postoLibero(stato, piano, corsia, posto, tributi)
+    );
   return postoLibero(stato, piano, corsia, posto) && carta.costo <= energiaRimasta(stato, piano);
 }
 
@@ -388,6 +437,7 @@ export type MotivoOrdine =
   | "mossaUsata"
   | "risveglio"
   | "energia"
+  | "tributo"
   | "inutile";
 
 export function motivoOrdine(
@@ -397,6 +447,7 @@ export function motivoOrdine(
   tipo: TipoOrdine,
 ): MotivoOrdine | null {
   if (ordinePossibile(stato, piano, uid, tipo)) return null;
+  if (tributiDelPiano(piano).includes(uid)) return "tributo";
   if (piano.ordini.some((o) => o.uid === uid)) return "giaOrdinata";
   if (piano.ordini.length >= stato.ordini_max) return "finiti";
   const ist = trovaIstanza(stato, uid);
@@ -449,6 +500,7 @@ export function ordinePossibile(
   const d = dove(stato, uid);
   const ist = trovaIstanza(stato, uid);
   if (!d || !ist || d.lato !== 0) return false;
+  if (tributiDelPiano(piano).includes(uid)) return false; // sacrificata: non riceve ordini
   if (piano.ordini.some((o) => o.uid === uid)) return false;
   if (piano.ordini.length >= stato.ordini_max) return false;
   const posti = stato.corsie[d.corsia].posti;
@@ -579,6 +631,13 @@ export interface RigaRacconto {
   lato: number | null;
 }
 
+/** Il nome di una carta in campo dal suo id (chi è appena entrato pagando un tributo). */
+function nomeDaId(stato: StatoBasi, id: string): string {
+  for (const c of stato.corsie)
+    for (const lato of c.posti) for (const x of lato) if (x?.carta.id === id) return x.carta.nome;
+  return "?";
+}
+
 export function raccontoRicco(
   stato: StatoBasi,
   eventi: EventoBasi[],
@@ -621,6 +680,21 @@ export function raccontoRicco(
         break;
       case "argine":
         r("difesa", fmt(E.argine, { carta: nome(e.uid), n: Number(e.n) }), latoDi(e.uid));
+        break;
+      case "tributo": // regole a tributi: una mia carta lascia il campo per schierarne un'altra
+        r(
+          "movimento",
+          fmt(it.basi.posizioni.tributi.ev.tributo, {
+            chi: chi(e.lato),
+            carta: nome(e.uid),
+            per:
+              (
+                eventi.find((x) => x.t === "schiera" && x.carta === e.per)?.carta_view as
+                  CartaBasi | undefined
+              )?.nome ?? nomeDaId(stato, String(e.per)),
+          }),
+          Number(e.lato),
+        );
         break;
       case "scudo": // una mossa ha consumato lo scudo del turno (regole a ranghi)
         r(
@@ -778,7 +852,10 @@ export function raccontoRicco(
         r(
           "potere",
           e.potere === "torneo"
-            ? fmt(E.potereTorneo, { corsia, chi: chi(e.lato) })
+            ? fmt(stato.tributi ? it.basi.posizioni.tributi.ev.potereTorneo : E.potereTorneo, {
+                corsia,
+                chi: chi(e.lato),
+              })
             : fmt(E.potere, {
                 potere: (it.basi.poteri as Record<string, string>)[String(e.potere)] ?? "",
               }),

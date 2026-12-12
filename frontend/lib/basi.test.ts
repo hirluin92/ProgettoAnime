@@ -12,9 +12,12 @@ import {
   uidNuova,
   energiaRimasta,
   manoRimasta,
+  motivoSchiera,
   ordinePossibile,
   passiTurno,
   postoLibero,
+  puoSchierare,
+  tributiPossibili,
   racconto,
   type CartaBasi,
   type IstanzaBasi,
@@ -499,6 +502,62 @@ describe("Duello a basi: regole di prova «posizioni» (milestone 98)", () => {
     expect(righe).toEqual([
       "Lo scudo di MIA assorbe 3 della mossa: ai colpi di questo turno ne resta meno.",
       "Lo scudo di MIA assorbe 5 della mossa, il resto passa.",
+    ]);
+  });
+
+  test("milestone 100: una carta per turno, e forti e campioni chiedono un tributo", () => {
+    const s: StatoBasi = { ...prova(), tributi: true, scala: 500, energia: 0 };
+    const libera = { ...carta("libera"), tributi: 0 };
+    const forte = { ...carta("forte", 4), tributi: 1 };
+    s.mano = [libera, forte];
+    // niente energia: non costa niente, ma se ne schiera una sola
+    expect(energiaRimasta(s, PIANO_VUOTO)).toBeGreaterThan(50);
+    expect(puoSchierare(s, PIANO_VUOTO, libera, 1, 0)).toBe(true);
+    const una = { ...PIANO_VUOTO, schiera: [{ carta: "libera", corsia: 1, posto: 0 }] };
+    expect(puoSchierare(s, una, forte, 1, 1)).toBe(false);
+    expect(motivoSchiera(s, una, forte)).toBe("unaPerTurno");
+    // la forte vuole un tributo: senza non entra, con sì, anche al posto della carta sacrificata
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 1, 0)).toBe(false);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 1, 0, [1])).toBe(true);
+    expect(postoLibero(s, PIANO_VUOTO, 0, 0)).toBe(false);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 0, 0, [1])).toBe(true);
+    expect(puoSchierare(s, PIANO_VUOTO, forte, 0, 1, [1])).toBe(false); // lì c'è ALLEATA
+    expect(puoSchierare(s, PIANO_VUOTO, libera, 1, 0, [1])).toBe(false); // non ne chiede
+    expect(motivoSchiera(s, PIANO_VUOTO, forte)).toBeNull();
+    // chi è sacrificato nel piano non riceve ordini e non si sacrifica due volte
+    const piano = {
+      ...PIANO_VUOTO,
+      schiera: [{ carta: "forte", corsia: 0, posto: 0, tributi: [1] }],
+    };
+    expect(ordinePossibile(s, piano, 1, "ritirata")).toBe(false);
+    expect(motivoOrdine(s, piano, 1, "ritirata")).toBe("tributo");
+    expect(ordinePossibile(s, piano, 2, "ritirata")).toBe(true);
+    expect(tributiPossibili(s, piano).map((x) => x.uid)).toEqual([2]);
+    // senza carte in campo la forte resta in mano
+    const vuoto: StatoBasi = {
+      ...s,
+      corsie: s.corsie.map((c) => ({ ...c, posti: [[null, null, null], c.posti[1]] })),
+    };
+    expect(motivoSchiera(vuoto, PIANO_VUOTO, forte)).toBe("tributi");
+    expect(motivoSchiera(vuoto, PIANO_VUOTO, libera)).toBeNull();
+    // con l'energia niente di tutto questo
+    expect(motivoSchiera(prova(), una, forte)).toBeNull();
+  });
+
+  test("milestone 100: il racconto dice il tributo e il Torneo senza energia", () => {
+    const s: StatoBasi = { ...prova(), tributi: true };
+    const nuova = { ...carta("goku"), nome: "Son Goku" };
+    const righe = racconto(s, [
+      { t: "tributo", uid: 1, lato: 0, per: "goku" },
+      { t: "schiera", uid: 9, lato: 0, carta: "goku", carta_view: nuova },
+      { t: "potere", potere: "torneo", lato: 0, corsia: 1 },
+      { t: "ritirata", uid: 2, lato: 0 },
+    ]);
+    expect(righe).toEqual([
+      "Tu sacrifica MIA per schierare Son Goku.",
+      "Tu schiera Son Goku.",
+      "Torneo, pista 2: Tu pesca una carta.",
+      "ALLEATA si ritira.",
     ]);
   });
 });

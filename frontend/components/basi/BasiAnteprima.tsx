@@ -8,7 +8,7 @@ import { useEffect, useState, type RefObject } from "react";
 import it from "@/i18n/it.json";
 import { Icona, PANNELLO } from "@/components/basi/BasiHud";
 import type { PrevistoBasi } from "@/lib/basi";
-import { useRegoleNuove } from "./regole";
+import { useRegoleNuove, useTributi } from "./regole";
 
 const U = it.basi.ui;
 const fmt = (s: string, v: Record<string, string | number>) =>
@@ -234,7 +234,10 @@ export function Guida({
   onSalta: () => void;
 }) {
   const nuove = useRegoleNuove();
-  const passi = nuove ? U.guida.passiNuove : U.guida.passi;
+  const tributi = useTributi();
+  const scritti = nuove ? U.guida.passiNuove : U.guida.passi;
+  // senza energia il primo passo spiega la carta per turno e i tributi
+  const passi = tributi ? [it.basi.posizioni.tributi.guida, ...scritti.slice(1)] : scritti;
   return (
     <div
       className={`${PANNELLO} pointer-events-none mx-auto w-full max-w-md bg-[#14242bf7] p-2.5 md:p-3`}

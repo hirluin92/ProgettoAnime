@@ -8,7 +8,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import it from "@/i18n/it.json";
 import type { CartaBasi, FormaBasi, MotivoOrdine, RigaRacconto, TipoOrdine } from "@/lib/basi";
-import { useRegoleNuove } from "./regole";
+import { useRegoleNuove, useTributi } from "./regole";
 
 const B = it.basi;
 const U = it.basi.ui;
@@ -520,6 +520,8 @@ export function SchedaCarta({
   children?: ReactNode;
 }) {
   const nuove = useRegoleNuove();
+  const tributi = useTributi();
+  const TR = B.posizioni.tributi;
   const colore = rivale ? RIVALE : TU;
   return (
     <div className="flex gap-2.5 md:gap-3.5">
@@ -593,12 +595,33 @@ export function SchedaCarta({
               ? fmt(U.vitaDi, { n: vita, max: vitaMax ?? carta.vita })
               : `${U.statistiche.vita} ${carta.vita}`}
           </span>
-          {costo !== undefined && (
+          {tributi && !!carta.livello && (
+            <span
+              className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]"
+              title={fmt(carta.livello === 1 ? TR.stella : TR.stelle, { n: carta.livello })}
+              data-testid="basi-scheda-stelle"
+            >
+              ★ {carta.livello}
+            </span>
+          )}
+          {!tributi && costo !== undefined && (
             <span className="rounded-[3px] bg-[#101d26] px-1.5 py-0.5 text-[#ffd21f]">
               {fmt(U.costo, { n: costo })}
             </span>
           )}
         </div>
+        {tributi && costo !== undefined && (
+          <p
+            className={`text-[0.78rem] font-black leading-snug md:text-sm ${carta.tributi ? "text-[#d9b8ff]" : "text-[#9fe8c8]"}`}
+            data-testid="basi-scheda-tributo"
+          >
+            {!carta.tributi
+              ? TR.libera
+              : carta.tributi === 1
+                ? TR.chiede
+                : fmt(TR.chiedePiu, { n: carta.tributi })}
+          </p>
+        )}
         {carta.testo_attiva && (
           <p className="text-[0.78rem] leading-snug text-[#e1e6d9] md:text-sm">
             <span className="font-black text-[#ffd21f]">
@@ -635,8 +658,12 @@ export function PulsanteOrdine({
   onClick: () => void;
 }) {
   const nuove = useRegoleNuove();
+  const tributi = useTributi();
   const di = (classici: Record<string, string>, nuovi: Record<string, string>) =>
     (nuove ? { ...classici, ...nuovi } : classici)[tipo];
+  // senza energia la ritirata non rende niente
+  const senzaResa = tributi && tipo === "ritirata";
+  const T = B.posizioni.tributi;
   const spenta = motivo !== null;
   return (
     <button
@@ -647,7 +674,7 @@ export function PulsanteOrdine({
           : "border-[#e6d6a955] bg-[#101d26] hover:border-[#fff3d4] hover:bg-[#16303a] active:translate-y-px"
       }`}
       disabled={spenta}
-      title={di(B.spiegaOrdini, B.spiegaOrdiniNuove)}
+      title={senzaResa ? T.spiegaRitirata : di(B.spiegaOrdini, B.spiegaOrdiniNuove)}
       aria-label={di(B.ordini, B.ordiniNuove)}
       data-testid={`basi-ordine-${tipo}`}
       onClick={onClick}
@@ -666,7 +693,9 @@ export function PulsanteOrdine({
         >
           {spenta
             ? fmt((U.motivi as Record<string, string>)[motivo], { max })
-            : di(U.breve, U.breveNuove)}
+            : senzaResa
+              ? T.breveRitirata
+              : di(U.breve, U.breveNuove)}
         </span>
       </span>
     </button>
@@ -854,6 +883,7 @@ export function AvvisoSenzaOrdini({
   onConferma: () => void;
 }) {
   const nuove = useRegoleNuove();
+  const tributi = useTributi();
   const indietro = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     indietro.current?.focus();
@@ -885,7 +915,11 @@ export function AvvisoSenzaOrdini({
           </strong>
         </p>
         <p id="basi-avviso-testo" className="text-sm leading-snug text-[#d5dccf]">
-          {nuove ? U.avvisoNienteNuove : U.avvisoNiente}
+          {tributi
+            ? B.posizioni.tributi.avvisoNiente
+            : nuove
+              ? U.avvisoNienteNuove
+              : U.avvisoNiente}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
